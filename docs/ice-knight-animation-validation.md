@@ -40,3 +40,12 @@ intermediate versions and are not evidence for the final limb corrections.
 The playtest matrix includes idle, walk, both summon attacks, the knight's
 selected attacks, and its mounted states. Visual assessment of the exact joints
 remains distinct from the numerical animation-state and body-yaw checks.
+
+## Follow-up from player testing
+
+The player confirmed the spearman's direction and the shieldbearer/Ice Knight
+animations. The swordsman's hip and knee yaw/roll are now neutral during idle,
+walking, and attacks to prevent the legs crossing after the subtree turn. The
+spearman's walking hip/knee pitch is reduced by 20%, preserving timing and facing.
+These follow-up changes are build-checked only; further in-game testing is left
+to the player at their explicit request.

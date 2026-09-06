@@ -226,6 +226,15 @@ public final class OrcModel<T extends Mob & AnimatedBlockbenchMob> extends Entit
                 && ICE_KNIGHT_IDLE_LEG_BONES.contains(boneName)) {
             rotation = new Point(rotation.x, 0.0F, 0.0F);
         }
+        if (ICE_KNIGHT_IDLE_LEG_BONES.contains(boneName)) {
+            if (this.iceKnightSwordModel && (idle || walking || state.name.startsWith("attack"))) {
+                // Keep each leg in its own forward/backward plane after the subtree turn.
+                rotation = new Point(rotation.x, 0.0F, 0.0F);
+            } else if (this.iceKnightSpearModel && walking) {
+                // Keep the gait straight and reduce its range without changing direction or timing.
+                rotation = new Point(rotation.x * 0.7F, 0.0F, 0.0F);
+            }
+        }
         if (this.iceKnightModel && (idle || walking)) {
             if (boneName.equals("lowbody")) {
                 rotation = new Point(0.0F, rotation.y, rotation.z);
@@ -240,6 +249,11 @@ public final class OrcModel<T extends Mob & AnimatedBlockbenchMob> extends Entit
             } else if (state.name.startsWith("attack")) {
                 rotation = new Point(Math.min(rotation.x, 0.0F), rotation.y, rotation.z);
             }
+        }
+        if (this.iceKnightSwordModel && (idle || walking)
+                && (boneName.equals("minioniceknight") || boneName.equals("lowbody")
+                || boneName.equals("body"))) {
+            rotation = new Point(0.0F, rotation.y, 0.0F);
         }
         boolean shieldGuard = this.iceKnightShieldModel
                 && (idle || walking || state.name.startsWith("attack"));

@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "tierborne:silver_ore",
+    "tierborne:deepslate_silver_ore",
+    "tierborne:uru_ore",
+    "tierborne:deepslate_uru_ore",
+    "tierborne:steel_ore",
+    "tierborne:deepslate_steel_ore",
+    "tierborne:tungsten_ore",
+    "tierborne:deepslate_tungsten_ore"
+  ]
+}

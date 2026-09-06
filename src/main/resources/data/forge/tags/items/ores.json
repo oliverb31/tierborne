@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "#forge:ores/silver",
+    "#forge:ores/uru",
+    "#forge:ores/steel",
+    "#forge:ores/tungsten",
+    "#forge:ores/mithril",
+    "#forge:ores/runic",
+    "#forge:ores/orichalcum",
+    "#forge:ores/adamantite"
+  ]
+}

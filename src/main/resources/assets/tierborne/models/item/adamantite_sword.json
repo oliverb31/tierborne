@@ -1,0 +1,6 @@
+{
+  "parent": "tierborne:item/tool_sword",
+  "textures": {
+    "mineral": "tierborne:item/adamantite_ingot"
+  }
+}

@@ -51,8 +51,8 @@ edits are listed below.
 - Source: https://github.com/Sinhika/SimpleOres2
 - Revision: `3c7d2b6efd5a79c2a19f714b70243eed4e84bbd2`
 - Licence: GNU Lesser General Public License v3.0 or later
-- Adamantite uses SimpleOres2's Adamantium worn layers and item icons.
-- Tierborne changes: `adamantium` files were renamed to `adamantite` and
+- Adamantite uses SimpleOres2's corresponding worn layers and item icons.
+- Tierborne changes: the source files were renamed to `adamantite` and
   repathed into the Tierborne namespace.
 
 Minecraft and Minecraft Forge are not covered by these third-party notices.

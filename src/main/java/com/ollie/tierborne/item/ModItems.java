@@ -4,12 +4,16 @@ import com.ollie.tierborne.Tierborne;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.AxeItem;
-import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.HoeItem;
+import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
+import net.minecraft.world.level.block.Block;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -42,6 +46,15 @@ public final class ModItems {
     public static final RegistryObject<Item> URU_INGOT = registerBasicItem("uru_ingot");
     public static final RegistryObject<Item> ORICHALCUM_INGOT = registerBasicItem("orichalcum_ingot");
     public static final RegistryObject<Item> ADAMANTITE_INGOT = registerBasicItem("adamantite_ingot");
+    public static final RegistryObject<Item> RAW_SILVER = registerBasicItem("raw_silver");
+    public static final RegistryObject<Item> RAW_URU = registerBasicItem("raw_uru");
+    public static final RegistryObject<Item> RAW_STEEL = registerBasicItem("raw_steel");
+    public static final RegistryObject<Item> RAW_TUNGSTEN = registerBasicItem("raw_tungsten");
+    public static final RegistryObject<Item> RAW_MITHRIL = registerBasicItem("raw_mithril");
+    public static final RegistryObject<Item> RAW_RUNIC = registerBasicItem("raw_runic");
+    public static final RegistryObject<Item> RAW_ORICHALCUM = registerBasicItem("raw_orichalcum");
+    public static final RegistryObject<Item> RAW_ADAMANTITE = registerBasicItem("raw_adamantite");
+
     public static final RegistryObject<Item> ORC_ELITE_AXE = ITEMS.register("orc_elite_axe",
             () -> new AxeItem(Tiers.IRON, 6.5F, -3.1F,
                     new Item.Properties().tab(TIERBORNE_TAB)));
@@ -57,9 +70,7 @@ public final class ModItems {
             () -> new ShamanicRobeItem(new Item.Properties().tab(TIERBORNE_TAB)));
     public static final RegistryObject<Item> ORC_HEART = ITEMS.register("orc_heart",
             () -> new OrcHeartItem(new Item.Properties().tab(TIERBORNE_TAB).rarity(net.minecraft.world.item.Rarity.RARE)
-                    .food(new FoodProperties.Builder().nutrition(1).saturationMod(0.0F).alwaysEat().build())));
-    public static final RegistryObject<Item> TIER_2_ARMOR_TEMPLATE = registerBasicItem("tier_2_armor_template");
-    public static final RegistryObject<Item> TIER_3_ARMOR_TEMPLATE = registerBasicItem("tier_3_armor_template");
+                    .stacksTo(1)));
     public static final RegistryObject<Item> ORCISH_ALTAR_CORE = ITEMS.register("orcish_altar_core",
             () -> new BlockItem(ModBlocks.ORCISH_ALTAR_CORE.get(),
                     new Item.Properties().tab(TIERBORNE_TAB)));
@@ -114,7 +125,28 @@ public final class ModItems {
     public static final RegistryObject<Item> ORICHALCUM_UPGRADE_TEMPLATE = registerBasicItem("orichalcum_upgrade_template");
     public static final RegistryObject<Item> ADAMANTITE_UPGRADE_TEMPLATE = registerBasicItem("adamantite_upgrade_template");
 
+    public static final RegistryObject<Item> SILVER_ORE = registerBlockItem("silver_ore", ModBlocks.SILVER_ORE);
+    public static final RegistryObject<Item> DEEPSLATE_SILVER_ORE = registerBlockItem("deepslate_silver_ore", ModBlocks.DEEPSLATE_SILVER_ORE);
+    public static final RegistryObject<Item> RUNIC_ORE = registerBlockItem("runic_ore", ModBlocks.RUNIC_ORE);
+    public static final RegistryObject<Item> DEEPSLATE_RUNIC_ORE = registerBlockItem("deepslate_runic_ore", ModBlocks.DEEPSLATE_RUNIC_ORE);
+    public static final RegistryObject<Item> STEEL_ORE = registerBlockItem("steel_ore", ModBlocks.STEEL_ORE);
+    public static final RegistryObject<Item> DEEPSLATE_STEEL_ORE = registerBlockItem("deepslate_steel_ore", ModBlocks.DEEPSLATE_STEEL_ORE);
+    public static final RegistryObject<Item> TUNGSTEN_ORE = registerBlockItem("tungsten_ore", ModBlocks.TUNGSTEN_ORE);
+    public static final RegistryObject<Item> DEEPSLATE_TUNGSTEN_ORE = registerBlockItem("deepslate_tungsten_ore", ModBlocks.DEEPSLATE_TUNGSTEN_ORE);
+    public static final RegistryObject<Item> MITHRIL_ORE = registerBlockItem("mithril_ore", ModBlocks.MITHRIL_ORE);
+    public static final RegistryObject<Item> DEEPSLATE_MITHRIL_ORE = registerBlockItem("deepslate_mithril_ore", ModBlocks.DEEPSLATE_MITHRIL_ORE);
+    public static final RegistryObject<Item> URU_ORE = registerBlockItem("uru_ore", ModBlocks.URU_ORE);
+    public static final RegistryObject<Item> DEEPSLATE_URU_ORE = registerBlockItem("deepslate_uru_ore", ModBlocks.DEEPSLATE_URU_ORE);
+    public static final RegistryObject<Item> ORICHALCUM_ORE = registerBlockItem("orichalcum_ore", ModBlocks.ORICHALCUM_ORE);
+    public static final RegistryObject<Item> DEEPSLATE_ORICHALCUM_ORE = registerBlockItem("deepslate_orichalcum_ore", ModBlocks.DEEPSLATE_ORICHALCUM_ORE);
+    public static final RegistryObject<Item> ADAMANTITE_ORE = registerBlockItem("adamantite_ore", ModBlocks.ADAMANTITE_ORE);
+    public static final RegistryObject<Item> DEEPSLATE_ADAMANTITE_ORE = registerBlockItem("deepslate_adamantite_ore", ModBlocks.DEEPSLATE_ADAMANTITE_ORE);
+
     static {
+        for (ModToolMaterial material : ModToolMaterial.values()) {
+            registerToolSet(material);
+        }
+
         registerArmorSet("copper", ModArmorMaterial.COPPER);
 
         registerArmorSet("silver", ModArmorMaterial.SILVER);
@@ -134,6 +166,20 @@ public final class ModItems {
         return Collections.unmodifiableList(ARMOR_ITEMS);
     }
 
+    private static void registerToolSet(ModToolMaterial material) {
+        String name = material.materialName();
+        ITEMS.register(name + "_sword", () -> new SwordItem(material, 3, -2.4F, toolProperties()));
+        ITEMS.register(name + "_pickaxe", () -> new PickaxeItem(material, 1, -2.8F, toolProperties()));
+        ITEMS.register(name + "_axe", () -> new AxeItem(material,
+                material == ModToolMaterial.COPPER ? 6.5F : 6.0F, -3.1F, toolProperties()));
+        ITEMS.register(name + "_shovel", () -> new ShovelItem(material, 1.5F, -3.0F, toolProperties()));
+        ITEMS.register(name + "_hoe", () -> new HoeItem(material, -1, -1.0F, toolProperties()));
+    }
+
+    private static Item.Properties toolProperties() {
+        return new Item.Properties().tab(TIERBORNE_TAB);
+    }
+
     private static void registerArmorSet(String materialName, ModArmorMaterial material) {
         registerArmorPiece(materialName + "_helmet", material, EquipmentSlot.HEAD);
         registerArmorPiece(materialName + "_chestplate", material, EquipmentSlot.CHEST);
@@ -144,6 +190,10 @@ public final class ModItems {
     private static void registerArmorPiece(String name, ModArmorMaterial material, EquipmentSlot slot) {
         ARMOR_ITEMS.add(ITEMS.register(name, () -> new TierborneArmorItem(material, slot,
                 new Item.Properties().tab(TIERBORNE_TAB))));
+    }
+
+    private static RegistryObject<Item> registerBlockItem(String name, RegistryObject<Block> block) {
+        return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties().tab(TIERBORNE_TAB)));
     }
 
     private static RegistryObject<Item> registerBasicItem(String name) {

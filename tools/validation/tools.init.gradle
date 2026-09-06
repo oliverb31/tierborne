@@ -1,0 +1,29 @@
+// Opt-in runtime validation. Normal builds never include the validation subscriber.
+gradle.beforeProject { project ->
+    project.afterEvaluate {
+        if (gradle.startParameter.taskNames.contains('runServer')) {
+            project.sourceSets.main.java.srcDir project.file('tools/validation')
+        }
+    }
+}
+
+gradle.taskGraph.whenReady { graph ->
+    graph.allTasks.findAll { it.name in ['runServer', 'runClient'] }.each { task ->
+        def directory = task.project.file('build/tool-validation-runtime')
+        task.runConfig.get().workingDirectory(directory)
+        task.doFirst {
+            assert new File(task.runConfig.get().workingDirectory).canonicalFile == directory.canonicalFile
+            if (task.name == 'runServer') {
+                new File(directory, 'tool-validation.txt').delete()
+            }
+        }
+        task.doLast {
+            if (task.name == 'runServer') {
+                def report = new File(directory, 'tool-validation.txt')
+                if (!report.isFile() || !report.text.startsWith('PASS:')) {
+                    throw new GradleException('Runtime validation did not pass; inspect the isolated server log.')
+                }
+            }
+        }
+    }
+}

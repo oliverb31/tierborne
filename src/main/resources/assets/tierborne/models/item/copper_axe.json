@@ -1,0 +1,6 @@
+{
+  "parent": "tierborne:item/tool_axe",
+  "textures": {
+    "mineral": "minecraft:item/copper_ingot"
+  }
+}

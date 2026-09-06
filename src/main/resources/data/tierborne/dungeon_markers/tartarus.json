@@ -1,0 +1,853 @@
+{
+  "format": 1,
+  "dungeon": "tartarus",
+  "markers": [
+    {
+      "x": 59,
+      "y": 29,
+      "z": 57,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": -112.66283
+    },
+    {
+      "x": 74,
+      "y": 28,
+      "z": 56,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": 145.1891
+    },
+    {
+      "x": 72,
+      "y": 28,
+      "z": 62,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": 152.38869
+    },
+    {
+      "x": 76,
+      "y": 28,
+      "z": 67,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": 145.03777
+    },
+    {
+      "x": 76,
+      "y": 28,
+      "z": 70,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": 142.48784
+    },
+    {
+      "x": 67,
+      "y": 29,
+      "z": 100,
+      "mob": "tierborne:tartarus_yeti",
+      "yaw": 179.9877
+    },
+    {
+      "x": 57,
+      "y": 30,
+      "z": 116,
+      "mob": "tierborne:ice_witch",
+      "yaw": 179.39227
+    },
+    {
+      "x": 76,
+      "y": 29,
+      "z": 116,
+      "mob": "tierborne:ice_witch",
+      "yaw": -177.45546
+    },
+    {
+      "x": 87,
+      "y": 29,
+      "z": 127,
+      "mob": "tierborne:frostmite",
+      "yaw": 126.30072
+    },
+    {
+      "x": 81,
+      "y": 29,
+      "z": 129,
+      "mob": "tierborne:frostmite",
+      "yaw": 145.05377
+    },
+    {
+      "x": 50,
+      "y": 29,
+      "z": 128,
+      "mob": "tierborne:frostmite",
+      "yaw": -139.05731
+    },
+    {
+      "x": 45,
+      "y": 29,
+      "z": 127,
+      "mob": "tierborne:frostmite",
+      "yaw": -151.5033
+    },
+    {
+      "x": 52,
+      "y": 29,
+      "z": 141,
+      "mob": "tierborne:gnut",
+      "yaw": 171.74078
+    },
+    {
+      "x": 43,
+      "y": 29,
+      "z": 141,
+      "mob": "tierborne:gnut",
+      "yaw": -146.25153
+    },
+    {
+      "x": 88,
+      "y": 29,
+      "z": 140,
+      "mob": "tierborne:gnut",
+      "yaw": 163.9422
+    },
+    {
+      "x": 79,
+      "y": 29,
+      "z": 141,
+      "mob": "tierborne:gnut",
+      "yaw": -166.0451
+    },
+    {
+      "x": 85,
+      "y": 37,
+      "z": 158,
+      "mob": "tierborne:ice_knight_minion_shield",
+      "yaw": 5.19458
+    },
+    {
+      "x": 55,
+      "y": 37,
+      "z": 173,
+      "mob": "tierborne:ice_knight_minion_spear",
+      "yaw": -135.5127
+    },
+    {
+      "x": 66,
+      "y": 37,
+      "z": 151,
+      "mob": "tierborne:gnut",
+      "yaw": 177.97302
+    },
+    {
+      "x": 71,
+      "y": 37,
+      "z": 191,
+      "mob": "tierborne:iceologer",
+      "yaw": 177.91821
+    },
+    {
+      "x": 62,
+      "y": 37,
+      "z": 191,
+      "mob": "tierborne:iceologer",
+      "yaw": -171.87268
+    },
+    {
+      "x": 69,
+      "y": 29,
+      "z": 218,
+      "mob": "tierborne:frostmite",
+      "yaw": -173.97095
+    },
+    {
+      "x": 61,
+      "y": 30,
+      "z": 222,
+      "mob": "tierborne:ice_knight_minion_sword",
+      "yaw": 175.22607
+    },
+    {
+      "x": 69,
+      "y": 29,
+      "z": 247,
+      "mob": "tierborne:undead_ice_warrior",
+      "yaw": 143.7157
+    },
+    {
+      "x": 67,
+      "y": 29,
+      "z": 265,
+      "mob": "tierborne:ice_witch",
+      "yaw": 178.6388
+    },
+    {
+      "x": 70,
+      "y": 30,
+      "z": 258,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": 84.73535
+    },
+    {
+      "x": 64,
+      "y": 29,
+      "z": 261,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": -134.27625
+    },
+    {
+      "x": 64,
+      "y": 29,
+      "z": 264,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": -143.42773
+    },
+    {
+      "x": 67,
+      "y": 29,
+      "z": 250,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": 152.66187
+    },
+    {
+      "x": 82,
+      "y": 37,
+      "z": 237,
+      "mob": "tierborne:frozen_blaze",
+      "yaw": 120.31262
+    },
+    {
+      "x": 85,
+      "y": 42,
+      "z": 218,
+      "mob": "tierborne:ice_witch",
+      "yaw": 1.9332275
+    },
+    {
+      "x": 83,
+      "y": 42,
+      "z": 218,
+      "mob": "tierborne:ice_witch",
+      "yaw": 0.5830078
+    },
+    {
+      "x": 61,
+      "y": 42,
+      "z": 217,
+      "mob": "tierborne:ice_knight_minion_shield",
+      "yaw": -88.6792
+    },
+    {
+      "x": 58,
+      "y": 42,
+      "z": 218,
+      "mob": "tierborne:ice_knight_minion_sword",
+      "yaw": -87.02893
+    },
+    {
+      "x": 58,
+      "y": 42,
+      "z": 216,
+      "mob": "tierborne:ice_knight_minion_spear",
+      "yaw": -90.77954
+    },
+    {
+      "x": 53,
+      "y": 42,
+      "z": 216,
+      "mob": "tierborne:iceologer",
+      "yaw": -89.2793
+    },
+    {
+      "x": 53,
+      "y": 42,
+      "z": 218,
+      "mob": "tierborne:iceologer",
+      "yaw": -89.2793
+    },
+    {
+      "x": 48,
+      "y": 37,
+      "z": 253,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": -15.814087
+    },
+    {
+      "x": 48,
+      "y": 37,
+      "z": 253,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": -0.6591797
+    },
+    {
+      "x": 48,
+      "y": 37,
+      "z": 253,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": -1.5593262
+    },
+    {
+      "x": 48,
+      "y": 37,
+      "z": 253,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": -1.5593262
+    },
+    {
+      "x": 44,
+      "y": 38,
+      "z": 253,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": -164.15503
+    },
+    {
+      "x": 44,
+      "y": 38,
+      "z": 252,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": -166.55542
+    },
+    {
+      "x": 46,
+      "y": 37,
+      "z": 256,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": -19.273804
+    },
+    {
+      "x": 46,
+      "y": 37,
+      "z": 256,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": -10.122314
+    },
+    {
+      "x": 46,
+      "y": 37,
+      "z": 256,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": -10.122314
+    },
+    {
+      "x": 84,
+      "y": 37,
+      "z": 264,
+      "mob": "tierborne:undead_ice_warrior",
+      "yaw": 176.00732
+    },
+    {
+      "x": 73,
+      "y": 36,
+      "z": 293,
+      "mob": "tierborne:frozen_blaze",
+      "yaw": 3.2329102
+    },
+    {
+      "x": 67,
+      "y": 37,
+      "z": 293,
+      "mob": "tierborne:frozen_blaze",
+      "yaw": -13.857422
+    },
+    {
+      "x": 59,
+      "y": 35,
+      "z": 293,
+      "mob": "tierborne:frozen_blaze",
+      "yaw": -17.885498
+    },
+    {
+      "x": 77,
+      "y": 33,
+      "z": 304,
+      "mob": "tierborne:frozen_blaze",
+      "yaw": -144.63452
+    },
+    {
+      "x": 77,
+      "y": 33,
+      "z": 294,
+      "mob": "tierborne:frozen_blaze",
+      "yaw": -3.2404785
+    },
+    {
+      "x": 63,
+      "y": 29,
+      "z": 300,
+      "mob": "tierborne:ice_knight_minion_shield",
+      "yaw": -91.206055
+    },
+    {
+      "x": 63,
+      "y": 29,
+      "z": 298,
+      "mob": "tierborne:iceologer",
+      "yaw": -90.15588
+    },
+    {
+      "x": 23,
+      "y": 37,
+      "z": 299,
+      "mob": "tierborne:gnut",
+      "yaw": -89.7207
+    },
+    {
+      "x": 19,
+      "y": 37,
+      "z": 306,
+      "mob": "tierborne:frostmite",
+      "yaw": -155.8656
+    },
+    {
+      "x": 50,
+      "y": 29,
+      "z": 299,
+      "mob": "tierborne:frostmite",
+      "yaw": -88.06067
+    },
+    {
+      "x": 51,
+      "y": 29,
+      "z": 296,
+      "mob": "tierborne:frostmite",
+      "yaw": -64.06067
+    },
+    {
+      "x": 47,
+      "y": 29,
+      "z": 301,
+      "mob": "tierborne:frostmite",
+      "yaw": -105.02185
+    },
+    {
+      "x": 21,
+      "y": 37,
+      "z": 331,
+      "mob": "tierborne:undead_ice_warrior",
+      "yaw": -177.99438
+    },
+    {
+      "x": 19,
+      "y": 37,
+      "z": 345,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": -156.54468
+    },
+    {
+      "x": 30,
+      "y": 37,
+      "z": 341,
+      "mob": "tierborne:iceologer",
+      "yaw": 111.80176
+    },
+    {
+      "x": 49,
+      "y": 41,
+      "z": 338,
+      "mob": "tierborne:iceologer",
+      "yaw": 90.29028
+    },
+    {
+      "x": 49,
+      "y": 41,
+      "z": 341,
+      "mob": "tierborne:iceologer",
+      "yaw": 90.29028
+    },
+    {
+      "x": 49,
+      "y": 41,
+      "z": 344,
+      "mob": "tierborne:iceologer",
+      "yaw": 94.63745
+    },
+    {
+      "x": 50,
+      "y": 41,
+      "z": 327,
+      "mob": "tierborne:frostmite",
+      "yaw": 6.022949
+    },
+    {
+      "x": 83,
+      "y": 41,
+      "z": 312,
+      "mob": "tierborne:ice_witch",
+      "yaw": 91.50415
+    },
+    {
+      "x": 83,
+      "y": 41,
+      "z": 315,
+      "mob": "tierborne:ice_witch",
+      "yaw": 93.153076
+    },
+    {
+      "x": 75,
+      "y": 41,
+      "z": 312,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": 90.30493
+    },
+    {
+      "x": 73,
+      "y": 42,
+      "z": 312,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": 102.44702
+    },
+    {
+      "x": 68,
+      "y": 42,
+      "z": 309,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": 68.718994
+    },
+    {
+      "x": 62,
+      "y": 40,
+      "z": 308,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": 41.886475
+    },
+    {
+      "x": 83,
+      "y": 41,
+      "z": 341,
+      "mob": "tierborne:undead_ice_warrior",
+      "yaw": -178.60791
+    },
+    {
+      "x": 69,
+      "y": 29,
+      "z": 341,
+      "mob": "tierborne:gnut",
+      "yaw": -94.93579
+    },
+    {
+      "x": 72,
+      "y": 29,
+      "z": 345,
+      "mob": "tierborne:gnut",
+      "yaw": -172.00342
+    },
+    {
+      "x": 72,
+      "y": 29,
+      "z": 338,
+      "mob": "tierborne:gnut",
+      "yaw": -11.674805
+    },
+    {
+      "x": 106,
+      "y": 37,
+      "z": 327,
+      "mob": "tierborne:tartarus_yeti",
+      "yaw": 91.38794
+    },
+    {
+      "x": 109,
+      "y": 37,
+      "z": 324,
+      "mob": "tierborne:iceologer",
+      "yaw": 91.088135
+    },
+    {
+      "x": 109,
+      "y": 37,
+      "z": 330,
+      "mob": "tierborne:iceologer",
+      "yaw": 91.088135
+    },
+    {
+      "x": 121,
+      "y": 37,
+      "z": 318,
+      "mob": "tierborne:ice_witch",
+      "yaw": 87.94263
+    },
+    {
+      "x": 119,
+      "y": 37,
+      "z": 336,
+      "mob": "tierborne:ice_witch",
+      "yaw": 89.870605
+    },
+    {
+      "x": 92,
+      "y": 29,
+      "z": 325,
+      "mob": "tierborne:frostmite",
+      "yaw": 88.67871
+    },
+    {
+      "x": 92,
+      "y": 29,
+      "z": 329,
+      "mob": "tierborne:frostmite",
+      "yaw": 91.526855
+    },
+    {
+      "x": 95,
+      "y": 39,
+      "z": 322,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": 7.1308594
+    },
+    {
+      "x": 98,
+      "y": 39,
+      "z": 322,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": 6.6811523
+    },
+    {
+      "x": 101,
+      "y": 39,
+      "z": 322,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": 9.979004
+    },
+    {
+      "x": 101,
+      "y": 39,
+      "z": 332,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": 165.3844
+    },
+    {
+      "x": 99,
+      "y": 39,
+      "z": 332,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": 163.43408
+    },
+    {
+      "x": 96,
+      "y": 39,
+      "z": 332,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": 164.03418
+    },
+    {
+      "x": 67,
+      "y": 29,
+      "z": 346,
+      "mob": "tierborne:ice_knight_minion_shield",
+      "yaw": 179.67505
+    },
+    {
+      "x": 69,
+      "y": 29,
+      "z": 350,
+      "mob": "tierborne:undead_ice_warrior",
+      "yaw": -179.87256
+    },
+    {
+      "x": 65,
+      "y": 29,
+      "z": 350,
+      "mob": "tierborne:undead_ice_warrior",
+      "yaw": -179.87256
+    },
+    {
+      "x": 69,
+      "y": 29,
+      "z": 355,
+      "mob": "tierborne:iceologer",
+      "yaw": -179.87256
+    },
+    {
+      "x": 65,
+      "y": 29,
+      "z": 355,
+      "mob": "tierborne:ice_witch",
+      "yaw": 178.77832
+    },
+    {
+      "x": 71,
+      "y": 13,
+      "z": 384,
+      "mob": "tierborne:frostmite",
+      "yaw": 179.09888
+    },
+    {
+      "x": 66,
+      "y": 13,
+      "z": 384,
+      "mob": "tierborne:frostmite",
+      "yaw": 177.89966
+    },
+    {
+      "x": 61,
+      "y": 13,
+      "z": 384,
+      "mob": "tierborne:frostmite",
+      "yaw": 176.25073
+    },
+    {
+      "x": 66,
+      "y": 6,
+      "z": 432,
+      "mob": "tierborne:ice_knight",
+      "yaw": -178.72778
+    },
+    {
+      "x": 84,
+      "y": 13,
+      "z": 407,
+      "mob": "tierborne:ice_witch",
+      "yaw": 100.12256
+    },
+    {
+      "x": 86,
+      "y": 13,
+      "z": 411,
+      "mob": "tierborne:iceologer",
+      "yaw": 101.171875
+    },
+    {
+      "x": 47,
+      "y": 13,
+      "z": 405,
+      "mob": "tierborne:ice_witch",
+      "yaw": -80.35181
+    },
+    {
+      "x": 48,
+      "y": 13,
+      "z": 409,
+      "mob": "tierborne:iceologer",
+      "yaw": -74.35571
+    },
+    {
+      "x": 61,
+      "y": 12,
+      "z": 405,
+      "mob": "tierborne:gnut",
+      "yaw": -166.72925
+    },
+    {
+      "x": 70,
+      "y": 9,
+      "z": 411,
+      "mob": "tierborne:gnut",
+      "yaw": -169.72778
+    },
+    {
+      "x": 71,
+      "y": 11,
+      "z": 404,
+      "mob": "tierborne:gnut",
+      "yaw": 160.73584
+    },
+    {
+      "x": 58,
+      "y": 6,
+      "z": 434,
+      "mob": "tierborne:frozen_blaze",
+      "yaw": -163.48438
+    },
+    {
+      "x": 78,
+      "y": 6,
+      "z": 433,
+      "mob": "tierborne:frozen_blaze",
+      "yaw": 150.0398
+    },
+    {
+      "x": 77,
+      "y": 7,
+      "z": 445,
+      "mob": "tierborne:iceologer",
+      "yaw": -179.44238
+    },
+    {
+      "x": 73,
+      "y": 7,
+      "z": 447,
+      "mob": "tierborne:ice_witch",
+      "yaw": 178.15918
+    },
+    {
+      "x": 68,
+      "y": 7,
+      "z": 449,
+      "mob": "tierborne:iceologer",
+      "yaw": -179.74536
+    },
+    {
+      "x": 64,
+      "y": 7,
+      "z": 449,
+      "mob": "tierborne:ice_witch",
+      "yaw": -179.74536
+    },
+    {
+      "x": 59,
+      "y": 7,
+      "z": 447,
+      "mob": "tierborne:iceologer",
+      "yaw": -178.24634
+    },
+    {
+      "x": 55,
+      "y": 7,
+      "z": 445,
+      "mob": "tierborne:ice_witch",
+      "yaw": -173.59937
+    },
+    {
+      "x": 61,
+      "y": 6,
+      "z": 423,
+      "mob": "tierborne:gnut",
+      "yaw": -159.18433
+    },
+    {
+      "x": 72,
+      "y": 6,
+      "z": 424,
+      "mob": "tierborne:gnut",
+      "yaw": 162.89014
+    },
+    {
+      "x": 66,
+      "y": 10,
+      "z": 406,
+      "mob": "tierborne:gnut",
+      "yaw": 136.49243
+    },
+    {
+      "x": 62,
+      "y": 8,
+      "z": 410,
+      "mob": "tierborne:gnut",
+      "yaw": 147.1355
+    },
+    {
+      "x": 49,
+      "y": 7,
+      "z": 425,
+      "mob": "tierborne:gnut",
+      "yaw": -91.85669
+    },
+    {
+      "x": 52,
+      "y": 7,
+      "z": 420,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": -86.762695
+    },
+    {
+      "x": 81,
+      "y": 7,
+      "z": 422,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": 111.729004
+    },
+    {
+      "x": 83,
+      "y": 7,
+      "z": 426,
+      "mob": "tierborne:snowball_spirit",
+      "yaw": 111.729004
+    }
+  ]
+}

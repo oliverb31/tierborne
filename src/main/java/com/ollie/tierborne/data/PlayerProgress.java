@@ -1,5 +1,6 @@
 package com.ollie.tierborne.data;
 
+import com.ollie.tierborne.config.RpgBalanceConfig;
 import com.ollie.tierborne.playerclass.PlayerClass;
 import com.ollie.tierborne.playerclass.PlayerClassRegistry;
 import com.ollie.tierborne.playerclass.GeneralSkillTree;
@@ -13,33 +14,29 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.HashSet;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Set;
 
 public final class PlayerProgress {
     private String playerClassId = "";
-    public static final int MAX_LEVEL = 30;
     public static final int STARTING_SKILL_POINTS = 3;
     private int skillPoints = STARTING_SKILL_POINTS;
     private int level = 1;
-    private int progressionExperience;
+    private long progressionExperience;
     private final Set<String> unlockedSkills = new HashSet<>();
     private String selectedAlternateAttack = "";
     private int movementSpeedLimitPercent = 100;
     private boolean moddedMovementSpeedEnabled = true;
     private boolean receivedStartingArmor;
     private final Set<String> discoveredBiomes = new HashSet<>();
-    private final Map<String, Integer> recentHostileKills = new HashMap<>();
-    private long hostileKillWindowStart;
-    private int hostileKillsInWindow;
 
     public String playerClassId() { return playerClassId; }
     public int skillPoints() { return skillPoints; }
     public int level() { return level; }
-    public int progressionExperience() { return progressionExperience; }
-    public int experienceToNextLevel() { return level >= MAX_LEVEL ? 0 : experienceRequired(level); }
+    public long progressionExperience() { return progressionExperience; }
+    public long experienceToNextLevel() { return experienceRequired(level); }
     public String selectedAlternateAttack() { return selectedAlternateAttack; }
     public int movementSpeedLimitPercent() { return movementSpeedLimitPercent; }
     public boolean moddedMovementSpeedEnabled() { return moddedMovementSpeedEnabled; }
@@ -49,16 +46,16 @@ public final class PlayerProgress {
     public boolean toggleModdedMovementSpeed() { moddedMovementSpeedEnabled = !moddedMovementSpeedEnabled; return moddedMovementSpeedEnabled; }
 
     public int addProgressionExperience(int amount) {
-        if (amount <= 0 || level >= MAX_LEVEL) return 0;
-        progressionExperience += amount;
+        if (amount <= 0) return 0;
+        progressionExperience = progressionExperience > Long.MAX_VALUE - amount
+                ? Long.MAX_VALUE : progressionExperience + amount;
         int levelsGained = 0;
-        while (level < MAX_LEVEL && progressionExperience >= experienceRequired(level)) {
+        while (progressionExperience >= experienceRequired(level)) {
             progressionExperience -= experienceRequired(level);
             level++;
             skillPoints += level % 5 == 0 ? 2 : 1;
             levelsGained++;
         }
-        if (level >= MAX_LEVEL) progressionExperience = 0;
         return levelsGained;
     }
 
@@ -70,28 +67,33 @@ public final class PlayerProgress {
         skillPoints += Math.max(0, amount);
     }
 
-    public int resetCurrentLevelExperience() {
-        int lost = progressionExperience;
+    public long resetCurrentLevelExperience() {
+        long lost = progressionExperience;
         progressionExperience = 0;
         return lost;
     }
 
-    public int applyHostileKillDiminishingReturns(String entityType, long gameTime, int baseExperience) {
-        if (gameTime < hostileKillWindowStart || gameTime - hostileKillWindowStart >= 6000L) {
-            hostileKillWindowStart = gameTime;
-            hostileKillsInWindow = 0;
-            recentHostileKills.clear();
-        }
-        hostileKillsInWindow++;
-        int sameTypeKills = recentHostileKills.merge(entityType, 1, Integer::sum);
-        if (hostileKillsInWindow > 40 || sameTypeKills > 16) return 0;
-        if (hostileKillsInWindow > 24 || sameTypeKills > 8) return Math.max(1, baseExperience / 4);
-        return baseExperience;
-    }
+    public static long experienceRequired(int currentLevel) {
+        int safeLevel = Math.max(1, currentLevel);
+        int linearLevels = RpgBalanceConfig.SPEC.isLoaded()
+                ? RpgBalanceConfig.LINEAR_EXPERIENCE_LEVELS.get() : 10;
+        long experiencePerLevel = RpgBalanceConfig.SPEC.isLoaded()
+                ? RpgBalanceConfig.LINEAR_EXPERIENCE_PER_LEVEL.get() : 100L;
+        long linearRequirement = Math.multiplyExact(experiencePerLevel, Math.min(safeLevel, linearLevels));
+        if (safeLevel <= linearLevels) return linearRequirement;
 
-    public static int experienceRequired(int currentLevel) {
-        int offset = Math.max(0, currentLevel - 1);
-        return 100 + 30 * offset + 5 * offset * offset;
+        double growthPercent = RpgBalanceConfig.SPEC.isLoaded()
+                ? RpgBalanceConfig.EXPERIENCE_GROWTH_PERCENT.get() : 15.0D;
+        int growthSteps = safeLevel - linearLevels;
+        double approximateRequirement = linearRequirement
+                * Math.pow(1.0D + growthPercent / 100.0D, growthSteps);
+        if (!Double.isFinite(approximateRequirement) || approximateRequirement >= Long.MAX_VALUE) {
+            return Long.MAX_VALUE;
+        }
+        BigDecimal growthMultiplier = BigDecimal.ONE.add(
+                BigDecimal.valueOf(growthPercent).movePointLeft(2));
+        return BigDecimal.valueOf(linearRequirement).multiply(growthMultiplier.pow(growthSteps))
+                .setScale(0, RoundingMode.HALF_UP).longValueExact();
     }
 
     public Set<String> unlockedSkills() {
@@ -169,7 +171,7 @@ public final class PlayerProgress {
         tag.putString("PlayerClass", playerClassId);
         tag.putInt("SkillPoints", skillPoints);
         tag.putInt("Level", level);
-        tag.putInt("ProgressionExperience", progressionExperience);
+        tag.putLong("ProgressionExperience", progressionExperience);
         tag.putString("SelectedAlternateAttack", selectedAlternateAttack);
         tag.putInt("MovementSpeedLimitPercent", movementSpeedLimitPercent);
         tag.putBoolean("ModdedMovementSpeedEnabled", moddedMovementSpeedEnabled);
@@ -180,11 +182,6 @@ public final class PlayerProgress {
         ListTag biomes = new ListTag();
         discoveredBiomes.forEach(biome -> biomes.add(StringTag.valueOf(biome)));
         tag.put("DiscoveredBiomes", biomes);
-        CompoundTag kills = new CompoundTag();
-        recentHostileKills.forEach(kills::putInt);
-        tag.put("RecentHostileKills", kills);
-        tag.putLong("HostileKillWindowStart", hostileKillWindowStart);
-        tag.putInt("HostileKillsInWindow", hostileKillsInWindow);
         return tag;
     }
 
@@ -192,9 +189,9 @@ public final class PlayerProgress {
         PlayerProgress progress = new PlayerProgress();
         progress.playerClassId = tag.getString("PlayerClass");
         progress.skillPoints = tag.contains("SkillPoints") ? tag.getInt("SkillPoints") : STARTING_SKILL_POINTS;
-        progress.level = tag.contains("Level") ? Math.max(1, Math.min(MAX_LEVEL, tag.getInt("Level"))) : 1;
+        progress.level = tag.contains("Level") ? Math.max(1, tag.getInt("Level")) : 1;
         progress.progressionExperience = tag.contains("ProgressionExperience")
-                ? Math.max(0, tag.getInt("ProgressionExperience")) : 0;
+                ? Math.max(0L, tag.getLong("ProgressionExperience")) : 0L;
         progress.selectedAlternateAttack = tag.getString("SelectedAlternateAttack");
         progress.receivedStartingArmor = tag.getBoolean("ReceivedStartingArmor");
         if(tag.contains("MovementSpeedLimitPercent"))progress.movementSpeedLimitPercent=Math.max(10,Math.min(100,tag.getInt("MovementSpeedLimitPercent")));
@@ -203,10 +200,6 @@ public final class PlayerProgress {
         for (int i = 0; i < skills.size(); i++) progress.unlockedSkills.add(skills.getString(i));
         ListTag biomes = tag.getList("DiscoveredBiomes", Tag.TAG_STRING);
         for (int i = 0; i < biomes.size(); i++) progress.discoveredBiomes.add(biomes.getString(i));
-        CompoundTag kills = tag.getCompound("RecentHostileKills");
-        for (String key : kills.getAllKeys()) progress.recentHostileKills.put(key, kills.getInt(key));
-        progress.hostileKillWindowStart = tag.getLong("HostileKillWindowStart");
-        progress.hostileKillsInWindow = Math.max(0, tag.getInt("HostileKillsInWindow"));
         return progress;
     }
 }

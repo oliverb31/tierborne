@@ -33,7 +33,7 @@ public final class OrcDungeonLoot {
         switch (orc.kind()) {
             case BOSS -> {
                 orc.spawnAtLocation(new ItemStack(ModItems.ORC_HEART.get()));
-                orc.spawnAtLocation(new ItemStack(ModItems.TIER_3_ARMOR_TEMPLATE.get()));
+                orc.spawnAtLocation(new ItemStack(ModItems.CHAINMAIL_UPGRADE_TEMPLATE.get()));
                 dropChance(orc, ModItems.ORC_LORD_HAMMER.get(),
                         RpgBalanceConfig.ORC_BOSS_HAMMER_DROP_CHANCE.get(), random);
             }
@@ -42,19 +42,19 @@ public final class OrcDungeonLoot {
             case SHAMAN -> {
                 dropChance(orc, ModItems.SHAMANIC_ROBE.get(),
                         RpgBalanceConfig.SHAMANIC_ROBE_DROP_CHANCE.get(), random);
-                dropChance(orc, ModItems.TIER_2_ARMOR_TEMPLATE.get(),
+                dropChance(orc, ModItems.COPPER_UPGRADE_TEMPLATE.get(),
                         RpgBalanceConfig.ORC_SHAMAN_TIER_2_DROP_CHANCE.get(), random);
             }
             case SPEARTHROWER -> {
                 dropChance(orc, ModItems.ORC_BOW.get(),
                         RpgBalanceConfig.ORC_BOW_DROP_CHANCE.get(), random);
-                dropChance(orc, ModItems.TIER_2_ARMOR_TEMPLATE.get(),
+                dropChance(orc, ModItems.COPPER_UPGRADE_TEMPLATE.get(),
                         RpgBalanceConfig.ORC_ARCHER_TIER_2_DROP_CHANCE.get(), random);
             }
             case WARRIOR -> {
                 dropChance(orc, ModItems.ORC_AXE.get(),
                         RpgBalanceConfig.ORC_AXE_DROP_CHANCE.get(), random);
-                dropChance(orc, ModItems.TIER_2_ARMOR_TEMPLATE.get(),
+                dropChance(orc, ModItems.COPPER_UPGRADE_TEMPLATE.get(),
                         RpgBalanceConfig.ORC_WARRIOR_TIER_2_DROP_CHANCE.get(), random);
             }
         }
@@ -75,14 +75,14 @@ public final class OrcDungeonLoot {
                 RpgBalanceConfig.ORC_CHEST_ARROW_CHANCE.get(), random);
         addChance(loot, new ItemStack(Items.BREAD, between(random, 1, 4)),
                 RpgBalanceConfig.ORC_CHEST_BREAD_CHANCE.get(), random);
-        addChance(loot, new ItemStack(ModItems.TIER_2_ARMOR_TEMPLATE.get()),
+        addChance(loot, new ItemStack(ModItems.COPPER_UPGRADE_TEMPLATE.get()),
                 RpgBalanceConfig.ORC_CHEST_TIER_2_CHANCE.get(), random);
         if (chance(RpgBalanceConfig.ORC_CHEST_MOB_DROP_CHANCE.get(), random)) {
             loot.add(randomMobDrop(random));
         }
         addChance(loot, new ItemStack(Items.DIAMOND),
                 RpgBalanceConfig.ORC_CHEST_DIAMOND_CHANCE.get(), random);
-        addChance(loot, new ItemStack(ModItems.TIER_3_ARMOR_TEMPLATE.get()),
+        addChance(loot, new ItemStack(ModItems.CHAINMAIL_UPGRADE_TEMPLATE.get()),
                 RpgBalanceConfig.ORC_CHEST_TIER_3_CHANCE.get(), random);
         addChance(loot, new ItemStack(Items.GOLDEN_APPLE, between(random, 1, 2)),
                 RpgBalanceConfig.ORC_CHEST_GOLDEN_APPLE_CHANCE.get(), random);

@@ -3,6 +3,14 @@ package com.ollie.tierborne.config;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class RpgBalanceConfig {
+    // Item construction caches these base stats, so keep them independent of server config loading.
+    public static final ToolStats COPPER_TOOL_STATS = new ToolStats(190, 5.0F, 1.5F);
+    public static final ToolStats TIER_5_TOOL_STATS = new ToolStats(1561, 8.0F, 3.0F);
+    public static final ToolStats TIER_6_TOOL_STATS = new ToolStats(2300, 10.0F, 4.5F);
+
+    public record ToolStats(int durability, float miningSpeed, float attackDamageBonus) {
+    }
+
     public static final ForgeConfigSpec SPEC;
     public static final ForgeConfigSpec.DoubleValue DUNGEON_HEALTH_PER_EXTRA_PLAYER;
     public static final ForgeConfigSpec.DoubleValue DUNGEON_DAMAGE_PER_EXTRA_PLAYER;
@@ -23,12 +31,14 @@ public final class RpgBalanceConfig {
     public static final ForgeConfigSpec.DoubleValue ORC_CHEST_DIAMOND_CHANCE;
     public static final ForgeConfigSpec.DoubleValue ORC_CHEST_TIER_3_CHANCE;
     public static final ForgeConfigSpec.DoubleValue ORC_CHEST_GOLDEN_APPLE_CHANCE;
-    public static final ForgeConfigSpec.DoubleValue ORC_HEART_BUFF_SECONDS;
-    public static final ForgeConfigSpec.IntValue ORC_HEART_HEALTH_BOOST_LEVEL;
     public static final ForgeConfigSpec.DoubleValue ORC_BOW_DAMAGE_BONUS_PERCENT;
     public static final ForgeConfigSpec.DoubleValue SHAMANIC_ROBE_MAGIC_DAMAGE_PERCENT;
     public static final ForgeConfigSpec.IntValue BIOME_DISCOVERY_EXPERIENCE;
+    public static final ForgeConfigSpec.IntValue VANILLA_MOB_EXPERIENCE;
     public static final ForgeConfigSpec.IntValue RAID_WAVE_EXPERIENCE;
+    public static final ForgeConfigSpec.IntValue LINEAR_EXPERIENCE_PER_LEVEL;
+    public static final ForgeConfigSpec.IntValue LINEAR_EXPERIENCE_LEVELS;
+    public static final ForgeConfigSpec.DoubleValue EXPERIENCE_GROWTH_PERCENT;
     public static final ForgeConfigSpec.DoubleValue RAID_REWARD_RADIUS;
     public static final ForgeConfigSpec.DoubleValue ENEMY_HEALTH_MULTIPLIER;
     public static final ForgeConfigSpec.DoubleValue ENEMY_DAMAGE_MULTIPLIER;
@@ -246,17 +256,26 @@ public final class RpgBalanceConfig {
         ORC_CHEST_DIAMOND_CHANCE = lootChance(b, "chestDiamondChancePercent", 12.0);
         ORC_CHEST_TIER_3_CHANCE = lootChance(b, "chestTier3TemplateChancePercent", 8.0);
         ORC_CHEST_GOLDEN_APPLE_CHANCE = lootChance(b, "chestGoldenAppleChancePercent", 5.0);
-        ORC_HEART_BUFF_SECONDS = seconds(b, "orcHeartMaxHealthBuffSeconds", 300.0);
-        ORC_HEART_HEALTH_BOOST_LEVEL = b.comment("Each level adds two hearts of temporary maximum health.")
-                .defineInRange("orcHeartHealthBoostLevel", 1, 1, 10);
         ORC_BOW_DAMAGE_BONUS_PERCENT = percent(b, "orcBowDamageBonusPercent", 15.0);
         SHAMANIC_ROBE_MAGIC_DAMAGE_PERCENT = percent(b, "shamanicRobeMagicDamageBonusPercent", 15.0);
         b.pop();
-        b.pop().push("progression");
+        b.pop().push("progression").push("experience");
         BIOME_DISCOVERY_EXPERIENCE = b.comment("Tierborne XP awarded the first time a player discovers a biome.")
-                .defineInRange("biomeDiscoveryExperience", 25, 0, 100000);
+                .defineInRange("biomeDiscovery", 20, 0, 100000);
+        VANILLA_MOB_EXPERIENCE = b.comment("Tierborne XP awarded whenever a player kills a vanilla Minecraft mob.")
+                .defineInRange("vanillaMobKill", 5, 0, 100000);
         RAID_WAVE_EXPERIENCE = b.comment("Tierborne XP awarded to nearby players whenever an Orc raid wave is defeated.")
-                .defineInRange("orcRaidWaveExperience", 20, 0, 100000);
+                .defineInRange("orcRaidWave", 20, 0, 100000);
+        LINEAR_EXPERIENCE_PER_LEVEL = b.comment(
+                        "XP multiplier for the initial levels. At the default, level N requires 100 * N XP.")
+                .defineInRange("linearPerLevel", 100, 1, 1000000);
+        LINEAR_EXPERIENCE_LEVELS = b.comment(
+                        "Number of initial levels that use linearPerLevel * level.")
+                .defineInRange("linearLevelCount", 10, 1, 100000);
+        EXPERIENCE_GROWTH_PERCENT = b.comment(
+                        "Percentage added to the previous level's XP requirement after the linear levels.")
+                .defineInRange("growthPercentAfterLinearLevels", 15.0, 0.0, 1000.0);
+        b.pop();
         RAID_REWARD_RADIUS = value(b, "orcRaidRewardRadiusBlocks", 128.0, 1.0, 512.0);
         b.pop().push("enemyScaling");
         ENEMY_HEALTH_MULTIPLIER = multiplier(b, "healthMultiplier", 1.0);

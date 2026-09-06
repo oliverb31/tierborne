@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "tierborne:item/chainmail_upgrade_template"
-  }
-}

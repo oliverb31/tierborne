@@ -1,0 +1,6 @@
+{
+  "parent": "tierborne:item/tool_shovel",
+  "textures": {
+    "mineral": "tierborne:item/uru_ingot"
+  }
+}

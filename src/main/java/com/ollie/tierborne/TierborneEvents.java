@@ -85,6 +85,7 @@ import net.minecraftforge.event.village.VillagerTradesEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.network.NetworkHooks;
 import com.ollie.tierborne.world.inventory.ArmorUpgradeMenu;
+import com.ollie.tierborne.world.inventory.MagicItemInventory;
 import com.ollie.tierborne.registry.ModAttributes;
 
 import java.util.UUID;
@@ -324,9 +325,16 @@ public final class TierborneEvents {
 
     @SubscribeEvent
     public void onPlayerDrops(LivingDropsEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player
-                && com.ollie.tierborne.dungeon.DungeonManager.shouldKeepInventoryAfterDungeonDeath(player)) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (com.ollie.tierborne.dungeon.DungeonManager.shouldKeepInventoryAfterDungeonDeath(player)) {
             event.setCanceled(true);
+            return;
+        }
+        ItemStack magicItem = MagicItemInventory.removeItem(player);
+        if (!magicItem.isEmpty()) {
+            ItemEntity dropped = new ItemEntity(player.level, player.getX(), player.getY(), player.getZ(), magicItem);
+            dropped.setPickUpDelay(40);
+            event.getDrops().add(dropped);
         }
     }
 
@@ -340,7 +348,7 @@ public final class TierborneEvents {
     public void onDeath(LivingDeathEvent event) {
         if (event.getSource().getEntity() instanceof ServerPlayer player
                 && event.getEntity() != player) {
-            ProgressionRuntime.rewardHostileKill(player, event.getEntity());
+            ProgressionRuntime.rewardVanillaMobKill(player, event.getEntity());
         }
         com.ollie.tierborne.combat.ElementalCombat.clear(event.getEntity());
         com.ollie.tierborne.combat.CombatControl.clear(event.getEntity());
@@ -497,6 +505,7 @@ public final class TierborneEvents {
     @SubscribeEvent
     public void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+        MagicItemInventory.updateHealthBonus(player);
         removeObsoleteArmor(player, false);
         ProgressionRuntime.tick(player);
         AbilityRuntime.tick(player);
@@ -595,6 +604,11 @@ public final class TierborneEvents {
         if (holdingBow) arrow.getPersistentData().putBoolean(BOW_ARROW_TAG, true);
         if(arrow.getPersistentData().getString("tierborne:ranged_type").isEmpty())arrow.getPersistentData().putString("tierborne:ranged_type",arrow.shotFromCrossbow()?"crossbow":"bow");
         arrow.getPersistentData().putDouble(RANGED_MULTIPLIER_TAG,AbilityRuntime.consumeArrowMultiplier(player,arrow));
+    }
+
+    @SubscribeEvent
+    public void onPlayerJoinedLevel(EntityJoinLevelEvent event) {
+        if (event.getEntity() instanceof Player player) MagicItemInventory.installSlot(player);
     }
 
     public static void applyConfiguredEnemyHealth(LivingEntity entity) {

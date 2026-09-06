@@ -1,0 +1,15 @@
+{
+  "type": "tierborne:armor_upgrade",
+  "template": {
+    "item": "tierborne:steel_upgrade_template"
+  },
+  "base": {
+    "item": "minecraft:iron_sword"
+  },
+  "material": {
+    "item": "tierborne:steel_ingot"
+  },
+  "result": {
+    "item": "tierborne:steel_sword"
+  }
+}

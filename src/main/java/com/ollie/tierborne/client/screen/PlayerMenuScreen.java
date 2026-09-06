@@ -82,7 +82,7 @@ public final class PlayerMenuScreen extends Screen {
         int experienceLeft = left + 10;
         int experienceRight = right - 10;
         int experienceTop = top + 33;
-        int experienceRequired = ClientProgress.experienceToNextLevel();
+        long experienceRequired = ClientProgress.experienceToNextLevel();
         float experienceProgress = experienceRequired <= 0 ? 1.0F
                 : Math.min(1.0F, ClientProgress.progressionExperience() / (float) experienceRequired);
         GuiComponent.fill(poseStack, experienceLeft, experienceTop,

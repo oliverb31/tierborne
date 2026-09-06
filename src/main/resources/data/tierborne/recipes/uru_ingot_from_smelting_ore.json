@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "group": "uru_ingot",
+  "ingredient": {
+    "tag": "forge:ores/uru"
+  },
+  "result": "tierborne:uru_ingot",
+  "experience": 1.0,
+  "cookingtime": 200
+}

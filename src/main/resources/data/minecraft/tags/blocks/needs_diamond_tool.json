@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "tierborne:mithril_ore",
+    "tierborne:deepslate_mithril_ore",
+    "tierborne:runic_ore",
+    "tierborne:deepslate_runic_ore",
+    "tierborne:orichalcum_ore",
+    "tierborne:deepslate_orichalcum_ore",
+    "tierborne:adamantite_ore",
+    "tierborne:deepslate_adamantite_ore"
+  ]
+}

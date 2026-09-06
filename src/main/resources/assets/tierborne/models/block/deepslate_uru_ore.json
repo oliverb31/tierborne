@@ -1,0 +1,7 @@
+{
+  "parent": "tierborne:block/tier_4_ore",
+  "textures": {
+    "stone": "minecraft:block/deepslate",
+    "mineral": "tierborne:item/uru_ingot"
+  }
+}

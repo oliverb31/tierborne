@@ -2,6 +2,7 @@ package com.ollie.tierborne.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
 import com.ollie.tierborne.Tierborne;
 import com.ollie.tierborne.client.screen.SkillTreeScreen;
@@ -37,6 +38,7 @@ import com.ollie.tierborne.playerclass.SwordsmanPlayerClass;
 import com.ollie.tierborne.playerclass.FighterPlayerClass;
 import com.ollie.tierborne.playerclass.BarbarianPlayerClass;
 import com.ollie.tierborne.config.RpgBalanceConfig;
+import com.ollie.tierborne.world.inventory.MagicItemInventory;
 import net.minecraft.tags.BlockTags;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.api.distmarker.Dist;
@@ -47,7 +49,9 @@ import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.ContainerScreenEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -108,6 +112,26 @@ public final class ClientEvents {
                     modelArm.zRot = right ? 0.08F : -0.32F;
                 }
             });
+
+    @SubscribeEvent
+    public static void onInventoryBackground(ContainerScreenEvent.Render.Background event) {
+        if (!(event.getContainerScreen() instanceof InventoryScreen inventoryScreen)
+                || inventoryScreen.getMenu().slots.stream()
+                .noneMatch(MagicItemInventory.MagicItemSlot.class::isInstance)) return;
+
+        int left = inventoryScreen.getGuiLeft() + MagicItemInventory.SLOT_X - 1;
+        int top = inventoryScreen.getGuiTop() + MagicItemInventory.SLOT_Y - 1;
+        PoseStack poseStack = event.getPoseStack();
+        GuiComponent.fill(poseStack, left, top, left + 18, top + 18, 0xFF373737);
+        GuiComponent.fill(poseStack, left + 1, top + 1, left + 17, top + 17, 0xFF8B8B8B);
+
+        boolean empty = inventoryScreen.getMenu().slots.stream()
+                .filter(MagicItemInventory.MagicItemSlot.class::isInstance)
+                .findFirst().map(slot -> !slot.hasItem()).orElse(false);
+        if (empty) {
+            Minecraft.getInstance().font.drawShadow(poseStack, "M", left + 6, top + 5, 0xFF593E73);
+        }
+    }
     private static final KeyMapping OPEN_SKILLS = new KeyMapping(
             "key.tierborne.open_skills",
             InputConstants.Type.KEYSYM,
@@ -231,7 +255,7 @@ public final class ClientEvents {
         int width = 182;
         int left = (screenWidth - width) / 2;
         int top = screenHeight - 29;
-        int required = ClientProgress.experienceToNextLevel();
+        long required = ClientProgress.experienceToNextLevel();
         float progress = required <= 0 ? 1.0F
                 : Mth.clamp(ClientProgress.progressionExperience() / (float) required, 0.0F, 1.0F);
         GuiComponent.fill(event.getPoseStack(), left, top, left + width, top + 5, 0xD0000000);

@@ -1,0 +1,27 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": [
+    "tierborne:ore_silver_small",
+    "tierborne:ore_silver_large",
+    "tierborne:ore_silver_buried",
+    "tierborne:ore_uru_small",
+    "tierborne:ore_uru_large",
+    "tierborne:ore_uru_buried",
+    "tierborne:ore_steel_small",
+    "tierborne:ore_steel_large",
+    "tierborne:ore_steel_buried",
+    "tierborne:ore_tungsten_small",
+    "tierborne:ore_tungsten_large",
+    "tierborne:ore_tungsten_buried",
+    "tierborne:ore_mithril_deep",
+    "tierborne:ore_mithril_rare",
+    "tierborne:ore_runic_deep",
+    "tierborne:ore_runic_rare",
+    "tierborne:ore_orichalcum_deep",
+    "tierborne:ore_orichalcum_rare",
+    "tierborne:ore_adamantite_deep",
+    "tierborne:ore_adamantite_rare"
+  ],
+  "step": "underground_ores"
+}

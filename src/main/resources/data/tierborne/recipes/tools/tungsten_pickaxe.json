@@ -1,0 +1,15 @@
+{
+  "type": "tierborne:armor_upgrade",
+  "template": {
+    "item": "tierborne:tungsten_upgrade_template"
+  },
+  "base": {
+    "item": "minecraft:iron_pickaxe"
+  },
+  "material": {
+    "item": "tierborne:tungsten_ingot"
+  },
+  "result": {
+    "item": "tierborne:tungsten_pickaxe"
+  }
+}

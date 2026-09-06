@@ -1,0 +1,6 @@
+{
+  "parent": "tierborne:item/raw_ore",
+  "textures": {
+    "mineral": "tierborne:item/uru_ingot"
+  }
+}

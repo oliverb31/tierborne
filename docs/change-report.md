@@ -1,0 +1,328 @@
+# Tierborne implementation handoff report
+
+This report describes the current uncommitted workspace state after the armor,
+ore, raw-material, tool-progression, XP-progression, naming, and Orc Heart work.
+It is intended as context for another ChatGPT or developer continuing the mod.
+
+## Project constraints
+
+- Minecraft 1.19.2
+- Forge 43.5.0
+- Java 17 target
+- Do not migrate to NeoForge/Fabric or use APIs from newer Minecraft versions.
+- The working tree is intentionally dirty and contains all changes described
+  below. Do not reset or discard it.
+
+## Final material and tier decisions
+
+Armor and tools use different tier numbering.
+
+### Armor progression
+
+| Armor tier | Materials |
+| --- | --- |
+| 1 | Leather |
+| 2 | Copper |
+| 3 | Chainmail |
+| 4 | Silver, Uru, Steel, Tungsten |
+| 5 | Mithril, Runic, Orichalcum, Adamantite |
+
+The correction that applies everywhere is **Uru at the lower custom tier and
+Runic at the higher custom tier**. Adamantite is the only accepted spelling;
+all `Adamantium` text and helper names were removed or renamed.
+
+### Tool progression
+
+| Tool tier | Materials | Acquisition |
+| --- | --- | --- |
+| 1 | Wood | Vanilla crafting |
+| 2 | Stone | Vanilla crafting |
+| 3 | Copper | Vanilla tool shapes using copper ingots |
+| 4 | Iron | Vanilla crafting using iron ingots |
+| 5 | Silver, Uru, Steel, Tungsten | Smithing upgrade from the matching iron tool |
+| 6 | Mithril, Runic, Orichalcum, Adamantite | Smithing upgrade from the corresponding tier-5 tool |
+
+Strict tier-5 to tier-6 branches are:
+
+- Silver -> Mithril
+- Uru -> Runic
+- Steel -> Orichalcum
+- Tungsten -> Adamantite
+
+Chainmail exists only as armor. The former custom chainmail tools were replaced
+with vanilla iron tools. Saved item IDs for `chainmail_sword`,
+`chainmail_pickaxe`, `chainmail_axe`, `chainmail_shovel`, and `chainmail_hoe`
+are remapped to their vanilla iron equivalents by `LegacyToolMappings`.
+
+No planned material-specific tool buffs have been implemented. The future
+identities remain speed for Silver/Mithril, fortune for Uru/Runic, damage for
+Steel/Orichalcum, and durability for Tungsten/Adamantite.
+
+## Armor crafting and template cleanup
+
+- Removed the generic `tier_2_armor_template` and `tier_3_armor_template` item
+  registrations, models, localization, and loot references.
+- Replaced their loot references with the real equivalent templates:
+  `copper_upgrade_template` and `chainmail_upgrade_template`.
+- Orc shamans, spearthrowers, warriors, dungeon chests, and the Orc boss now
+  award the corresponding named template instead of a generic tier template.
+- Restored vanilla leather armor recipes by deleting the data-pack overrides
+  that disabled them.
+- Added vanilla-shaped crafting recipes for all four copper armor pieces using
+  copper ingots.
+- Added vanilla-shaped crafting recipes for all four chainmail armor pieces
+  using iron ingots. Iron armor remains disabled, so the iron-ingot armor shapes
+  produce chainmail.
+- The armor-upgrade screen now uses chainmail as its previous-equipment ghost
+  example and is titled `Equipment Upgrade` because the same system handles
+  tools.
+- Existing named upgrade templates and compatible armor upgrade recipes remain.
+
+## New overworld ores
+
+Eight metals now have stone and deepslate ore blocks, block items, blockstates,
+block models, item models, localization, loot tables, Forge ore tags, harvesting
+tags, configured features, placed features, and an Overworld biome modifier:
+
+- Common custom tier: Silver, Uru, Steel, Tungsten
+- Rare custom tier: Mithril, Runic, Orichalcum, Adamantite
+
+Every metal generates independently. The rarity is per metal rather than a
+shared budget across the four metals in a tier.
+
+### Common custom tier generation
+
+Each of Silver, Uru, Steel, and Tungsten copies the Minecraft 1.19.2 diamond
+generation profile:
+
+- Seven small attempts per chunk, vein size 4, 50% air-exposure discard chance
+- One size-12 attempt per nine chunks on average, 70% discard chance
+- Four buried attempts per chunk, vein size 8, 100% discard chance
+- Triangular height range equivalent to vanilla diamonds, increasingly common
+  toward the bottom of the Overworld
+- Requires an iron-level pickaxe
+
+### Rare custom tier generation
+
+Each of Mithril, Runic, Orichalcum, and Adamantite uses ancient-debris-style
+scattered generation shifted into the Overworld:
+
+- Main pass: size 3, Y -56 to -40, peak near Y -48
+- Sparse pass: size 2, Y -56 to 16
+- Both reject blocks touching air
+- Requires a diamond or custom tier-5 pickaxe
+
+Only newly generated chunks receive these ores.
+
+## Raw ore and smelting system
+
+Added these raw items:
+
+- `raw_silver`
+- `raw_uru`
+- `raw_steel`
+- `raw_tungsten`
+- `raw_mithril`
+- `raw_runic`
+- `raw_orichalcum`
+- `raw_adamantite`
+
+Normal mining drops the matching raw material. Loot follows vanilla raw-iron
+behavior: Fortune can increase drops, Silk Touch preserves the ore block, and
+explosions apply normal drop decay.
+
+For every metal:
+
+- Raw material -> ingot in a furnace: 200 ticks, 1 XP
+- Raw material -> ingot in a blast furnace: 100 ticks, 1 XP
+- Stone ore block -> ingot in a furnace or blast furnace
+- Deepslate ore block -> ingot in a furnace or blast furnace
+
+The workspace contains 32 custom smelting/blasting recipe files for these eight
+metals.
+
+## Tool implementation
+
+- Added `ModToolMaterial`, implementing Forge/Minecraft tool tiers and repair
+  ingredients.
+- Registered five tools for each custom material: sword, pickaxe, axe, shovel,
+  and hoe. This produces 45 custom tools, including Copper.
+- Copper tools use vanilla crafting shapes.
+- Silver/Uru/Steel/Tungsten tools require the matching iron tool, matching
+  upgrade template, and matching ingot in the equipment-upgrade smithing table.
+- Mithril/Runic/Orichalcum/Adamantite require the correct corresponding tier-5
+  tool, the matching tier-6 template, and matching ingot.
+- Tool type must match through an upgrade: a pickaxe only upgrades to a pickaxe,
+  for example.
+- Smithing preserves arbitrary item NBT and proportional durability wear.
+- Custom tools have zero enchantability and no extra buffs.
+- Repair ingredients are the material's own ingot; iron tools retain vanilla
+  iron repair behavior.
+
+Current custom base stats are centralized in `RpgBalanceConfig`:
+
+| Tool group | Durability | Mining speed | Attack-damage bonus |
+| --- | ---: | ---: | ---: |
+| Copper | 190 | 5.0 | 1.5 |
+| Tier 5 | 1,561 | 8.0 | 3.0 |
+| Tier 6 | 2,300 | 10.0 | 4.5 |
+
+Models reuse vanilla tool silhouettes with the existing material ingot textures.
+Recipe advancements were generated for the new crafting and smithing recipes.
+
+## XP and level progression
+
+The old health-based hostile-mob XP calculation, diminishing returns, and hard
+level-30 cap were removed.
+
+- Discovering a biome for the first time awards 20 Tierborne XP.
+- Killing any vanilla `minecraft` mob awards a flat 5 Tierborne XP. Passive and
+  hostile vanilla `Mob` entities are eligible; modded entity namespaces are not.
+- Orc raid waves continue to award 20 Tierborne XP by default.
+- Levels 1 through 10 require `100 * current level` XP.
+- From level 11 onward, the requirement grows by 15% for every level and is
+  rounded to the nearest whole XP using exact decimal half-up rounding.
+- Examples: level 1 requires 100, level 10 requires 1,000, level 11 requires
+  1,150, and level 12 requires 1,323.
+- There is no designed hard level cap.
+
+Progression XP and XP-to-next-level values changed from `int` to `long` in saved
+data, client state, HUD/menu calculations, and the sync packet. Old integer NBT
+saves still load. The network channel protocol version was increased from 2 to
+3 because the sync packet wire format changed.
+
+All tunable XP values are grouped in the per-world server config:
+
+```toml
+[progression.experience]
+biomeDiscovery = 20
+vanillaMobKill = 5
+orcRaidWave = 20
+linearPerLevel = 100
+linearLevelCount = 10
+growthPercentAfterLinearLevels = 15.0
+```
+
+The file is `<world>/serverconfig/tierborne-balance.toml`. The currently open
+`run/saves/New World (47)/serverconfig/tierborne-balance.toml` still contains
+the previous keys (`biomeDiscoveryExperience = 25` and
+`orcRaidWaveExperience = 20`) because that world has not been loaded since the
+spec changed. Forge will remove the obsolete keys and write the new section on
+the next world load. Back up manual config edits before that migration if they
+must be retained.
+
+## Adamantite naming cleanup
+
+- All registry IDs already use `adamantite` and remain unchanged.
+- Changed every visible `Adamantium` name to `Adamantite`.
+- Updated armor, ingot, upgrade-template, ore, raw-item, and tool localization.
+- Renamed `tools/GenerateAdamantiumTextures.java` to
+  `tools/GenerateAdamantiteTextures.java`, including its class name, preview
+  filename, and preview title.
+- Updated third-party asset notes without retaining the inconsistent spelling.
+- A case-insensitive repository search outside build caches returns no
+  `adamantium` occurrences.
+
+## Orc Heart magic-item slot present in the same workspace
+
+This is a separate feature in the same dirty working tree and should be
+preserved while continuing the work:
+
+- Orc Heart is no longer edible and no longer grants a timed Health Boost.
+- It stacks to one and can be placed in a custom magic-item slot added to the
+  vanilla inventory screen.
+- While equipped it grants +4 maximum health, equal to two hearts.
+- The item is persisted in player Forge data and survives normal inventory
+  interaction.
+- It drops separately on ordinary player death and respects the dungeon
+  keep-inventory path.
+- The client renders a bordered slot with an `M` placeholder when empty.
+- An access transformer exposes `AbstractContainerMenu.addSlot` for the injected
+  slot.
+- Removed the obsolete Orc Heart duration and effect-level config values.
+
+## Main implementation locations
+
+- `src/main/java/com/ollie/tierborne/item/ModItems.java`: items, ore block items,
+  raw materials, templates, and custom tools
+- `src/main/java/com/ollie/tierborne/registry/ModBlocks.java`: 16 ore blocks
+- `src/main/java/com/ollie/tierborne/item/ModToolMaterial.java`: tool stats,
+  harvest tiers, and repair ingredients
+- `src/main/java/com/ollie/tierborne/item/LegacyToolMappings.java`: old chainmail
+  tool ID remapping
+- `src/main/java/com/ollie/tierborne/progression/ProgressionRuntime.java`: biome,
+  mob, and raid XP awards
+- `src/main/java/com/ollie/tierborne/data/PlayerProgress.java`: unlimited
+  progression formula and long XP persistence
+- `src/main/java/com/ollie/tierborne/config/RpgBalanceConfig.java`: tool defaults
+  and editable XP settings
+- `src/main/java/com/ollie/tierborne/network/SyncProgressPacket.java`: long XP
+  synchronization
+- `src/main/java/com/ollie/tierborne/world/inventory/MagicItemInventory.java`:
+  Orc Heart equipment storage and health modifier
+- `src/main/resources/data/tierborne/worldgen`: configured and placed ore features
+- `src/main/resources/data/tierborne/forge/biome_modifier`: Overworld ore injection
+- `src/main/resources/data/tierborne/loot_tables/blocks`: raw-ore/Silk Touch drops
+- `src/main/resources/data/tierborne/recipes`: armor, tool, smithing, smelting,
+  and blasting recipes
+- `src/main/resources/data/forge`: conventional ore and raw-material tags
+- `src/main/resources/assets/tierborne`: localization, blockstates, and models
+
+## Generators and documentation
+
+Added or updated:
+
+- `tools/generate_early_armor_recipes.py`
+- `tools/generate_ore_resources.py`
+- `tools/generate_tool_resources.py`
+- `tools/inspect_ore_generation.py`
+- `tools/validation/ToolProgressionValidation.java`
+- `tools/validation/tools.init.gradle`
+- `docs/crafting.md`
+- `docs/ores.md`
+- `docs/tools.md`
+
+Regenerate checked-in resources through the matching generator when changing
+their defaults; do not hand-edit only the generated JSON.
+
+## Validation completed
+
+The latest normal build completed successfully:
+
+```text
+.\gradlew.bat build
+BUILD SUCCESSFUL
+```
+
+The isolated Forge dedicated-server validation also completed successfully:
+
+```text
+.\gradlew.bat -I tools\validation\tools.init.gradle runServer
+PASS: 45 tools including 40 strict smithing upgrades; 12 early armor recipes;
+16 ore drops and Silk Touch drops; 8 raw materials with smelting and blasting;
+progression XP values, formula, save compatibility, and levels beyond 30.
+```
+
+Additional validation performed during implementation:
+
+- A fresh Overworld using seed `20260906` generated 529 sampled chunks.
+- Diamonds averaged 14.47 blocks/chunk.
+- Each common custom metal averaged 13.78-14.38 blocks/chunk.
+- Each rare custom metal averaged 1.69-1.72 blocks/chunk.
+- Uru averaged 13.78 and Runic 1.70 after correcting their tiers.
+- The client loaded the ore resources without model-loading errors.
+- Direct visual inspection of the ore blocks was not completed because the
+  window-capture tool reported Minecraft as minimized.
+
+## Working-tree and continuation notes
+
+- None of these changes are committed yet.
+- Many new resource files are untracked; a continuation must include them when
+  committing, especially worldgen, tags, recipes, advancements, models, and
+  loot tables.
+- The old generic armor-template models, disabled leather recipes, and old
+  Adamantium-named texture generator are intentionally deleted.
+- `tools/__pycache__` is generated Python cache output and should normally be
+  excluded from a commit.
+- Preserve unrelated existing work in the dirty tree and avoid broad resets.
+- Run `.\gradlew.bat build` after any further code or resource changes.

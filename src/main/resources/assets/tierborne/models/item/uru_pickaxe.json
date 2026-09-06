@@ -1,0 +1,6 @@
+{
+  "parent": "tierborne:item/tool_pickaxe",
+  "textures": {
+    "mineral": "tierborne:item/uru_ingot"
+  }
+}

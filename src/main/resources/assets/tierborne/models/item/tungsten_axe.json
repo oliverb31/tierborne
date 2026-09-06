@@ -1,0 +1,6 @@
+{
+  "parent": "tierborne:item/tool_axe",
+  "textures": {
+    "mineral": "tierborne:item/tungsten_ingot"
+  }
+}

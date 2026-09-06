@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -35,18 +35,14 @@ public final class ProgressionRuntime {
         });
     }
 
-    public static void rewardHostileKill(ServerPlayer player, LivingEntity defeated) {
-        if (defeated.getType().getCategory() != MobCategory.MONSTER) return;
+    public static void rewardVanillaMobKill(ServerPlayer player, LivingEntity defeated) {
+        if (!(defeated instanceof Mob)) return;
         ResourceLocation entityId = ForgeRegistries.ENTITY_TYPES.getKey(defeated.getType());
-        if (entityId == null) return;
-        int baseExperience = Math.max(2, Math.min(25, Math.round(defeated.getMaxHealth() / 8.0F)));
+        if (entityId == null || !ResourceLocation.DEFAULT_NAMESPACE.equals(entityId.getNamespace())) return;
+        int experience = RpgBalanceConfig.VANILLA_MOB_EXPERIENCE.get();
         PlayerProgressSavedData data = PlayerProgressSavedData.get(player.getServer());
         PlayerProgress progress = data.get(player.getUUID());
-        int adjustedExperience = progress.applyHostileKillDiminishingReturns(
-                entityId.toString(), player.level.getGameTime(), baseExperience);
-        if (adjustedExperience > 0) {
-            award(player, data, progress, adjustedExperience, defeated.getDisplayName());
-        }
+        award(player, data, progress, experience, defeated.getDisplayName());
     }
 
     public static void rewardRaidWave(ServerPlayer player, int wave) {
@@ -65,7 +61,7 @@ public final class ProgressionRuntime {
 
     public static void resetExperienceOnDeath(ServerPlayer player) {
         PlayerProgressSavedData data = PlayerProgressSavedData.get(player.getServer());
-        int lost = data.get(player.getUUID()).resetCurrentLevelExperience();
+        long lost = data.get(player.getUUID()).resetCurrentLevelExperience();
         data.changed();
         if (lost > 0) {
             player.displayClientMessage(Component.literal("Death removed " + lost
@@ -115,7 +111,7 @@ public final class ProgressionRuntime {
 
     private static void award(ServerPlayer player, PlayerProgressSavedData data,
                               PlayerProgress progress, int amount, Component source) {
-        if (progress.level() >= PlayerProgress.MAX_LEVEL) return;
+        if (amount <= 0) return;
         int levelsGained = progress.addProgressionExperience(amount);
         data.changed();
         ModNetwork.sync(player);

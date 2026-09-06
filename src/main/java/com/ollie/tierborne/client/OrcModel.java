@@ -22,20 +22,37 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /** Reads the original Blockbench geometry and animation timelines at runtime. */
 public final class OrcModel<T extends Mob & AnimatedBlockbenchMob> extends EntityModel<T> {
     private static final Point ZERO = new Point(0.0F, 0.0F, 0.0F);
     private static final Point ONE = new Point(1.0F, 1.0F, 1.0F);
+    private static final Set<String> ICE_KNIGHT_REVERSED_ROOTS = Set.of(
+            "body", "rightlegs", "leftlegs");
+    private static final Set<String> ICE_KNIGHT_ALREADY_FORWARD_CHILDREN = Set.of(
+            "head", "rightlegs3", "leftlegs3", "bone");
+    private static final Set<String> ICE_KNIGHT_IDLE_LEG_BONES = Set.of(
+            "rightlegs", "rightlegs2", "leftlegs", "leftlegs2");
+    private static final String ICE_KNIGHT_MODEL = "models/entity/ice_knight.bbmodel";
+    private static final String ICE_KNIGHT_MINION_MODEL_PREFIX = "models/entity/ice_knight_minion_";
+    private static final String ICE_KNIGHT_SHIELD_MODEL =
+            "models/entity/ice_knight_minion_shield.bbmodel";
 
     private final List<Bone> roots;
     private final Map<String, Animation> animations;
     private final float textureWidth;
     private final float textureHeight;
+    private final boolean correctIceKnightFacing;
+    private final boolean iceKnightModel;
+    private final boolean iceKnightShieldModel;
+    private final boolean iceKnightSpearModel;
+    private final boolean iceKnightSwordModel;
     private T entity;
     private float ageInTicks;
     private String manualAnimationName;
     private float manualAnimationTime;
+    private String manualRootName;
 
     public OrcModel(ResourceLocation modelLocation) {
         ModelData data = loadModel(modelLocation);
@@ -43,6 +60,13 @@ public final class OrcModel<T extends Mob & AnimatedBlockbenchMob> extends Entit
         this.animations = data.animations;
         this.textureWidth = data.textureWidth;
         this.textureHeight = data.textureHeight;
+        String modelPath = modelLocation.getPath();
+        this.correctIceKnightFacing = modelPath.equals(ICE_KNIGHT_MODEL);
+        this.iceKnightModel = this.correctIceKnightFacing
+                || modelPath.startsWith(ICE_KNIGHT_MINION_MODEL_PREFIX);
+        this.iceKnightShieldModel = modelPath.equals(ICE_KNIGHT_SHIELD_MODEL);
+        this.iceKnightSpearModel = modelPath.equals(ICE_KNIGHT_MINION_MODEL_PREFIX + "spear.bbmodel");
+        this.iceKnightSwordModel = modelPath.equals(ICE_KNIGHT_MINION_MODEL_PREFIX + "sword.bbmodel");
     }
 
     @Override
@@ -51,12 +75,18 @@ public final class OrcModel<T extends Mob & AnimatedBlockbenchMob> extends Entit
         this.entity = entity;
         this.ageInTicks = ageInTicks;
         this.manualAnimationName = null;
+        this.manualRootName = null;
     }
 
     public void setupManualAnimation(String animationName, float animationTime) {
+        setupManualAnimation(animationName, animationTime, null);
+    }
+
+    public void setupManualAnimation(String animationName, float animationTime, String rootName) {
         this.entity = null;
         this.manualAnimationName = animationName;
         this.manualAnimationTime = animationTime;
+        this.manualRootName = rootName;
     }
 
     @Override
@@ -65,11 +95,25 @@ public final class OrcModel<T extends Mob & AnimatedBlockbenchMob> extends Entit
         poseStack.pushPose();
         poseStack.translate(0.0D, 1.5D, 0.0D);
         AnimationState state = animationState();
-        for (Bone root : this.roots) {
+        List<Bone> renderedRoots = this.roots;
+        if (this.manualRootName != null) {
+            Bone selectedRoot = findBone(this.roots, this.manualRootName);
+            renderedRoots = selectedRoot == null ? List.of() : List.of(selectedRoot);
+        }
+        for (Bone root : renderedRoots) {
             renderBone(root, ZERO, state, poseStack, consumer, packedLight, packedOverlay,
                     red, green, blue, alpha);
         }
         poseStack.popPose();
+    }
+
+    private static Bone findBone(List<Bone> bones, String name) {
+        for (Bone bone : bones) {
+            if (bone.name.equals(name)) return bone;
+            Bone child = findBone(bone.children, name);
+            if (child != null) return child;
+        }
+        return null;
     }
 
     private AnimationState animationState() {
@@ -112,8 +156,15 @@ public final class OrcModel<T extends Mob & AnimatedBlockbenchMob> extends Entit
         poseStack.translate((bone.origin.x - parentOrigin.x) / 16.0F,
                 -(bone.origin.y - parentOrigin.y) / 16.0F,
                 (bone.origin.z - parentOrigin.z) / 16.0F);
+        applyIceKnightFacingCorrection(poseStack, bone.name);
         applyRotation(poseStack, bone.rotation);
+        boolean reverseJoint = reverseMinionJoint(bone.name);
+        if (reverseJoint) poseStack.mulPose(Vector3f.YP.rotationDegrees(180.0F));
         applyAnimation(poseStack, state, bone.uuid, bone.name);
+        if (reverseJoint) poseStack.mulPose(Vector3f.YP.rotationDegrees(180.0F));
+        if (this.iceKnightShieldModel && bone.name.equals("bone")) {
+            poseStack.mulPose(Vector3f.XP.rotationDegrees(90.0F));
+        }
 
         for (Cube cube : bone.cubes) {
             renderCube(cube, bone.origin, poseStack, consumer, packedLight, packedOverlay,
@@ -126,6 +177,28 @@ public final class OrcModel<T extends Mob & AnimatedBlockbenchMob> extends Entit
         poseStack.popPose();
     }
 
+    private void applyIceKnightFacingCorrection(PoseStack poseStack, String boneName) {
+        boolean knightPart = this.correctIceKnightFacing
+                && (ICE_KNIGHT_REVERSED_ROOTS.contains(boneName)
+                || ICE_KNIGHT_ALREADY_FORWARD_CHILDREN.contains(boneName) || boneName.equals("tail3"));
+        boolean minionLeg = (this.iceKnightSpearModel || this.iceKnightSwordModel)
+                && (boneName.equals("rightlegs") || boneName.equals("leftlegs"));
+        boolean spearArm = this.iceKnightSpearModel
+                && (boneName.equals("rightarm") || boneName.equals("leftarm") || boneName.equals("sword"));
+        if (knightPart || minionLeg || spearArm) {
+            poseStack.mulPose(Vector3f.YP.rotationDegrees(180.0F));
+        }
+    }
+
+    private boolean reverseMinionJoint(String boneName) {
+        // Conjugate the animated joint, preserving the limb's unanimated mesh orientation.
+        if (this.iceKnightShieldModel) {
+            return ICE_KNIGHT_IDLE_LEG_BONES.contains(boneName) || boneName.equals("rightarm2");
+        }
+        return this.iceKnightSwordModel
+                && (boneName.equals("rightarm2") || boneName.equals("leftarm2"));
+    }
+
     private void applyAnimation(PoseStack poseStack, AnimationState state, String boneUuid, String boneName) {
         if (state.animation == null) return;
         BoneAnimation animation = state.animation.bones.get(boneUuid);
@@ -133,12 +206,117 @@ public final class OrcModel<T extends Mob & AnimatedBlockbenchMob> extends Entit
         Point position = evaluate(animation.channels.get("position"), state.time, ZERO);
         Point rotation = evaluate(animation.channels.get("rotation"), state.time, ZERO);
         Point scale = evaluate(animation.channels.get("scale"), state.time, ONE);
+        if (this.correctIceKnightFacing && state.name.equals("walk_mount")) {
+            if (boneName.equals("horsepet")) {
+                position = new Point(position.x, position.y - 1.25F, position.z);
+            } else if (boneName.equals("rightarm5")) {
+                rotation = new Point(rotation.x + 55.0F, rotation.y, rotation.z);
+            } else if (boneName.equals("leftarm6")) {
+                rotation = new Point(rotation.x + 35.0F, rotation.y, rotation.z);
+            } else if (boneName.equals("rightarm4") || boneName.equals("leftarm4")) {
+                rotation = new Point(Mth.clamp(rotation.x, 0.0F, 15.0F), rotation.y, rotation.z);
+            }
+        }
         if (state.name.equals("walk") && boneName.equals("torso")) {
             rotation = new Point(0.0F, rotation.y * 0.35F, 0.0F);
         }
+        boolean idle = state.name.equals("idle") || state.name.equals("idle_pose");
+        boolean walking = state.name.equals("walk");
+        if (this.iceKnightModel && idle
+                && ICE_KNIGHT_IDLE_LEG_BONES.contains(boneName)) {
+            rotation = new Point(rotation.x, 0.0F, 0.0F);
+        }
+        if (this.iceKnightModel && (idle || walking)) {
+            if (boneName.equals("lowbody")) {
+                rotation = new Point(0.0F, rotation.y, rotation.z);
+            } else if (boneName.equals("body")) {
+                rotation = new Point(Mth.clamp(rotation.x, -10.0F, 10.0F), rotation.y, rotation.z);
+            }
+        }
+        if (this.iceKnightSpearModel && (boneName.equals("minioniceknight")
+                || boneName.equals("lowbody") || boneName.equals("body"))) {
+            if (idle || walking) {
+                rotation = new Point(0.0F, rotation.y, 0.0F);
+            } else if (state.name.startsWith("attack")) {
+                rotation = new Point(Math.min(rotation.x, 0.0F), rotation.y, rotation.z);
+            }
+        }
+        boolean shieldGuard = this.iceKnightShieldModel
+                && (idle || walking || state.name.startsWith("attack"));
+        boolean forwardWeaponAttack = (this.iceKnightSpearModel && state.name.equals("attack1"))
+                || (this.iceKnightSwordModel && state.name.equals("attack2"));
+        if ((shieldGuard || forwardWeaponAttack)
+                && (boneName.equals("minioniceknight") || boneName.equals("lowbody")
+                || boneName.equals("body") || boneName.equals("head"))) {
+            rotation = new Point(rotation.x, 0.0F, rotation.z);
+        }
+        if (shieldGuard && boneName.equals("minioniceknight")) {
+            // Remove the guard's constant backward offset, retaining the authored lunge.
+            float bash = state.name.equals("attack2")
+                    ? forwardStrikeOffset(state) : 0.0F;
+            position = new Point(position.x, position.y, position.z - 3.9F + bash);
+        } else if (forwardWeaponAttack && boneName.equals("minioniceknight")) {
+            position = new Point(position.x, position.y,
+                    position.z + forwardStrikeOffset(state));
+        }
+        float upperArm = 0.0F;
+        float forearm = 0.0F;
+        if (shieldGuard) {
+            upperArm = directionalStrikeAngle(state, 60.0F, 35.0F, 85.0F);
+            forearm = directionalStrikeAngle(state, 30.0F, 35.0F, 5.0F);
+            if (boneName.equals("leftarm")) rotation = new Point(upperArm, 0.0F, 0.0F);
+            if (boneName.equals("leftarm2")) rotation = new Point(forearm, 0.0F, 0.0F);
+            if (boneName.equals("bone")) {
+                position = ZERO;
+                rotation = ZERO;
+            }
+        } else if (forwardWeaponAttack) {
+            upperArm = directionalStrikeAngle(state, 15.0F, -35.0F, 75.0F);
+            forearm = directionalStrikeAngle(state, 30.0F, 20.0F, 15.0F);
+            if (boneName.equals("rightarm")) rotation = new Point(upperArm, 0.0F, 0.0F);
+            if (boneName.equals("rightarm2")) rotation = new Point(forearm, 0.0F, 0.0F);
+            if (boneName.equals("sword")) {
+                position = ZERO;
+                rotation = ZERO;
+                scale = ONE;
+            }
+        }
+        if (this.iceKnightSpearModel) {
+            // The reversed shoulder frame must splay the arm away from the chest.
+            if (boneName.equals("rightarm")) {
+                rotation = new Point(rotation.x, rotation.y, -Math.abs(rotation.z));
+            } else if (boneName.equals("leftarm")) {
+                rotation = new Point(rotation.x, rotation.y, Math.abs(rotation.z));
+            }
+        }
         poseStack.translate(position.x / 16.0F, -position.y / 16.0F, position.z / 16.0F);
         applyRotation(poseStack, rotation);
+        if ((shieldGuard && boneName.equals("bone"))
+                || (forwardWeaponAttack && boneName.equals("sword"))) {
+            // Cancel elbow pitch at the wrist: keep the shield face / weapon tip forward.
+            poseStack.mulPose(Vector3f.XP.rotationDegrees(upperArm + forearm));
+            if (shieldGuard) poseStack.mulPose(Vector3f.YP.rotationDegrees(-90.0F));
+        }
         poseStack.scale(scale.x, scale.y, scale.z);
+    }
+
+    private static float directionalStrikeAngle(AnimationState state, float rest, float windUp, float strike) {
+        if (!state.name.startsWith("attack")) return rest;
+        float time = Mth.clamp(state.time, 0.0F, 1.0F);
+        float start = time < 0.4F ? rest : time < 0.5F ? windUp : strike;
+        float end = time < 0.4F ? windUp : time < 0.5F ? strike : rest;
+        float progress = time < 0.4F ? time / 0.4F
+                : time < 0.5F ? (time - 0.4F) / 0.1F : (time - 0.5F) / 0.5F;
+        progress = progress * progress * (3.0F - 2.0F * progress);
+        return Mth.lerp(progress, start, end);
+    }
+
+    private static float forwardStrikeOffset(AnimationState state) {
+        if (state.time <= 0.4F) return 0.0F;
+        if (state.time <= 0.5F) return -16.0F * (state.time - 0.4F) / 0.1F;
+        float recovery = Mth.clamp((state.time - 0.5F) / 0.5F, 0.0F, 1.0F);
+        recovery = recovery * recovery * (3.0F - 2.0F * recovery);
+        return -16.0F * (1.0F - recovery);
     }
 
     private static Point evaluate(List<Keyframe> keyframes, float time, Point fallback) {

@@ -31,6 +31,7 @@ public final class MageVfxEntity extends Entity {
     public static final int METEOR_CROSS = 14;
     public static final int RUPTURE = 15;
     public static final int RUBBLE = 16;
+    public static final int HAIL_FALLING_STRIKE = 17;
 
     private static final EntityDataAccessor<Integer> EFFECT =
             SynchedEntityData.defineId(MageVfxEntity.class, EntityDataSerializers.INT);

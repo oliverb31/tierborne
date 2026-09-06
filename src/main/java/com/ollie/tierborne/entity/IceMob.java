@@ -85,6 +85,11 @@ public final class IceMob extends Monster implements AnimatedBlockbenchMob {
     @Override
     public void tick() {
         super.tick();
+        if (level.isClientSide && hasActiveAttackAnimation() && isAlive()) {
+            // The server synchronizes entity yaw, but vanilla independently eases body yaw.
+            yBodyRot = getYRot();
+            yHeadRot = getYRot();
+        }
         if (level.isClientSide || !isAlive()) return;
         updateBossBar();
 
@@ -159,6 +164,7 @@ public final class IceMob extends Monster implements AnimatedBlockbenchMob {
         entityData.set(ANIMATION, animation);
         entityData.set(ANIMATION_START, tickCount);
         getNavigation().stop();
+        faceAttackTarget(target);
         playKnightAttackSound(animation);
         if (kind() == Kind.GNUT || kind() == Kind.SNOWBALL_SPIRIT) {
             Vec3 direction = target.position().subtract(position()).normalize();
@@ -179,14 +185,27 @@ public final class IceMob extends Monster implements AnimatedBlockbenchMob {
     }
 
     private void tickAttack(String animation, int elapsed) {
-        if (attackTarget != null && attackTarget.isAlive() && elapsed < 12) {
+        getNavigation().stop();
+        if (attackTarget != null && attackTarget.isAlive()) {
             getLookControl().setLookAt(attackTarget, 30.0F, 30.0F);
+            faceAttackTarget(attackTarget);
         }
         if (elapsed == hitTick(animation)) performAttack(animation);
     }
 
+    /** Keeps every current and future ice mob's animated attack aligned with its actual target. */
+    private void faceAttackTarget(LivingEntity target) {
+        double xDifference = target.getX() - getX();
+        double zDifference = target.getZ() - getZ();
+        float targetYaw = (float) (Mth.atan2(zDifference, xDifference) * Mth.RAD_TO_DEG) - 90.0F;
+        setYRot(targetYaw);
+        yBodyRot = targetYaw;
+        yHeadRot = targetYaw;
+    }
+
     private int hitTick(String animation) {
         return switch (animation) {
+            case "stab_forward", "stab_mount" -> 14;
             case "shockwave", "shockwave_mount" -> 20;
             case "raise_spear" -> 30;
             case "spawn_mount" -> 39;
@@ -408,7 +427,10 @@ public final class IceMob extends Monster implements AnimatedBlockbenchMob {
             return active;
         }
         if (kind() == Kind.FROZEN_BLAZE) return "spin";
-        boolean walking = getDeltaMovement().horizontalDistanceSqr() > 0.0025D;
+        // Remote mobs move through position interpolation; their velocity can be zero.
+        double movedX = getX() - xo;
+        double movedZ = getZ() - zo;
+        boolean walking = movedX * movedX + movedZ * movedZ > 1.0E-6D;
         if (entityData.get(MOUNTED)) return walking ? "walk_mount" : "idle_mount";
         return walking ? "walk" : "idle";
     }

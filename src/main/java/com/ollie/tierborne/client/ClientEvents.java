@@ -506,7 +506,13 @@ public final class ClientEvents {
     /** Removes only Tierborne's intrinsic speed contribution from the vanilla FOV calculation. */
     @SubscribeEvent
     public static void onComputeFov(ComputeFovModifierEvent event) {
-        if (!ClientProgress.moddedMovementSpeedEnabled()) return;
+        float result = event.getFovModifier();
+        boolean zooming = ClientAbilityState.statuses().stream()
+                .anyMatch(status -> status.name().equals("Visual Zoom") && status.active());
+        if (!ClientProgress.moddedMovementSpeedEnabled()) {
+            if (zooming) event.setNewFovModifier((float) (result * RpgBalanceConfig.EXPLORER_ZOOM_MULTIPLIER.get()));
+            return;
+        }
         double bonus = ClientProgress.totalBonus(SkillBonusType.MOVEMENT_SPEED);
         if(ClientProgress.hasSkill(SwordsmanPlayerClass.SWORDMASTER))bonus+=RpgBalanceConfig.SWORDMASTER_SPEED.get();
         if(ClientProgress.hasSkill(SwordsmanPlayerClass.SM_SPEED))bonus+=RpgBalanceConfig.SWORDMASTER_UPGRADE_SPEED.get();
@@ -514,7 +520,10 @@ public final class ClientEvents {
         if(ClientProgress.hasSkill(FighterPlayerClass.MONK_MOVE))bonus+=RpgBalanceConfig.FIGHTER_MONK_PATH_MOVE.get();
         if(ClientProgress.hasSkill(FighterPlayerClass.MONK))bonus+=RpgBalanceConfig.MONK_MOVE.get();
         double voluntaryLimit = ClientProgress.movementSpeedLimitPercent() / 100.0;
-        if (bonus == 0 && voluntaryLimit == 1.0) return;
+        if (bonus == 0 && voluntaryLimit == 1.0) {
+            if (zooming) event.setNewFovModifier((float) (result * RpgBalanceConfig.EXPLORER_ZOOM_MULTIPLIER.get()));
+            return;
+        }
         float walkingSpeed = event.getPlayer().getAbilities().getWalkingSpeed();
         if (walkingSpeed == 0.0F) return;
 
@@ -527,7 +536,9 @@ public final class ClientEvents {
         float compensatedRawFov = (float) (event.getFovModifier()
                 / currentSpeedFactor * compensatedSpeedFactor);
         double effectScale = Minecraft.getInstance().options.fovEffectScale().get();
-        event.setNewFovModifier((float) Mth.lerp(effectScale, 1.0F, compensatedRawFov));
+        result = (float) Mth.lerp(effectScale, 1.0F, compensatedRawFov);
+        if (zooming) result *= (float) RpgBalanceConfig.EXPLORER_ZOOM_MULTIPLIER.get().doubleValue();
+        event.setNewFovModifier(result);
     }
 
     @Mod.EventBusSubscriber(modid = Tierborne.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)

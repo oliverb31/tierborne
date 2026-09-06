@@ -21,9 +21,12 @@ public record SubclassMetadata(String skillId,String description){
   new SubclassMetadata(MagePlayerClass.POISON_MAGE,"An attrition caster who weakens enemies with venom and lingering toxic zones."),
   new SubclassMetadata(MagePlayerClass.LIGHTNING_MAGE,"A mobile burst caster whose electricity leaps between clustered enemies."),
   new SubclassMetadata(MagePlayerClass.DOCTOR,"A dedicated combat medic who heals, cleanses and strengthens nearby allies."),
+  new SubclassMetadata(ShieldbearerPlayerClass.TANK,"A controlling defender who stuns groups and forces hostile attention."),
+  new SubclassMetadata(ShieldbearerPlayerClass.PALADIN,"A durable holy warrior who restores nearby party members through successful attacks."),
   new SubclassMetadata(GeneralSkillTree.LUMBERJACK,"A specialist in efficiently harvesting wood and trees."),
   new SubclassMetadata(GeneralSkillTree.MINER,"A specialist in mining stone and valuable ores."),
-  new SubclassMetadata(GeneralSkillTree.BLACKSMITH,"A specialist in crafting and recovering equipment materials.")
+  new SubclassMetadata(GeneralSkillTree.BLACKSMITH,"A specialist in crafting and recovering equipment materials."),
+  new SubclassMetadata(GeneralSkillTree.EXPLORER,"A mobile scout who climbs obstacles and locates distant structures.")
  ).collect(java.util.stream.Collectors.toUnmodifiableMap(SubclassMetadata::skillId,v->v));
  public static SubclassMetadata get(String id){return VALUES.get(id);}
 }

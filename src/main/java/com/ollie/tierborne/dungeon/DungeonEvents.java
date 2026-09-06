@@ -257,6 +257,11 @@ public final class DungeonEvents {
     public void onEntityJoin(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
 
+        if (DungeonManager.removeInvalidDungeonEntity(level, event.getEntity())) {
+            event.setCanceled(true);
+            return;
+        }
+
         if (level.dimension().equals(DungeonManager.DUNGEON_LEVEL)
                 && event.getEntity() instanceof FallingBlockEntity fallingBlock
                 && (fallingBlock.getBlockState().is(BlockTags.SAND)

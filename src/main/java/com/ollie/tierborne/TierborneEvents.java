@@ -16,6 +16,8 @@ import com.ollie.tierborne.playerclass.FighterStats;
 import com.ollie.tierborne.playerclass.BarbarianPlayerClass;
 import com.ollie.tierborne.playerclass.BarbarianStats;
 import com.ollie.tierborne.playerclass.MagePlayerClass;
+import com.ollie.tierborne.playerclass.ShieldbearerPlayerClass;
+import com.ollie.tierborne.combat.PaladinCombat;
 import com.ollie.tierborne.combat.FighterCombat;
 import com.ollie.tierborne.combat.BarbarianCombat;
 import com.ollie.tierborne.combat.AbilityRuntime;
@@ -108,6 +110,8 @@ public final class TierborneEvents {
     private static final UUID BARBARIAN_ATTACK_SPEED_ID = UUID.fromString("18d50fa9-483f-4caf-bade-79082b1575d9");
     private static final UUID BARBARIAN_MOVEMENT_ID = UUID.fromString("16f38554-2c4a-4100-aecf-af73c9da9831");
     private static final UUID MAGE_MAGIC_DAMAGE_ID = UUID.fromString("6b405c6f-9167-4d42-9b76-8d8aeed917b1");
+    private static final UUID TANK_MAX_HEALTH_ID = UUID.fromString("73accfb2-051f-4ee2-bc50-d74f54618a88");
+    private static final UUID TANK_DAMAGE_REDUCTION_ID = UUID.fromString("19943364-2d63-4ea4-b539-b6f79ad52be1");
     private static final UUID ENEMY_HEALTH_SCALE_ID = UUID.fromString("ae5d33c7-46cf-419d-87cc-30adb9d052d1");
     private static final java.util.Set<UUID> SHIELD_BLOCKING_DAMAGE = new java.util.HashSet<>();
 
@@ -205,8 +209,12 @@ public final class TierborneEvents {
             event.setCanceled(true);
             return;
         }
-        event.setBlockedDamage((float)(event.getOriginalBlockedDamage()
-                * RpgBalanceConfig.SHIELD_BLOCK_PERCENT.get() / 100.0));
+        double blockPercent = progress.hasSkill(ShieldbearerPlayerClass.TANK_SHIELD_BLOCK)
+                ? RpgBalanceConfig.TANK_SHIELD_BLOCK_PERCENT.get()
+                : ShieldbearerPlayerClass.ID.equals(progress.playerClassId())
+                ? RpgBalanceConfig.SHIELDBEARER_SHIELD_BLOCK_PERCENT.get()
+                : RpgBalanceConfig.SHIELD_BLOCK_PERCENT.get();
+        event.setBlockedDamage((float)(event.getOriginalBlockedDamage() * blockPercent / 100.0));
         SHIELD_BLOCKING_DAMAGE.add(player.getUUID());
     }
 
@@ -353,6 +361,7 @@ public final class TierborneEvents {
         com.ollie.tierborne.combat.ElementalCombat.clear(event.getEntity());
         com.ollie.tierborne.combat.CombatControl.clear(event.getEntity());
         AbilityRuntime.resetRoot(event.getEntity());
+        com.ollie.tierborne.combat.TankCombat.clear(event.getEntity());
         if(event.getEntity() instanceof ServerPlayer player){
             ProgressionRuntime.resetExperienceOnDeath(player);
             com.ollie.tierborne.dungeon.DungeonManager.handlePlayerDeath(player);
@@ -372,7 +381,10 @@ public final class TierborneEvents {
         if(event.getEntity() instanceof ServerPlayer player
                 &&event.getSource().getEntity() instanceof net.minecraft.world.entity.Mob
                 &&AbilityRuntime.isCloaked(player)){event.setCanceled(true);return;}
-        if(event.getSource().getEntity()!=null&&(AbilityRuntime.isRooted(event.getSource().getEntity())||FighterCombat.offenseDisabled(event.getSource().getEntity()))){event.setCanceled(true);return;}
+        if(event.getSource().getEntity()!=null&&(AbilityRuntime.isRooted(event.getSource().getEntity())
+                ||FighterCombat.offenseDisabled(event.getSource().getEntity())
+                ||event.getSource().getEntity() instanceof LivingEntity living
+                &&com.ollie.tierborne.combat.TankCombat.isStunned(living))){event.setCanceled(true);return;}
         if(event.getEntity() instanceof ServerPlayer defender&&event.getSource().getEntity() instanceof LivingEntity attacker&&!(attacker instanceof ServerPlayer serverAttacker&&AbilityRuntime.internalDamage(serverAttacker))&&FighterCombat.tryCounter(defender,attacker,event.getAmount())){event.setCanceled(true);return;}
         if(!(event.getSource().getEntity() instanceof ServerPlayer player)
                 ||!(player.getMainHandItem().getItem() instanceof SwordItem))return;
@@ -457,6 +469,13 @@ public final class TierborneEvents {
     }
 
     @SubscribeEvent
+    public void onPaladinDamageApplied(LivingDamageEvent event) {
+        if (event.getSource().getEntity() instanceof ServerPlayer player) {
+            PaladinCombat.onDamageApplied(player, event.getEntity(), event.getAmount());
+        }
+    }
+
+    @SubscribeEvent
     public void onMagicSwordDamageApplied(LivingDamageEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)
                 || event.getSource().getDirectEntity() != player
@@ -472,7 +491,9 @@ public final class TierborneEvents {
     @SubscribeEvent
     public void onAttack(AttackEntityEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if(AbilityRuntime.isRooted(player)||FighterCombat.offenseDisabled(player)){event.setCanceled(true);return;}
+        if(AbilityRuntime.isRooted(player)||FighterCombat.offenseDisabled(player)
+                ||com.ollie.tierborne.combat.TankCombat.isStunned(player)
+                ||PaladinCombat.isShieldbashing(player)){event.setCanceled(true);return;}
         AbilityRuntime.offensiveAction(player);
         boolean trackedMelee=player.getMainHandItem().getItem() instanceof SwordItem
                 || player.getMainHandItem().getItem() instanceof AxeItem || progressIsMonkFist(player);
@@ -480,7 +501,9 @@ public final class TierborneEvents {
     }
 
     @SubscribeEvent
-    public void onArrowLoose(ArrowLooseEvent event){if(FighterCombat.offenseDisabled(event.getEntity()))event.setCanceled(true);}
+    public void onArrowLoose(ArrowLooseEvent event){if(FighterCombat.offenseDisabled(event.getEntity())
+            ||event.getEntity() instanceof ServerPlayer player&&(com.ollie.tierborne.combat.TankCombat.isStunned(player)
+            ||PaladinCombat.isShieldbashing(player)))event.setCanceled(true);}
 
     @SubscribeEvent
     public void onFighterIntentionalDamage(LivingHurtEvent event){
@@ -489,7 +512,8 @@ public final class TierborneEvents {
         Entity direct=event.getSource().getDirectEntity();
         boolean intentional=direct==player||direct instanceof AbstractArrow||direct instanceof com.ollie.tierborne.entity.FireballProjectile||direct instanceof com.ollie.tierborne.entity.FlameSlashProjectile;
         if(!intentional)return;
-        event.setAmount(FighterCombat.modifyIntentionalHit(player,target,event.getAmount()));
+        float amount = FighterCombat.modifyIntentionalHit(player,target,event.getAmount());
+        event.setAmount(PaladinCombat.modifyUnholyDamage(player, target, amount));
     }
 
     @SubscribeEvent
@@ -762,8 +786,11 @@ public final class TierborneEvents {
         attackSpeed.removeModifier(BARBARIAN_ATTACK_SPEED_ID);
         movementSpeed.removeModifier(BARBARIAN_MOVEMENT_ID);
         maxHealth.removeModifier(BARBARIAN_MAX_HEALTH_ID);
+        maxHealth.removeModifier(TANK_MAX_HEALTH_ID);
         AttributeInstance magicDamage = player.getAttribute(ModAttributes.MAGIC_DAMAGE.get());
         if (magicDamage != null) magicDamage.removeModifier(MAGE_MAGIC_DAMAGE_ID);
+        AttributeInstance damageReduction = player.getAttribute(ModAttributes.DAMAGE_REDUCTION.get());
+        if (damageReduction != null) damageReduction.removeModifier(TANK_DAMAGE_REDUCTION_ID);
         int bonus = progress.totalBonus(SkillBonusType.MOVEMENT_SPEED);
         if (progress.moddedMovementSpeedEnabled() && bonus > 0) {
             movementSpeed.addPermanentModifier(new AttributeModifier(
@@ -795,6 +822,40 @@ public final class TierborneEvents {
         double fighterCharge=FighterStats.meleeChargeSpeed(progress);if(fighterCharge!=0)attackSpeed.addPermanentModifier(new AttributeModifier(FIGHTER_ATTACK_SPEED_ID,"Tierborne Fighter melee charge speed",fighterCharge/100.0,AttributeModifier.Operation.MULTIPLY_TOTAL));
         if(progress.hasSkill(BarbarianPlayerClass.BERSERKER)){
             maxHealth.addPermanentModifier(new AttributeModifier(BARBARIAN_MAX_HEALTH_ID,"Tierborne Berserker health",RpgBalanceConfig.BERSERKER_MAX_HEALTH.get(),AttributeModifier.Operation.ADDITION));
+        }
+        if (ShieldbearerPlayerClass.ID.equals(progress.playerClassId())
+                && progress.hasSkill(ShieldbearerPlayerClass.TANK)) {
+            double health = RpgBalanceConfig.TANK_MAX_HEALTH.get();
+            if (progress.hasSkill(ShieldbearerPlayerClass.TANK_MAX_HEALTH)) health += RpgBalanceConfig.TANK_UPGRADED_MAX_HEALTH.get();
+            maxHealth.addPermanentModifier(new AttributeModifier(TANK_MAX_HEALTH_ID,
+                    "Tierborne Tank health", health, AttributeModifier.Operation.ADDITION));
+            if (damageReduction != null) {
+                double reduction = RpgBalanceConfig.TANK_DAMAGE_REDUCTION_PERCENT.get();
+                if (progress.hasSkill(ShieldbearerPlayerClass.TANK_DAMAGE_REDUCTION)) {
+                    reduction += RpgBalanceConfig.TANK_UPGRADED_DAMAGE_REDUCTION_PERCENT.get();
+                }
+                damageReduction.addPermanentModifier(new AttributeModifier(TANK_DAMAGE_REDUCTION_ID,
+                        "Tierborne Tank damage reduction", reduction / 100.0D,
+                        AttributeModifier.Operation.ADDITION));
+            }
+        }
+        if (ShieldbearerPlayerClass.ID.equals(progress.playerClassId())
+                && progress.hasSkill(ShieldbearerPlayerClass.PALADIN)) {
+            double health = RpgBalanceConfig.PALADIN_MAX_HEALTH.get();
+            if (progress.hasSkill(ShieldbearerPlayerClass.PALADIN_MAX_HEALTH)) {
+                health += RpgBalanceConfig.PALADIN_UPGRADED_MAX_HEALTH.get();
+            }
+            maxHealth.addPermanentModifier(new AttributeModifier(TANK_MAX_HEALTH_ID,
+                    "Tierborne Paladin health", health, AttributeModifier.Operation.ADDITION));
+            if (damageReduction != null) {
+                double reduction = RpgBalanceConfig.PALADIN_DAMAGE_REDUCTION_PERCENT.get();
+                if (progress.hasSkill(ShieldbearerPlayerClass.PALADIN_DAMAGE_REDUCTION)) {
+                    reduction += RpgBalanceConfig.PALADIN_UPGRADED_DAMAGE_REDUCTION_PERCENT.get();
+                }
+                damageReduction.addPermanentModifier(new AttributeModifier(TANK_DAMAGE_REDUCTION_ID,
+                        "Tierborne Paladin damage reduction", reduction / 100.0D,
+                        AttributeModifier.Operation.ADDITION));
+            }
         }
         if (magicDamage != null && MagePlayerClass.ID.equals(progress.playerClassId())) {
             double mageMagicBonus = progress.totalBonus(SkillBonusType.MAGIC_DAMAGE);

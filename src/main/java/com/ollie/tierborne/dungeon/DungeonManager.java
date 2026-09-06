@@ -54,6 +54,9 @@ public final class DungeonManager {
     private static final java.util.Set<UUID> AUTHORIZED_TRAVEL = new java.util.HashSet<>();
     private static final String DUNGEON_DEATH = "tierborne:dungeon_death";
     private static final String DUNGEON_INVENTORY = "tierborne:dungeon_inventory";
+    private static final String DUNGEON_INSTANCE_ID = "tierborne:dungeon_instance_id";
+    private static final String DUNGEON_ID = "tierborne:dungeon_id";
+    private static final int DUNGEON_LANE_WIDTH = 128;
     private static Map<String, DungeonManifest> manifests = Map.of();
 
     private record PlacedBlock(BlockPos position, BlockState state) {
@@ -148,14 +151,13 @@ public final class DungeonManager {
         }
 
         int id = firstFreeId(data);
-        int gridX = id % 1_024;
-        int gridZ = id / 1_024;
+        int[] cell = firstFreeCell(data, dungeonName);
         DungeonSavedData.Instance instance = new DungeonSavedData.Instance();
         instance.id = id;
         instance.dungeon = dungeonName;
         instance.sourceHash = manifest.sourceHash();
-        instance.cellX = gridX * CELL_SIZE;
-        instance.cellZ = gridZ * CELL_SIZE;
+        instance.cellX = cell[0];
+        instance.cellZ = cell[1];
         instance.originX = instance.cellX + (CELL_SIZE - manifest.width()) / 2;
         instance.originY = dungeonLevel.getMinBuildHeight() + 8;
         instance.originZ = instance.cellZ + (CELL_SIZE - manifest.length()) / 2;
@@ -198,6 +200,9 @@ public final class DungeonManager {
                 enforceParty(level, data, instance);
                 if (instance.state.equals("ACTIVE")) {
                     protectFromFire(level, instance);
+                    if ((level.getGameTime() + instance.id) % 20L == 0L) {
+                        purgeWrongLoadedMarkerMobs(level, instance);
+                    }
                     if ((level.getGameTime() + instance.id) % 5L == 0L) {
                         DungeonMarkerManager.tickConfiguredSpawns(level, instance);
                     }
@@ -265,6 +270,7 @@ public final class DungeonManager {
                 fail(level.getServer(), data, instance, "Dungeon block total did not match its manifest; nobody was admitted.");
                 return;
             }
+            discardLoadedDungeonEntities(level, instance);
             instance.state = "ACTIVE";
             instance.lastOccupiedTick = level.getGameTime();
             createFireGuard(level, instance);
@@ -442,6 +448,7 @@ public final class DungeonManager {
             guardedBlocks.forEach((encoded, expected) -> dungeonLevel.setBlock(
                     BlockPos.of(encoded), expected, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
         }
+        if (dungeonLevel != null) discardLoadedDungeonEntities(dungeonLevel, instance);
         instance.state = "CLEANING";
         instance.tileIndex = 0;
         instance.blockIndex = 0;
@@ -462,6 +469,7 @@ public final class DungeonManager {
     private static void clean(ServerLevel level, DungeonSavedData data, DungeonSavedData.Instance instance) {
         DungeonManifest manifest = manifests.get(instance.dungeon);
         if (manifest == null) {
+            discardLoadedDungeonEntities(level, instance);
             data.instances().remove(instance.id);
             data.changed();
             return;
@@ -493,9 +501,7 @@ public final class DungeonManager {
             budget--;
         }
         if (instance.tileIndex == manifest.tiles().size() && instance.floorIndex == shellTotal) {
-            AABB bounds = new AABB(instance.cellX, level.getMinBuildHeight(), instance.cellZ,
-                    instance.cellX + CELL_SIZE, level.getMaxBuildHeight(), instance.cellZ + CELL_SIZE);
-            level.getEntities((Entity) null, bounds, entity -> !(entity instanceof ServerPlayer)).forEach(Entity::discard);
+            discardLoadedDungeonEntities(level, instance);
             data.instances().remove(instance.id);
             TILE_CACHE.remove(instance.id);
             FIRE_GUARDS.remove(instance.id);
@@ -534,6 +540,41 @@ public final class DungeonManager {
     public static Optional<DungeonSavedData.Instance> instanceAt(MinecraftServer server, double x, double z) {
         return DungeonSavedData.get(server).instances().values().stream()
                 .filter(instance -> instance.contains(x, z)).findFirst();
+    }
+
+    public static boolean removeInvalidDungeonEntity(ServerLevel level, Entity entity) {
+        if (!level.dimension().equals(DUNGEON_LEVEL) || entity instanceof ServerPlayer) return false;
+        CompoundTag tag = entity.getPersistentData();
+        Optional<DungeonSavedData.Instance> location = instanceAt(level.getServer(), entity.getX(), entity.getZ());
+        if (tag.contains(DUNGEON_INSTANCE_ID)) {
+            DungeonSavedData.Instance owner = DungeonSavedData.get(level.getServer()).instances()
+                    .get(tag.getInt(DUNGEON_INSTANCE_ID));
+            if (owner == null || owner.state.equals("CLEANING") || !owner.dungeon.equals(tag.getString(DUNGEON_ID))
+                    || !owner.contains(entity.getX(), entity.getZ())) {
+                entity.discard();
+                return true;
+            }
+        }
+        if (location.isEmpty() || location.get().state.equals("CLEANING")) {
+            entity.discard();
+            return true;
+        }
+        if (tag.getBoolean("tierborne:dungeon_marker_spawn")) {
+            if (!location.get().state.equals("ACTIVE")) {
+                entity.discard();
+                return true;
+            }
+            ResourceLocation type = Registry.ENTITY_TYPE.getKey(entity.getType());
+            if (!DungeonMarkerManager.isAllowedMob(location.get().dungeon, type.toString())) {
+                Tierborne.LOGGER.warn("Removed {} from {} instance {}; that mob belongs to a different dungeon marker file",
+                        type, location.get().dungeon, location.get().id);
+                entity.discard();
+                return true;
+            }
+        }
+        tag.putInt(DUNGEON_INSTANCE_ID, location.get().id);
+        tag.putString(DUNGEON_ID, location.get().dungeon);
+        return false;
     }
 
     public static Optional<DungeonSavedData.Instance> findByPlayer(DungeonSavedData data, UUID player) {
@@ -727,5 +768,46 @@ public final class DungeonManager {
     private static int firstFreeId(DungeonSavedData data) {
         for (int id = 0; id < 14_000 * 1_024; id++) if (!data.instances().containsKey(id)) return id;
         throw new IllegalStateException("No dungeon instance cells remain");
+    }
+
+    private static int[] firstFreeCell(DungeonSavedData data, String dungeon) {
+        int lane = dungeonLane(dungeon);
+        for (int slot = 0; slot < 16_384; slot++) {
+            int gridX = (lane + 1) * DUNGEON_LANE_WIDTH + slot % DUNGEON_LANE_WIDTH;
+            int gridZ = slot / DUNGEON_LANE_WIDTH;
+            int cellX = gridX * CELL_SIZE;
+            int cellZ = gridZ * CELL_SIZE;
+            boolean occupied = data.instances().values().stream()
+                    .anyMatch(instance -> instance.cellX == cellX && instance.cellZ == cellZ);
+            if (!occupied) return new int[]{cellX, cellZ};
+        }
+        throw new IllegalStateException("No instance cells remain in dungeon lane " + dungeon);
+    }
+
+    private static int dungeonLane(String dungeon) {
+        return switch (dungeon) {
+            case ORC_LUSH_DUNGEON -> 0;
+            case "tartarus" -> 1;
+            case "mira" -> 2;
+            case "ymachi" -> 3;
+            case "zeta" -> 4;
+            default -> 16 + Math.floorMod(dungeon.hashCode(), 1_000);
+        };
+    }
+
+    private static void discardLoadedDungeonEntities(ServerLevel level, DungeonSavedData.Instance instance) {
+        AABB bounds = new AABB(instance.cellX, level.getMinBuildHeight(), instance.cellZ,
+                instance.cellX + CELL_SIZE, level.getMaxBuildHeight(), instance.cellZ + CELL_SIZE);
+        level.getEntities((Entity) null, bounds, entity -> !(entity instanceof ServerPlayer))
+                .forEach(Entity::discard);
+    }
+
+    private static void purgeWrongLoadedMarkerMobs(ServerLevel level, DungeonSavedData.Instance instance) {
+        AABB bounds = new AABB(instance.originX - MAP_PADDING, level.getMinBuildHeight(),
+                instance.originZ - MAP_PADDING, instance.originX + instance.width + MAP_PADDING,
+                level.getMaxBuildHeight(), instance.originZ + instance.length + MAP_PADDING);
+        level.getEntities((Entity) null, bounds, entity -> entity.getPersistentData()
+                        .getBoolean("tierborne:dungeon_marker_spawn"))
+                .forEach(entity -> removeInvalidDungeonEntity(level, entity));
     }
 }

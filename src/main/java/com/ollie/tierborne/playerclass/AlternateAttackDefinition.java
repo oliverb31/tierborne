@@ -32,7 +32,12 @@ public record AlternateAttackDefinition(String id, String skillId, String displa
             new AlternateAttackDefinition("thunderstep", MagePlayerClass.THUNDERSTEP, "Thunderstep", "Teleport and shock enemies at both ends."),
             new AlternateAttackDefinition("healing_pulse", MagePlayerClass.HEALING_PULSE, "Healing Pulse", "Heal yourself and nearby players."),
             new AlternateAttackDefinition("purge", MagePlayerClass.PURGE, "Purge", "Cleanse allies and damage undead."),
-            new AlternateAttackDefinition("adrenaline", MagePlayerClass.ADRENALINE, "Adrenaline", "Empower nearby players with combat-enhancing effects."));
+            new AlternateAttackDefinition("adrenaline", MagePlayerClass.ADRENALINE, "Adrenaline", "Empower nearby players with combat-enhancing effects."),
+            new AlternateAttackDefinition("explorer_zoom", GeneralSkillTree.VISUAL_ZOOM, "Visual Zoom", "Hold to magnify your view."),
+            new AlternateAttackDefinition("explorer_structure_find", GeneralSkillTree.STRUCTURE_FIND, "Structure Finder", "Locate a nearby structure for exploration."),
+            new AlternateAttackDefinition("shatter", ShieldbearerPlayerClass.SHATTER, "Shatter", "Slam a shield down to damage and stun nearby entities."),
+            new AlternateAttackDefinition("taunt", ShieldbearerPlayerClass.TAUNT, "Taunt", "Force nearby hostile mobs to target you."),
+            new AlternateAttackDefinition("shieldbash", ShieldbearerPlayerClass.SHIELDBASH, "Shieldbash", "Charge forward behind a shield, damaging and stunning targets."));
 
     public static AlternateAttackDefinition find(String id) { return ALL.stream().filter(a -> a.id.equals(id)).findFirst().orElse(null); }
     public static AlternateAttackDefinition forSkill(String skillId) { return ALL.stream().filter(a -> a.skillId.equals(skillId)).findFirst().orElse(null); }

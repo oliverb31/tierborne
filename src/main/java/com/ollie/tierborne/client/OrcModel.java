@@ -48,6 +48,7 @@ public final class OrcModel<T extends Mob & AnimatedBlockbenchMob> extends Entit
     private final boolean iceKnightShieldModel;
     private final boolean iceKnightSpearModel;
     private final boolean iceKnightSwordModel;
+    private final boolean correctOrcAxeFacing;
     private T entity;
     private float ageInTicks;
     private String manualAnimationName;
@@ -67,6 +68,8 @@ public final class OrcModel<T extends Mob & AnimatedBlockbenchMob> extends Entit
         this.iceKnightShieldModel = modelPath.equals(ICE_KNIGHT_SHIELD_MODEL);
         this.iceKnightSpearModel = modelPath.equals(ICE_KNIGHT_MINION_MODEL_PREFIX + "spear.bbmodel");
         this.iceKnightSwordModel = modelPath.equals(ICE_KNIGHT_MINION_MODEL_PREFIX + "sword.bbmodel");
+        this.correctOrcAxeFacing = modelPath.equals("models/entity/orc_warrior_am.bbmodel")
+                || modelPath.equals("models/entity/orc_elite_am.bbmodel");
     }
 
     @Override
@@ -158,6 +161,9 @@ public final class OrcModel<T extends Mob & AnimatedBlockbenchMob> extends Entit
                 (bone.origin.z - parentOrigin.z) / 16.0F);
         applyIceKnightFacingCorrection(poseStack, bone.name);
         applyRotation(poseStack, bone.rotation);
+        if (this.correctOrcAxeFacing && bone.name.endsWith("weapon")) {
+            poseStack.mulPose(Vector3f.YP.rotationDegrees(180.0F));
+        }
         boolean reverseJoint = reverseMinionJoint(bone.name);
         if (reverseJoint) poseStack.mulPose(Vector3f.YP.rotationDegrees(180.0F));
         applyAnimation(poseStack, state, bone.uuid, bone.name);

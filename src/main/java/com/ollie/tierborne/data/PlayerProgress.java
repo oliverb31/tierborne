@@ -9,6 +9,7 @@ import com.ollie.tierborne.playerclass.SkillBonusType;
 import com.ollie.tierborne.playerclass.SkillEffect;
 import com.ollie.tierborne.playerclass.SkillTreeDefinition;
 import com.ollie.tierborne.playerclass.AlternateAttackDefinition;
+import com.ollie.tierborne.playerclass.ShieldbearerPlayerClass;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -198,6 +199,10 @@ public final class PlayerProgress {
         if(tag.contains("ModdedMovementSpeedEnabled"))progress.moddedMovementSpeedEnabled=tag.getBoolean("ModdedMovementSpeedEnabled");
         ListTag skills = tag.getList("UnlockedSkills", Tag.TAG_STRING);
         for (int i = 0; i < skills.size(); i++) progress.unlockedSkills.add(skills.getString(i));
+        if (progress.playerClassId.equals("tank")) {
+            progress.playerClassId = ShieldbearerPlayerClass.ID;
+            progress.unlockedSkills.add(ShieldbearerPlayerClass.TANK);
+        }
         ListTag biomes = tag.getList("DiscoveredBiomes", Tag.TAG_STRING);
         for (int i = 0; i < biomes.size(); i++) progress.discoveredBiomes.add(biomes.getString(i));
         return progress;

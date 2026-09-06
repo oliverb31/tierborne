@@ -13,6 +13,7 @@ public final class PlayerClassRegistry {
         register(new FighterPlayerClass());
         register(new BarbarianPlayerClass());
         register(new MagePlayerClass());
+        register(new ShieldbearerPlayerClass());
     }
 
     private PlayerClassRegistry() {}

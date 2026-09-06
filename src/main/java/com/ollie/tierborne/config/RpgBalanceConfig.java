@@ -230,6 +230,26 @@ public final class RpgBalanceConfig {
             EXECUTE_MOVEMENT_PENALTY, EXECUTE_UPGRADED_MOVEMENT_PENALTY,
             EXECUTE_MAX_MULTIPLIER, EXECUTE_UPGRADED_MAX_MULTIPLIER,
             EXECUTE_KILL_THRESHOLD_PERCENT, EXECUTE_RANGE, EXECUTE_COOLDOWN_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue EXPLORER_WALL_CLIMB_SECONDS,
+            EXPLORER_WALL_CLIMB_UPGRADED_SECONDS, EXPLORER_WALL_CLIMB_COOLDOWN_SECONDS,
+            EXPLORER_WALL_CLIMB_SPEED, EXPLORER_LADDER_CLIMB_SPEED, EXPLORER_ZOOM_MULTIPLIER,
+            EXPLORER_STRUCTURE_FIND_COOLDOWN_SECONDS;
+    public static final ForgeConfigSpec.IntValue EXPLORER_STRUCTURE_SEARCH_RADIUS_CHUNKS;
+    public static final ForgeConfigSpec.DoubleValue SHIELDBEARER_SHIELD_BLOCK_PERCENT,
+            TANK_MAX_HEALTH, TANK_UPGRADED_MAX_HEALTH,
+            TANK_DAMAGE_REDUCTION_PERCENT, TANK_UPGRADED_DAMAGE_REDUCTION_PERCENT,
+            TANK_SHIELD_BLOCK_PERCENT, TANK_SHATTER_DAMAGE, TANK_UPGRADED_SHATTER_DAMAGE,
+            TANK_SHATTER_RANGE, TANK_UPGRADED_SHATTER_RANGE, TANK_SHATTER_STUN_SECONDS,
+            TANK_UPGRADED_SHATTER_STUN_SECONDS, TANK_SHATTER_COOLDOWN_SECONDS,
+            TANK_TAUNT_RANGE, TANK_UPGRADED_TAUNT_RANGE, TANK_TAUNT_DURATION_SECONDS,
+            TANK_UPGRADED_TAUNT_DURATION_SECONDS, TANK_TAUNT_COOLDOWN_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue PALADIN_MAX_HEALTH, PALADIN_UPGRADED_MAX_HEALTH,
+            PALADIN_DAMAGE_REDUCTION_PERCENT, PALADIN_UPGRADED_DAMAGE_REDUCTION_PERCENT,
+            PALADIN_UNHOLY_DAMAGE_PERCENT, PALADIN_HEAL_AMOUNT, PALADIN_UPGRADED_HEAL_AMOUNT,
+            PALADIN_HEAL_RADIUS, PALADIN_UPGRADED_HEAL_RADIUS, SHIELDBASH_DISTANCE,
+            SHIELDBASH_UPGRADED_DISTANCE, SHIELDBASH_DURATION_SECONDS, SHIELDBASH_DAMAGE_PERCENT,
+            SHIELDBASH_UPGRADED_DAMAGE_PERCENT, SHIELDBASH_STUN_SECONDS,
+            SHIELDBASH_UPGRADED_STUN_SECONDS, SHIELDBASH_COOLDOWN_SECONDS;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -238,8 +258,8 @@ public final class RpgBalanceConfig {
         DUNGEON_DAMAGE_PER_EXTRA_PLAYER = percent(b, "damagePerExtraPlayerPercent", 35.0);
         DUNGEON_MOB_VISION_RANGE = b.comment("How far dungeon mobs can acquire players when line of sight is unobstructed.")
                 .defineInRange("mobVisionRangeBlocks", 48.0, 16.0, 256.0);
-        DUNGEON_MARKER_ACTIVATION_RANGE = b.comment("Marker mobs spawn inside this distance even when a wall blocks line of sight.")
-                .defineInRange("markerActivationRangeBlocks", 40.0, 1.0, 128.0);
+        DUNGEON_MARKER_ACTIVATION_RANGE = b.comment("Marker mobs spawn inside this distance even when a wall blocks line of sight. Maximum: 30 blocks.")
+                .defineInRange("markerActivationRangeBlocks", 30.0, 1.0, 30.0);
         b.push("orcLoot");
         ORC_BOSS_HAMMER_DROP_CHANCE = lootChance(b, "bossHammerDropChancePercent", 20.0);
         ORC_ELITE_AXE_DROP_CHANCE = lootChance(b, "eliteAxeDropChancePercent", 20.0);
@@ -443,6 +463,54 @@ public final class RpgBalanceConfig {
         EXECUTE_KILL_THRESHOLD_PERCENT=percent(b,"executeInstantKillHealthPercent",10);
         EXECUTE_RANGE=value(b,"executeRangeBlocks",4,1,16);
         EXECUTE_COOLDOWN_SECONDS=seconds(b,"executeCooldownSeconds",12);
+        b.pop().push("explorer");
+        EXPLORER_WALL_CLIMB_SECONDS=seconds(b,"wallClimbDurationSeconds",2.5);
+        EXPLORER_WALL_CLIMB_UPGRADED_SECONDS=seconds(b,"upgradedWallClimbDurationSeconds",4.0);
+        EXPLORER_WALL_CLIMB_COOLDOWN_SECONDS=seconds(b,"wallClimbCooldownSeconds",5.0);
+        EXPLORER_WALL_CLIMB_SPEED=value(b,"wallClimbSpeedBlocksPerTick",0.22,0.05,1.0);
+        EXPLORER_LADDER_CLIMB_SPEED=value(b,"ladderClimbSpeedBlocksPerTick",0.32,0.05,1.0);
+        EXPLORER_ZOOM_MULTIPLIER=value(b,"visualZoomFovMultiplier",0.25,0.05,1.0);
+        EXPLORER_STRUCTURE_SEARCH_RADIUS_CHUNKS=b.defineInRange("structureSearchRadiusChunks",32,1,100);
+        EXPLORER_STRUCTURE_FIND_COOLDOWN_SECONDS=seconds(b,"structureFindCooldownSeconds",60.0);
+        b.pop().push("shieldbearer");
+        SHIELDBEARER_SHIELD_BLOCK_PERCENT=percent(b,"shieldBlockPercent",55.0);
+        b.push("tank");
+        TANK_MAX_HEALTH=value(b,"maximumHealthBonus",10.0,0.0,100.0);
+        TANK_UPGRADED_MAX_HEALTH=value(b,"upgradedMaximumHealthBonus",8.0,0.0,100.0);
+        TANK_DAMAGE_REDUCTION_PERCENT=percent(b,"damageReductionPercent",10.0);
+        TANK_UPGRADED_DAMAGE_REDUCTION_PERCENT=percent(b,"upgradedDamageReductionPercent",8.0);
+        TANK_SHIELD_BLOCK_PERCENT=percent(b,"upgradedShieldBlockPercent",60.0);
+        TANK_SHATTER_DAMAGE=value(b,"shatterDamage",8.0,0.0,1000.0);
+        TANK_UPGRADED_SHATTER_DAMAGE=value(b,"upgradedShatterDamage",12.0,0.0,1000.0);
+        TANK_SHATTER_RANGE=value(b,"shatterRangeBlocks",5.0,1.0,32.0);
+        TANK_UPGRADED_SHATTER_RANGE=value(b,"upgradedShatterRangeBlocks",7.0,1.0,32.0);
+        TANK_SHATTER_STUN_SECONDS=seconds(b,"shatterStunSeconds",2.0);
+        TANK_UPGRADED_SHATTER_STUN_SECONDS=seconds(b,"upgradedShatterStunSeconds",3.5);
+        TANK_SHATTER_COOLDOWN_SECONDS=seconds(b,"shatterCooldownSeconds",12.0);
+        TANK_TAUNT_RANGE=value(b,"tauntRangeBlocks",20.0,1.0,64.0);
+        TANK_UPGRADED_TAUNT_RANGE=value(b,"upgradedTauntRangeBlocks",28.0,1.0,64.0);
+        TANK_TAUNT_DURATION_SECONDS=seconds(b,"tauntDurationSeconds",30.0);
+        TANK_UPGRADED_TAUNT_DURATION_SECONDS=seconds(b,"upgradedTauntDurationSeconds",45.0);
+        TANK_TAUNT_COOLDOWN_SECONDS=seconds(b,"tauntCooldownSeconds",45.0);
+        b.pop().push("paladin");
+        PALADIN_MAX_HEALTH=value(b,"maximumHealthBonus",14.0,0.0,100.0);
+        PALADIN_UPGRADED_MAX_HEALTH=value(b,"upgradedMaximumHealthBonus",10.0,0.0,100.0);
+        PALADIN_DAMAGE_REDUCTION_PERCENT=percent(b,"damageReductionPercent",15.0);
+        PALADIN_UPGRADED_DAMAGE_REDUCTION_PERCENT=percent(b,"upgradedDamageReductionPercent",10.0);
+        PALADIN_UNHOLY_DAMAGE_PERCENT=percent(b,"unholyDamageBonusPercent",25.0);
+        PALADIN_HEAL_AMOUNT=value(b,"restorativeStrikeHealing",0.5,0.0,100.0);
+        PALADIN_UPGRADED_HEAL_AMOUNT=value(b,"upgradedRestorativeStrikeHealing",1.0,0.0,100.0);
+        PALADIN_HEAL_RADIUS=value(b,"restorativeStrikeRadiusBlocks",6.0,0.0,64.0);
+        PALADIN_UPGRADED_HEAL_RADIUS=value(b,"upgradedRestorativeStrikeRadiusBlocks",10.0,0.0,64.0);
+        SHIELDBASH_DISTANCE=value(b,"shieldbashDistanceBlocks",5.0,1.0,32.0);
+        SHIELDBASH_UPGRADED_DISTANCE=value(b,"upgradedShieldbashDistanceBlocks",8.0,1.0,32.0);
+        SHIELDBASH_DURATION_SECONDS=seconds(b,"shieldbashDurationSeconds",0.5);
+        SHIELDBASH_DAMAGE_PERCENT=percent(b,"shieldbashNormalHitDamagePercent",100.0);
+        SHIELDBASH_UPGRADED_DAMAGE_PERCENT=percent(b,"upgradedShieldbashNormalHitDamagePercent",140.0);
+        SHIELDBASH_STUN_SECONDS=seconds(b,"shieldbashStunSeconds",1.0);
+        SHIELDBASH_UPGRADED_STUN_SECONDS=seconds(b,"upgradedShieldbashStunSeconds",1.75);
+        SHIELDBASH_COOLDOWN_SECONDS=seconds(b,"shieldbashCooldownSeconds",8.0);
+        b.pop();
         b.pop().push("mage");
         MAGE_STAFF_DAMAGE=value(b,"staffArcaneBoltDamage",6,0,1000);
         MAGE_STAFF_RANGE=value(b,"staffArcaneBoltRangeBlocks",24,1,128);

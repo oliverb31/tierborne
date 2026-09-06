@@ -34,7 +34,9 @@ public final class DungeonMarkerDefaults {
                         location -> location.getPath().endsWith(".json"))
                 .forEach((location, resource) -> {
                     try (Reader reader = resource.openAsReader()) {
-                        loadJson(loaded, GSON.fromJson(reader, JsonObject.class));
+                        String expectedDungeon = dungeonFromFileName(location.getPath());
+                        loadJson(loaded, GSON.fromJson(reader, JsonObject.class), expectedDungeon,
+                                location.toString());
                     } catch (IOException | RuntimeException exception) {
                         throw new IllegalStateException("Invalid dungeon marker resource " + location, exception);
                     }
@@ -44,7 +46,9 @@ public final class DungeonMarkerDefaults {
                 files.filter(path -> path.getFileName().toString().endsWith(".json"))
                         .forEach(path -> {
                             try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-                                loadJson(loaded, GSON.fromJson(reader, JsonObject.class));
+                                String expectedDungeon = dungeonFromFileName(path.getFileName().toString());
+                                loadJson(loaded, GSON.fromJson(reader, JsonObject.class), expectedDungeon,
+                                        path.toString());
                             } catch (IOException | RuntimeException exception) {
                                 throw new IllegalStateException("Invalid shared dungeon marker file " + path,
                                         exception);
@@ -87,18 +91,28 @@ public final class DungeonMarkerDefaults {
         markers = Map.copyOf(updated);
     }
 
-    private static void loadJson(Map<String, List<DungeonMarkerSavedData.MobMarker>> loaded, JsonObject json) {
+    private static void loadJson(Map<String, List<DungeonMarkerSavedData.MobMarker>> loaded, JsonObject json,
+                                 String expectedDungeon, String source) {
         if (json == null || !json.has("format") || json.get("format").getAsInt() != 1) {
             throw new IllegalArgumentException("Unsupported marker format");
         }
         String dungeon = json.get("dungeon").getAsString();
+        if (!dungeon.equals(expectedDungeon)) {
+            throw new IllegalArgumentException("Marker file " + source + " declares dungeon '" + dungeon
+                    + "' but its filename belongs to '" + expectedDungeon + "'");
+        }
         JsonArray entries = json.getAsJsonArray("markers");
         List<DungeonMarkerSavedData.MobMarker> dungeonMarkers = new ArrayList<>();
         for (JsonElement element : entries) {
             JsonObject marker = element.getAsJsonObject();
+            String mob = marker.get("mob").getAsString();
+            if (!DungeonMarkerManager.isAllowedMob(dungeon, mob)) {
+                throw new IllegalArgumentException("Marker file " + source + " contains mob '" + mob
+                        + "', which is not allowed in dungeon '" + dungeon + "'");
+            }
             dungeonMarkers.add(new DungeonMarkerSavedData.MobMarker(dungeon,
                     marker.get("x").getAsInt(), marker.get("y").getAsInt(),
-                    marker.get("z").getAsInt(), marker.get("mob").getAsString(),
+                    marker.get("z").getAsInt(), mob,
                     marker.get("yaw").getAsFloat()));
         }
         loaded.put(dungeon, List.copyOf(dungeonMarkers));
@@ -106,5 +120,10 @@ public final class DungeonMarkerDefaults {
 
     private static String safeFileName(String dungeon) {
         return dungeon.replaceAll("[^a-zA-Z0-9._-]", "_");
+    }
+
+    private static String dungeonFromFileName(String path) {
+        String fileName = path.substring(path.lastIndexOf('/') + 1);
+        return fileName.substring(0, fileName.length() - ".json".length());
     }
 }

@@ -26,6 +26,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class DungeonMarkerManager {
     public static final String ORC_WARRIOR = "tierborne:orc_warrior";
@@ -63,6 +64,12 @@ public final class DungeonMarkerManager {
             Map.entry(ICE_KNIGHT_MINION_SPEAR, "Ice Knight Spear"),
             Map.entry(ICE_KNIGHT_MINION_SWORD, "Ice Knight Sword"),
             Map.entry(ICE_KNIGHT, "Ice Knight Boss"));
+    private static final Set<String> ORC_LUSH_MOBS = Set.of(
+            ORC_WARRIOR, ORC_SPEARTHROWER, ORC_SHAMAN, ORC_ELITE, ORC_BOSS);
+    private static final Set<String> TARTARUS_MOBS = Set.of(
+            FROSTMITE, FROZEN_BLAZE, GNUT, ICE_WITCH, ICEOLOGER, SNOWBALL_SPIRIT,
+            UNDEAD_ICE_WARRIOR, TARTARUS_YETI, ICE_KNIGHT_MINION_SHIELD,
+            ICE_KNIGHT_MINION_SPEAR, ICE_KNIGHT_MINION_SWORD, ICE_KNIGHT);
 
     private DungeonMarkerManager() {
     }
@@ -102,6 +109,11 @@ public final class DungeonMarkerManager {
             message(player, "That mob cannot be used by the dungeon marker wand.");
             return;
         }
+        if (!isAllowedMob(target.instance.dungeon, action)) {
+            message(player, displayName(action) + " cannot be placed in " + target.instance.dungeon
+                    + ". Each dungeon only accepts mobs from its own marker file.");
+            return;
+        }
 
         BlockPos spawnPosition = floorPosition.above();
         EntityType<?> entityType = ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation(action));
@@ -137,13 +149,14 @@ public final class DungeonMarkerManager {
             BlockPos position = new BlockPos(instance.originX + marker.x(),
                     instance.originY + marker.y(), instance.originZ + marker.z());
             if (!level.hasChunkAt(position) || !shouldActivate(level, instance, position)) continue;
-            spawnMarker(level, marker, position);
+            spawnMarker(level, instance, marker, position);
             instance.spawnedMarkers.add(markerIndex);
             DungeonSavedData.get(level.getServer()).changed();
         }
     }
 
-    private static void spawnMarker(ServerLevel level, DungeonMarkerSavedData.MobMarker marker,
+    private static void spawnMarker(ServerLevel level, DungeonSavedData.Instance instance,
+                                    DungeonMarkerSavedData.MobMarker marker,
                                     BlockPos position) {
         ResourceLocation id = ResourceLocation.tryParse(marker.mob());
         EntityType<?> type = id == null ? null : ForgeRegistries.ENTITY_TYPES.getValue(id);
@@ -171,6 +184,8 @@ public final class DungeonMarkerManager {
         mob.setDeltaMovement(Vec3.ZERO);
         mob.setPersistenceRequired();
         mob.getPersistentData().putBoolean("tierborne:dungeon_marker_spawn", true);
+        mob.getPersistentData().putInt("tierborne:dungeon_instance_id", instance.id);
+        mob.getPersistentData().putString("tierborne:dungeon_id", instance.dungeon);
         level.addFreshEntity(mob);
     }
 
@@ -283,6 +298,14 @@ public final class DungeonMarkerManager {
 
     private static String displayName(String mob) {
         return MOB_NAMES.getOrDefault(mob, mob);
+    }
+
+    public static boolean isAllowedMob(String dungeon, String mob) {
+        return switch (dungeon) {
+            case DungeonManager.ORC_LUSH_DUNGEON -> ORC_LUSH_MOBS.contains(mob);
+            case "tartarus" -> TARTARUS_MOBS.contains(mob);
+            default -> false;
+        };
     }
 
     private static DungeonMarkerSavedData data(net.minecraft.server.MinecraftServer server, String dungeon) {

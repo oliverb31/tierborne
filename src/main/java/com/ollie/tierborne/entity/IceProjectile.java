@@ -30,10 +30,19 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
 
+import java.util.UUID;
+
 public final class IceProjectile extends Projectile implements ItemSupplier {
+    private static final int FROZEN_BLAZE_SHARD_COUNT = 4;
+    private static final int ICEOLOGER_SHARD_COUNT = 8;
+    private static final double RADIAL_SHARD_SPEED = 0.9D;
+    private static final float RADIAL_SHARD_DAMAGE_MULTIPLIER = 0.5F;
     private float damage;
     private boolean hailpiercer;
     private boolean cryoPrison;
+    private boolean radialShard;
+    private boolean releasesRadialShards;
+    private UUID excludedEntityUuid;
     private double maximumTravelDistance;
     private Vec3 launchPosition = Vec3.ZERO;
     private Vec3 launchDirection = Vec3.ZERO;
@@ -46,6 +55,8 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
         this(ModEntities.ICE_PROJECTILE.get(), owner.level);
         setOwner(owner);
         this.damage = damage;
+        releasesRadialShards = owner.kind() == IceMob.Kind.FROZEN_BLAZE
+                || owner.kind() == IceMob.Kind.ICEOLOGER;
         Vec3 start = owner.position().add(0.0D, owner.getBbHeight() * 0.7D, 0.0D);
         Vec3 aim = target.getBoundingBox().getCenter().subtract(start).normalize();
         setPos(start.x, start.y, start.z);
@@ -58,6 +69,17 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
         this.damage = damage;
         setPos(origin.x, origin.y, origin.z);
         setDeltaMovement(direction.normalize().scale(0.9D));
+    }
+
+    private IceProjectile(IceMob owner, Vec3 origin, Vec3 direction, float damage,
+                          boolean radialShard, Entity excludedEntity) {
+        this(ModEntities.ICE_PROJECTILE.get(), owner.level);
+        setOwner(owner);
+        this.damage = damage;
+        this.radialShard = radialShard;
+        excludedEntityUuid = excludedEntity == null ? null : excludedEntity.getUUID();
+        setPos(origin.x, origin.y, origin.z);
+        setDeltaMovement(direction.normalize().scale(RADIAL_SHARD_SPEED));
     }
 
     public static IceProjectile hailpiercer(ServerPlayer owner, Vec3 origin, Vec3 direction,
@@ -121,6 +143,8 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
     @Override
     protected boolean canHitEntity(Entity entity) {
         if (cryoPrison && !(entity instanceof LivingEntity)) return false;
+        if (radialShard && !(entity instanceof Player)) return false;
+        if (excludedEntityUuid != null && excludedEntityUuid.equals(entity.getUUID())) return false;
         if (entity instanceof Player player && (player.isCreative() || player.isSpectator())) return false;
         if (getOwner() instanceof ServerPlayer caster && entity instanceof Player player
                 && DungeonPartyManager.members(caster).contains(player.getUUID())) return false;
@@ -144,15 +168,21 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
         }
         if (result.getEntity() instanceof LivingEntity target) {
             if (getOwner() instanceof IceMob owner) {
-                target.hurt(DamageSource.indirectMagic(this, owner), damage);
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1));
+                boolean hit = (!radialShard || target instanceof Player)
+                        && target.hurt(DamageSource.indirectMagic(this, owner), damage);
+                if (hit && !radialShard && owner.kind() == IceMob.Kind.ICE_WITCH
+                        && target instanceof Player player) {
+                    IceMob.rootPlayer(player);
+                } else if (hit && !radialShard && owner.kind() != IceMob.Kind.ICEOLOGER) {
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1));
+                }
             } else if (getOwner() instanceof ServerPlayer caster) {
                 float adjustedDamage = ElementalCombat.modifyDamage(target, Element.ICE, damage)
                         * (float) caster.getAttributeValue(ModAttributes.MAGIC_DAMAGE.get());
                 target.hurt(DamageSource.indirectMagic(this, caster), adjustedDamage);
             }
         }
-        impact();
+        impact(result.getEntity());
     }
 
     @Override
@@ -161,7 +191,7 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
         if (result.getType() != HitResult.Type.ENTITY) {
             if (hailpiercer) hailpiercerImpact(result.getLocation(), -0.45D);
             else if (cryoPrison) cryoPrisonMiss();
-            else impact();
+            else impact(null);
         }
     }
 
@@ -184,10 +214,16 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
         discard();
     }
 
-    private void impact() {
+    private void impact(Entity excludedEntity) {
         if (level instanceof ServerLevel server) {
-            MageVfxEntity.spawn(server, position(), MageVfxEntity.GLACIAL_SPIKE,
-                    24, getYRot(), getXRot());
+            if (releasesRadialShards && getOwner() instanceof IceMob owner) {
+                releaseRadialShards(server, owner, excludedEntity);
+            }
+            if (!(getOwner() instanceof IceMob owner)
+                    || owner.kind() != IceMob.Kind.FROZEN_BLAZE) {
+                MageVfxEntity.spawn(server, position(), MageVfxEntity.GLACIAL_SPIKE,
+                        24, getYRot(), getXRot());
+            }
             server.playSound(null, blockPosition(), ModSounds.MAGE_GLACIAL_SPIKES.get(),
                     getOwner() instanceof ServerPlayer ? SoundSource.PLAYERS : SoundSource.HOSTILE,
                     0.9F, 0.9F);
@@ -195,6 +231,27 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
                     18, 0.3D, 0.3D, 0.3D, 0.04D);
         }
         discard();
+    }
+
+    private void releaseRadialShards(ServerLevel server, IceMob owner, Entity excludedEntity) {
+        Vec3 center = position();
+        double clearance = 1.2D;
+        if (excludedEntity instanceof LivingEntity target) {
+            center = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D);
+            clearance = Math.max(clearance, target.getBbWidth() * 0.65D + 0.4D);
+        }
+        int shardCount = owner.kind() == IceMob.Kind.FROZEN_BLAZE
+                ? FROZEN_BLAZE_SHARD_COUNT : ICEOLOGER_SHARD_COUNT;
+        float shardDamage = damage * RADIAL_SHARD_DAMAGE_MULTIPLIER;
+        for (int index = 0; index < shardCount; index++) {
+            double angle = index * Math.PI * 2.0D / shardCount;
+            Vec3 direction = new Vec3(Math.cos(angle), 0.08D, Math.sin(angle)).normalize();
+            Vec3 origin = center.add(direction.scale(clearance));
+            server.addFreshEntity(new IceProjectile(owner, origin, direction, shardDamage, true,
+                    excludedEntity));
+        }
+        server.sendParticles(ParticleTypes.SNOWFLAKE, center.x, center.y, center.z,
+                30, 0.5D, 0.15D, 0.5D, 0.08D);
     }
 
     @Override
@@ -207,6 +264,10 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
         damage = tag.getFloat("Damage");
         hailpiercer = tag.getBoolean("Hailpiercer");
         cryoPrison = tag.getBoolean("CryoPrison");
+        radialShard = tag.getBoolean("RadialShard") || tag.getBoolean("FrozenBlazeShard");
+        releasesRadialShards = tag.getBoolean("ReleasesRadialShards")
+                || tag.getBoolean("ReleasesFrozenBlazeShards");
+        excludedEntityUuid = tag.hasUUID("ExcludedEntity") ? tag.getUUID("ExcludedEntity") : null;
         maximumTravelDistance = tag.getDouble("MaximumTravelDistance");
         launchPosition = new Vec3(tag.getDouble("LaunchX"), tag.getDouble("LaunchY"),
                 tag.getDouble("LaunchZ"));
@@ -219,6 +280,9 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
         tag.putFloat("Damage", damage);
         tag.putBoolean("Hailpiercer", hailpiercer);
         tag.putBoolean("CryoPrison", cryoPrison);
+        tag.putBoolean("RadialShard", radialShard);
+        tag.putBoolean("ReleasesRadialShards", releasesRadialShards);
+        if (excludedEntityUuid != null) tag.putUUID("ExcludedEntity", excludedEntityUuid);
         tag.putDouble("MaximumTravelDistance", maximumTravelDistance);
         tag.putDouble("LaunchX", launchPosition.x);
         tag.putDouble("LaunchY", launchPosition.y);

@@ -61,7 +61,6 @@ public final class DungeonSavedData extends SavedData {
         public long lastOccupiedTick;
         public int partySizeSnapshot;
         public boolean authoring;
-        public UUID leader;
         public final List<UUID> party = new ArrayList<>();
         public final Map<UUID, Checkpoint> checkpoints = new HashMap<>();
         public final List<Long> firePositions = new ArrayList<>();
@@ -96,7 +95,6 @@ public final class DungeonSavedData extends SavedData {
             tag.putLong("LastOccupiedTick", lastOccupiedTick);
             tag.putInt("PartySizeSnapshot", partySizeSnapshot);
             tag.putBoolean("Authoring", authoring);
-            if (leader != null) tag.putUUID("Leader", leader);
             ListTag members = new ListTag();
             for (UUID member : party) {
                 CompoundTag memberTag = new CompoundTag();
@@ -142,7 +140,6 @@ public final class DungeonSavedData extends SavedData {
             instance.lastOccupiedTick = tag.getLong("LastOccupiedTick");
             instance.partySizeSnapshot = Math.max(1, tag.getInt("PartySizeSnapshot"));
             instance.authoring = tag.getBoolean("Authoring");
-            if (tag.hasUUID("Leader")) instance.leader = tag.getUUID("Leader");
             ListTag members = tag.getList("Party", Tag.TAG_COMPOUND);
             for (int i = 0; i < members.size(); i++) instance.party.add(members.getCompound(i).getUUID("Id"));
             ListTag checkpoints = tag.getList("Checkpoints", Tag.TAG_COMPOUND);

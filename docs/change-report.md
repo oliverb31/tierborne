@@ -4,6 +4,38 @@ This report describes the current uncommitted workspace state after the armor,
 ore, raw-material, tool-progression, XP-progression, naming, and Orc Heart work.
 It is intended as context for another ChatGPT or developer continuing the mod.
 
+## Tierborne 1.1.15
+
+- Expanded the Ranger tree with small bow-damage, bow-firing-speed, movement,
+  Backstep-damage, and Backstep-distance nodes.
+- Split Backstep chaining across two nodes: the first adds a second use and the
+  second adds a third use before cooldown.
+- Added Updraft Backstep, which launches the Ranger upward while looking down.
+- Replaced Visual Zoom with Mob Finder: a toggleable 30-block through-wall mob
+  outline lasting up to 30 seconds with a 60-second cooldown. Aiming at an
+  outlined mob displays its name near the crosshair.
+- Alternate Attack 2 now defaults to the X key and remains configurable through
+  Minecraft's Controls screen.
+
+## Tierborne 1.1.14
+
+- Expanded Arcane Bolt into four one-point damage nodes, four one-point range
+  nodes, and four one-point cooldown nodes.
+- Reduced Cryo Prison's base duration to 2 seconds and added three one-point
+  0.5-second duration nodes.
+- Moved Cryo Prison's radial shards behind the two-point Fracturing Prison
+  node, with two later one-point shard-damage nodes.
+- Removed knockback from Cryo Prison's initial hit.
+- Split Hailpiercer progression into two triangle-size nodes, two Slowness
+  strength nodes, and a two-point Hailstorm node that adds damaging snow.
+- Added the five-point Versatile Combatant general node, a saved second
+  alternate-attack selection, and a separate configurable keybind.
+- Passive vanilla mobs stop awarding Tierborne XP once the killer reaches
+  level 5.
+- All class and general-subclass selection nodes cost two skill points.
+- Multiplayer protocol version is 6 because progress synchronization now
+  carries both alternate-attack selections.
+
 ## Project constraints
 
 - Minecraft 1.19.2
@@ -38,7 +70,7 @@ all `Adamantium` text and helper names were removed or renamed.
 | 1 | Wood | Vanilla crafting |
 | 2 | Stone | Vanilla crafting |
 | 3 | Copper | Vanilla tool shapes using copper ingots |
-| 4 | Iron | Vanilla crafting using iron ingots |
+| 4 | Iron | Smithing upgrade from Copper using an Iron Upgrade Template |
 | 5 | Silver, Uru, Steel, Tungsten | Smithing upgrade from the matching iron tool |
 | 6 | Mithril, Runic, Orichalcum, Adamantite | Smithing upgrade from the corresponding tier-5 tool |
 
@@ -54,9 +86,9 @@ with vanilla iron tools. Saved item IDs for `chainmail_sword`,
 `chainmail_pickaxe`, `chainmail_axe`, `chainmail_shovel`, and `chainmail_hoe`
 are remapped to their vanilla iron equivalents by `LegacyToolMappings`.
 
-No planned material-specific tool buffs have been implemented. The future
-identities remain speed for Silver/Mithril, fortune for Uru/Runic, damage for
-Steel/Orichalcum, and durability for Tungsten/Adamantite.
+Custom swords now follow their material's tool tier and upgrade path. Uru swords
+provide innate Looting I and Runic swords provide innate Looting II, replacing
+their mining-tool Fortune identity with its combat equivalent.
 
 ## Armor crafting and template cleanup
 
@@ -155,9 +187,12 @@ metals.
 - Tool type must match through an upgrade: a pickaxe only upgrades to a pickaxe,
   for example.
 - Smithing preserves arbitrary item NBT and proportional durability wear.
-- Custom tools have zero enchantability and no extra buffs.
+- Custom tools have zero enchantability. Uru and Runic swords provide innate
+  Looting I and II without enchantment NBT.
 - Repair ingredients are the material's own ingot; iron tools retain vanilla
   iron repair behavior.
+- Gold, Diamond, and Netherite tool sets are outside the progression. Their
+  recipes are disabled and the items are hidden and removed at runtime.
 
 Current custom base stats are centralized in `RpgBalanceConfig`:
 

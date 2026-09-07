@@ -65,10 +65,10 @@ public final class DungeonEvents {
                                             EntityArgument.getPlayer(context, "player"));
                                     return 1;
                                 })))
-                        .then(Commands.literal("accept").then(Commands.argument("leader", EntityArgument.player())
+                        .then(Commands.literal("accept").then(Commands.argument("inviter", EntityArgument.player())
                                 .executes(context -> {
                                     DungeonPartyManager.accept(context.getSource().getPlayerOrException(),
-                                            EntityArgument.getPlayer(context, "leader"));
+                                            EntityArgument.getPlayer(context, "inviter"));
                                     return 1;
                                 })))
                         .then(Commands.literal("leave").executes(context -> {

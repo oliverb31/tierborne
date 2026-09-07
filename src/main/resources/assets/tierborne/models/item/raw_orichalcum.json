@@ -1,6 +1,6 @@
 {
-  "parent": "tierborne:item/raw_ore",
+  "parent": "minecraft:item/generated",
   "textures": {
-    "mineral": "tierborne:item/orichalcum_ingot"
+    "layer0": "tierborne:item/raw_orichalcum"
   }
 }

@@ -38,10 +38,10 @@ public final class DungeonInvitationScreen extends Screen {
         drawCenteredString(poseStack, font, title, centerX, panelTop + 18, RpgUi.GOLD);
         drawCenteredString(poseStack, font, Component.literal("Orc Lush Dungeon"),
                 centerX, panelTop + 42, RpgUi.TEXT);
-        String leader = ClientPartyState.leader();
-        drawCenteredString(poseStack, font, Component.literal(leader.isEmpty()
+        String initiator = ClientPartyState.dungeonInitiator();
+        drawCenteredString(poseStack, font, Component.literal(initiator.isEmpty()
                         ? "Your party is preparing to enter."
-                        : leader + " is preparing to enter."),
+                        : initiator + " is preparing to enter."),
                 centerX, panelTop + 58, RpgUi.MUTED);
         super.render(poseStack, mouseX, mouseY, partialTick);
     }

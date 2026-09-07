@@ -3,21 +3,15 @@ package com.ollie.tierborne.item;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import com.ollie.tierborne.registry.ModAttributes;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.level.Level;
 
-import javax.annotation.Nullable;
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -44,6 +38,10 @@ public final class TierborneArmorItem extends ArmorItem {
     public TierborneArmorItem(ModArmorMaterial material, EquipmentSlot slot, Properties properties) {
         super(material, slot, properties);
         this.tierborneMaterial = material;
+    }
+
+    public int progressionTier() {
+        return tierborneMaterial.tier();
     }
 
     @Override
@@ -96,11 +94,4 @@ public final class TierborneArmorItem extends ArmorItem {
         return false;
     }
 
-    @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip,
-                                TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.tierborne.armor_tier", tierborneMaterial.tier())
-                .withStyle(ChatFormatting.GRAY));
-        super.appendHoverText(stack, level, tooltip, flag);
-    }
 }

@@ -10,6 +10,7 @@ import com.ollie.tierborne.playerclass.SkillEffect;
 import com.ollie.tierborne.playerclass.SkillTreeDefinition;
 import com.ollie.tierborne.playerclass.AlternateAttackDefinition;
 import com.ollie.tierborne.playerclass.ShieldbearerPlayerClass;
+import com.ollie.tierborne.playerclass.SwordsmanPlayerClass;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -28,10 +29,13 @@ public final class PlayerProgress {
     private long progressionExperience;
     private final Set<String> unlockedSkills = new HashSet<>();
     private String selectedAlternateAttack = "";
+    private String selectedAlternateAttackSecond = "";
     private int movementSpeedLimitPercent = 100;
     private boolean moddedMovementSpeedEnabled = true;
     private boolean receivedStartingArmor;
     private final Set<String> discoveredBiomes = new HashSet<>();
+    private final Set<String> firstClearRewards = new HashSet<>();
+    private final Set<String> firstTierCraftRewards = new HashSet<>();
 
     public String playerClassId() { return playerClassId; }
     public int skillPoints() { return skillPoints; }
@@ -39,6 +43,7 @@ public final class PlayerProgress {
     public long progressionExperience() { return progressionExperience; }
     public long experienceToNextLevel() { return experienceRequired(level); }
     public String selectedAlternateAttack() { return selectedAlternateAttack; }
+    public String selectedAlternateAttackSecond() { return selectedAlternateAttackSecond; }
     public int movementSpeedLimitPercent() { return movementSpeedLimitPercent; }
     public boolean moddedMovementSpeedEnabled() { return moddedMovementSpeedEnabled; }
     public boolean receivedStartingArmor() { return receivedStartingArmor; }
@@ -60,8 +65,21 @@ public final class PlayerProgress {
         return levelsGained;
     }
 
+    public void grantLevel() {
+        level++;
+        skillPoints += level % 5 == 0 ? 2 : 1;
+    }
+
     public boolean discoverBiome(String biomeId) {
         return discoveredBiomes.add(biomeId);
+    }
+
+    public boolean claimFirstClearReward(String activityId) {
+        return firstClearRewards.add(activityId);
+    }
+
+    public boolean claimFirstTierCraftReward(String category, int tier) {
+        return firstTierCraftRewards.add(category + ":" + tier);
     }
 
     public void grantSkillPoints(int amount) {
@@ -137,14 +155,34 @@ public final class PlayerProgress {
         skillPoints -= skill.cost();
         boolean added = unlockedSkills.add(id);
         AlternateAttackDefinition attack = AlternateAttackDefinition.forSkill(id);
-        if (added && attack != null && selectedAlternateAttack.isEmpty()) selectedAlternateAttack = attack.id();
+        if (added && attack != null) {
+            if (selectedAlternateAttack.isEmpty()) selectedAlternateAttack = attack.id();
+            else if (hasSkill(GeneralSkillTree.EXTRA_ALTERNATE_SLOT)
+                    && selectedAlternateAttackSecond.isEmpty()) selectedAlternateAttackSecond = attack.id();
+        }
+        if (added && GeneralSkillTree.EXTRA_ALTERNATE_SLOT.equals(id)
+                && selectedAlternateAttackSecond.isEmpty()) {
+            selectedAlternateAttackSecond = AlternateAttackDefinition.ALL.stream()
+                    .filter(candidate -> hasSkill(candidate.skillId()))
+                    .map(AlternateAttackDefinition::id)
+                    .filter(candidate -> !candidate.equals(selectedAlternateAttack))
+                    .findFirst().orElse("");
+        }
         return added;
     }
 
     public boolean selectAlternateAttack(String id) {
+        return selectAlternateAttack(0, id);
+    }
+
+    public boolean selectAlternateAttack(int slot, String id) {
         AlternateAttackDefinition attack = AlternateAttackDefinition.find(id);
         if (attack == null || !hasSkill(attack.skillId())) return false;
-        selectedAlternateAttack = id;
+        if (slot == 0 && !id.equals(selectedAlternateAttackSecond)) selectedAlternateAttack = id;
+        else if (slot == 1 && hasSkill(GeneralSkillTree.EXTRA_ALTERNATE_SLOT)) {
+            if (id.equals(selectedAlternateAttack)) return false;
+            selectedAlternateAttackSecond = id;
+        } else return false;
         return true;
     }
 
@@ -162,6 +200,7 @@ public final class PlayerProgress {
         unlockedSkills.clear();
         playerClassId = "";
         selectedAlternateAttack = "";
+        selectedAlternateAttackSecond = "";
         movementSpeedLimitPercent = 100;
         moddedMovementSpeedEnabled = true;
         return refunded;
@@ -174,6 +213,7 @@ public final class PlayerProgress {
         tag.putInt("Level", level);
         tag.putLong("ProgressionExperience", progressionExperience);
         tag.putString("SelectedAlternateAttack", selectedAlternateAttack);
+        tag.putString("SelectedAlternateAttackSecond", selectedAlternateAttackSecond);
         tag.putInt("MovementSpeedLimitPercent", movementSpeedLimitPercent);
         tag.putBoolean("ModdedMovementSpeedEnabled", moddedMovementSpeedEnabled);
         tag.putBoolean("ReceivedStartingArmor", receivedStartingArmor);
@@ -183,6 +223,12 @@ public final class PlayerProgress {
         ListTag biomes = new ListTag();
         discoveredBiomes.forEach(biome -> biomes.add(StringTag.valueOf(biome)));
         tag.put("DiscoveredBiomes", biomes);
+        ListTag clears = new ListTag();
+        firstClearRewards.forEach(clear -> clears.add(StringTag.valueOf(clear)));
+        tag.put("FirstClearRewards", clears);
+        ListTag tierCrafts = new ListTag();
+        firstTierCraftRewards.forEach(reward -> tierCrafts.add(StringTag.valueOf(reward)));
+        tag.put("FirstTierCraftRewards", tierCrafts);
         return tag;
     }
 
@@ -194,17 +240,25 @@ public final class PlayerProgress {
         progress.progressionExperience = tag.contains("ProgressionExperience")
                 ? Math.max(0L, tag.getLong("ProgressionExperience")) : 0L;
         progress.selectedAlternateAttack = tag.getString("SelectedAlternateAttack");
+        progress.selectedAlternateAttackSecond = tag.getString("SelectedAlternateAttackSecond");
         progress.receivedStartingArmor = tag.getBoolean("ReceivedStartingArmor");
         if(tag.contains("MovementSpeedLimitPercent"))progress.movementSpeedLimitPercent=Math.max(10,Math.min(100,tag.getInt("MovementSpeedLimitPercent")));
         if(tag.contains("ModdedMovementSpeedEnabled"))progress.moddedMovementSpeedEnabled=tag.getBoolean("ModdedMovementSpeedEnabled");
         ListTag skills = tag.getList("UnlockedSkills", Tag.TAG_STRING);
         for (int i = 0; i < skills.size(); i++) progress.unlockedSkills.add(skills.getString(i));
+        if (progress.unlockedSkills.remove(SwordsmanPlayerClass.SWORD_DAMAGE_1)) {
+            progress.skillPoints++;
+        }
         if (progress.playerClassId.equals("tank")) {
             progress.playerClassId = ShieldbearerPlayerClass.ID;
             progress.unlockedSkills.add(ShieldbearerPlayerClass.TANK);
         }
         ListTag biomes = tag.getList("DiscoveredBiomes", Tag.TAG_STRING);
         for (int i = 0; i < biomes.size(); i++) progress.discoveredBiomes.add(biomes.getString(i));
+        ListTag clears = tag.getList("FirstClearRewards", Tag.TAG_STRING);
+        for (int i = 0; i < clears.size(); i++) progress.firstClearRewards.add(clears.getString(i));
+        ListTag tierCrafts = tag.getList("FirstTierCraftRewards", Tag.TAG_STRING);
+        for (int i = 0; i < tierCrafts.size(); i++) progress.firstTierCraftRewards.add(tierCrafts.getString(i));
         return progress;
     }
 }

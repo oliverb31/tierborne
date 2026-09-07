@@ -141,6 +141,7 @@ public final class PaladinCombat {
         state.shieldbashActive = true;
         state.shieldHand = shieldHand;
         state.hitTargets.clear();
+        state.successMessageShown = false;
         player.startUsingItem(shieldHand);
         player.getLevel().playSound(null, player.blockPosition(), SoundEvents.SHIELD_BLOCK,
                 SoundSource.PLAYERS, 1.0F, 0.8F);
@@ -156,14 +157,19 @@ public final class PaladinCombat {
                 : RpgBalanceConfig.SHIELDBASH_DAMAGE_PERCENT.get()) / 100.0D);
         int stunTicks = RpgBalanceConfig.ticks(progress.hasSkill(ShieldbearerPlayerClass.SHIELDBASH_STUN)
                 ? RpgBalanceConfig.SHIELDBASH_UPGRADED_STUN_SECONDS : RpgBalanceConfig.SHIELDBASH_STUN_SECONDS);
+        double impactArea = progress.hasSkill(ShieldbearerPlayerClass.SHIELDBASH_AREA) ? 1.0D : 0.65D;
         for (LivingEntity target : player.level.getEntitiesOfClass(LivingEntity.class,
-                player.getBoundingBox().inflate(0.65D), target -> target != player && target.isAlive()
+                player.getBoundingBox().inflate(impactArea), target -> target != player && target.isAlive()
                         && !party.contains(target.getUUID()) && !state.hitTargets.contains(target.getUUID()))) {
             state.hitTargets.add(target.getUUID());
             target.hurt(DamageSource.playerAttack(player), damage);
             TankCombat.applyStun(target, player.getUUID(), stunTicks);
             Vec3 knockback = state.direction.scale(0.7D);
             target.push(knockback.x, 0.15D, knockback.z);
+            if (!state.successMessageShown) {
+                player.displayClientMessage(Component.literal("Shieldbash successful. Enemy stunned."), true);
+                state.successMessageShown = true;
+            }
         }
     }
 
@@ -173,8 +179,9 @@ public final class PaladinCombat {
         if (player.isUsingItem() && player.getUsedItemHand() == state.shieldHand) player.stopUsingItem();
         state.cooldownDuration = RpgBalanceConfig.ticks(RpgBalanceConfig.SHIELDBASH_COOLDOWN_SECONDS);
         state.cooldownUntil = player.level.getGameTime() + state.cooldownDuration;
-        player.displayClientMessage(Component.literal("Shieldbash ended after hitting "
-                + state.hitTargets.size() + " target(s)."), true);
+        if (state.hitTargets.isEmpty()) {
+            player.displayClientMessage(Component.literal("Shieldbash missed."), true);
+        }
     }
 
     private static InteractionHand shieldHand(ServerPlayer player) {
@@ -200,6 +207,7 @@ public final class PaladinCombat {
         Vec3 direction = Vec3.ZERO;
         double speed;
         InteractionHand shieldHand;
+        boolean successMessageShown;
         final Set<UUID> hitTargets = new HashSet<>();
     }
 }

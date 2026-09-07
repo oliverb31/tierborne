@@ -2,6 +2,7 @@ package com.ollie.tierborne.dungeon;
 
 import com.ollie.tierborne.Tierborne;
 import com.ollie.tierborne.config.RpgBalanceConfig;
+import com.ollie.tierborne.progression.ProgressionRuntime;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
@@ -79,12 +80,12 @@ public final class DungeonManager {
         return manifests.keySet().stream().sorted().toList();
     }
 
-    public static boolean start(ServerPlayer leader, String dungeonName) {
-        if (!validateStart(leader, dungeonName)) return false;
-        if (DungeonPartyManager.members(leader).size() > 1) {
-            return DungeonPartyManager.offerDungeon(leader, dungeonName);
+    public static boolean start(ServerPlayer initiator, String dungeonName) {
+        if (!validateStart(initiator, dungeonName)) return false;
+        if (DungeonPartyManager.members(initiator).size() > 1) {
+            return DungeonPartyManager.offerDungeon(initiator, dungeonName);
         }
-        return startSolo(leader, dungeonName);
+        return startSolo(initiator, dungeonName);
     }
 
     public static boolean startSolo(ServerPlayer player, String dungeonName) {
@@ -107,44 +108,44 @@ public final class DungeonManager {
         return false;
     }
 
-    private static boolean validateStart(ServerPlayer leader, String dungeonName) {
-        MinecraftServer server = leader.getServer();
+    private static boolean validateStart(ServerPlayer initiator, String dungeonName) {
+        MinecraftServer server = initiator.getServer();
         if (server == null) return false;
         if (manifests.isEmpty()) reload(server);
         DungeonManifest manifest = manifests.get(dungeonName);
         if (manifest == null) {
-            leader.displayClientMessage(Component.literal("Dungeon data '" + dungeonName
+            initiator.displayClientMessage(Component.literal("Dungeon data '" + dungeonName
                     + "' is not installed. Add its locally converted datapack, then run /reload."), true);
             return false;
         }
         ServerLevel dungeonLevel = server.getLevel(DUNGEON_LEVEL);
         if (dungeonLevel == null) {
-            leader.displayClientMessage(Component.literal("The Tierborne dungeon dimension is unavailable."), true);
+            initiator.displayClientMessage(Component.literal("The Tierborne dungeon dimension is unavailable."), true);
             return false;
         }
         if (manifest.width() + MAP_PADDING * 2 > CELL_SIZE || manifest.length() + MAP_PADDING * 2 > CELL_SIZE
                 || manifest.height() > dungeonLevel.getHeight() - 16) {
-            leader.displayClientMessage(Component.literal("Dungeon dimensions exceed the safe instance bounds."), true);
+            initiator.displayClientMessage(Component.literal("Dungeon dimensions exceed the safe instance bounds."), true);
             return false;
         }
 
         return true;
     }
 
-    static boolean startAccepted(ServerPlayer leader, String dungeonName, List<ServerPlayer> party) {
-        return startAccepted(leader, dungeonName, party, false);
+    static boolean startAccepted(ServerPlayer initiator, String dungeonName, List<ServerPlayer> party) {
+        return startAccepted(initiator, dungeonName, party, false);
     }
 
-    private static boolean startAccepted(ServerPlayer leader, String dungeonName,
+    private static boolean startAccepted(ServerPlayer initiator, String dungeonName,
                                          List<ServerPlayer> party, boolean authoring) {
-        if (!validateStart(leader, dungeonName) || party.isEmpty()) return false;
-        MinecraftServer server = leader.getServer();
+        if (!validateStart(initiator, dungeonName) || party.isEmpty()) return false;
+        MinecraftServer server = initiator.getServer();
         ServerLevel dungeonLevel = server.getLevel(DUNGEON_LEVEL);
         DungeonManifest manifest = manifests.get(dungeonName);
         DungeonSavedData data = DungeonSavedData.get(server);
         for (ServerPlayer member : party) {
             if (findByPlayer(data, member.getUUID()).isPresent()) {
-                leader.displayClientMessage(Component.literal(member.getGameProfile().getName()
+                initiator.displayClientMessage(Component.literal(member.getGameProfile().getName()
                         + " is already assigned to a dungeon."), true);
                 return false;
             }
@@ -165,7 +166,6 @@ public final class DungeonManager {
         instance.height = manifest.height();
         instance.length = manifest.length();
         instance.seed = dungeonLevel.random.nextLong();
-        instance.leader = leader.getUUID();
         instance.party.addAll(party.stream().map(ServerPlayer::getUUID).toList());
         instance.partySizeSnapshot = party.size();
         instance.authoring = authoring;
@@ -433,11 +433,21 @@ public final class DungeonManager {
     public static void finish(ServerPlayer player) {
         DungeonSavedData data = DungeonSavedData.get(player.getServer());
         Optional<DungeonSavedData.Instance> found = findByPlayer(data, player.getUUID());
-        if (found.isEmpty() || (!player.getUUID().equals(found.get().leader) && !player.hasPermissions(2))) {
-            player.displayClientMessage(Component.literal("Only the party leader can finish this dungeon."), true);
+        if (found.isEmpty()) {
+            player.displayClientMessage(Component.literal("You are not assigned to an active dungeon."), true);
             return;
         }
-        beginCleanup(player.getServer(), found.get(), "The party left the dungeon; cleanup has started.");
+        DungeonSavedData.Instance instance = found.get();
+        if (instance.state.equals("ACTIVE") && !instance.authoring) {
+            List<UUID> participants = new ArrayList<>(instance.party);
+            ProgressionRuntime.rewardCompletionExperience(player.getServer(), participants,
+                    RpgBalanceConfig.DUNGEON_COMPLETION_EXPERIENCE.get(),
+                    Component.literal(instance.dungeon + " dungeon clear"));
+            ProgressionRuntime.rewardFirstClear(player.getServer(), participants,
+                    "dungeon:" + instance.dungeon,
+                    Component.literal("first " + instance.dungeon + " dungeon clear"));
+        }
+        beginCleanup(player.getServer(), instance, "Dungeon completed; cleanup has started.");
     }
 
     private static void beginCleanup(MinecraftServer server, DungeonSavedData.Instance instance, String message) {
@@ -622,6 +632,14 @@ public final class DungeonManager {
         return player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getBoolean(DUNGEON_DEATH);
     }
 
+    public static boolean isInsideActiveDungeon(ServerPlayer player) {
+        Optional<DungeonSavedData.Instance> found = findByPlayer(
+                DungeonSavedData.get(player.getServer()), player.getUUID());
+        return found.isPresent() && found.get().state.equals("ACTIVE")
+                && player.level.dimension().equals(DUNGEON_LEVEL)
+                && found.get().contains(player.getX(), player.getZ());
+    }
+
     public static void initializeFireGuards(MinecraftServer server) {
         ServerLevel level = server.getLevel(DUNGEON_LEVEL);
         if (level == null) return;
@@ -690,9 +708,6 @@ public final class DungeonManager {
         restorePlayer(player, data);
         instance.party.remove(player.getUUID());
         instance.checkpoints.remove(player.getUUID());
-        if (player.getUUID().equals(instance.leader) && !instance.party.isEmpty()) {
-            instance.leader = instance.party.iterator().next();
-        }
         player.containerMenu.broadcastChanges();
         player.displayClientMessage(Component.literal("Dungeon death: your inventory was kept and you were returned to where you accepted the invitation."), true);
         if (instance.party.isEmpty()) beginCleanup(player.getServer(), instance, "Dungeon instance is being cleaned up.");

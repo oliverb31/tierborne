@@ -27,6 +27,8 @@ public final class OrcProjectile extends Projectile implements ItemSupplier {
     public static final int SPEAR = 0;
     public static final int AXE = 1;
     public static final int ESSENCE = 2;
+    private static final double THROWN_PROJECTILE_SPEED = 1.05D;
+    private static final double THROWN_PROJECTILE_GRAVITY = 0.018D;
 
     private static final EntityDataAccessor<Integer> STYLE =
             SynchedEntityData.defineId(OrcProjectile.class, EntityDataSerializers.INT);
@@ -42,9 +44,37 @@ public final class OrcProjectile extends Projectile implements ItemSupplier {
         this.entityData.set(STYLE, style);
         this.damage = damage;
         Vec3 start = owner.position().add(0.0D, owner.getBbHeight() * 0.72D, 0.0D);
-        Vec3 aim = target.getBoundingBox().getCenter().subtract(start).normalize();
+        Vec3 targetOffset = target.getBoundingBox().getCenter().subtract(start);
+        Vec3 velocity = style == SPEAR
+                ? gravityCompensatedVelocity(targetOffset)
+                : targetOffset.normalize().scale(style == ESSENCE ? 0.82D : THROWN_PROJECTILE_SPEED);
         setPos(start.x, start.y, start.z);
-        setDeltaMovement(aim.scale(style == ESSENCE ? 0.82D : 1.05D));
+        setDeltaMovement(velocity);
+    }
+
+    private static Vec3 gravityCompensatedVelocity(Vec3 targetOffset) {
+        double horizontalDistance = Math.sqrt(
+                targetOffset.x * targetOffset.x + targetOffset.z * targetOffset.z);
+        if (horizontalDistance < 0.001D) {
+            return targetOffset.normalize().scale(THROWN_PROJECTILE_SPEED);
+        }
+
+        double speedSquared = THROWN_PROJECTILE_SPEED * THROWN_PROJECTILE_SPEED;
+        double discriminant = speedSquared * speedSquared - THROWN_PROJECTILE_GRAVITY
+                * (THROWN_PROJECTILE_GRAVITY * horizontalDistance * horizontalDistance
+                + 2.0D * targetOffset.y * speedSquared);
+        if (discriminant <= 0.0D) {
+            return targetOffset.normalize().scale(THROWN_PROJECTILE_SPEED);
+        }
+
+        double tangent = (speedSquared - Math.sqrt(discriminant))
+                / (THROWN_PROJECTILE_GRAVITY * horizontalDistance);
+        double horizontalSpeed = THROWN_PROJECTILE_SPEED / Math.sqrt(1.0D + tangent * tangent);
+        double verticalSpeed = horizontalSpeed * tangent - THROWN_PROJECTILE_GRAVITY * 0.5D;
+        return new Vec3(
+                targetOffset.x / horizontalDistance * horizontalSpeed,
+                verticalSpeed,
+                targetOffset.z / horizontalDistance * horizontalSpeed);
     }
 
     @Override
@@ -72,7 +102,7 @@ public final class OrcProjectile extends Projectile implements ItemSupplier {
         Vec3 movement = getDeltaMovement();
         setPos(getX() + movement.x, getY() + movement.y, getZ() + movement.z);
         if (this.entityData.get(STYLE) != ESSENCE) {
-            setDeltaMovement(movement.add(0.0D, -0.018D, 0.0D));
+            setDeltaMovement(movement.add(0.0D, -THROWN_PROJECTILE_GRAVITY, 0.0D));
         } else if (this.level instanceof ServerLevel server) {
             server.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY(), getZ(),
                     3, 0.12D, 0.12D, 0.12D, 0.0D);

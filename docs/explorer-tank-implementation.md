@@ -19,6 +19,7 @@
   combat mitigation, party system, and Orc renderer/model transforms.
 - [x] Correct Orc warrior/elite axe weapon-bone orientation with a 180-degree facing correction.
 - [x] Implement Explorer tree, passive movement bonus, wall climb, ladder speed, zoom, and structure finder.
+- [x] While Visual Zoom is held, locally outline living mobs through walls within a configurable 50-block range.
 - [x] Implement Tank as a full class with passive bonuses, mitigation, Shatter, Taunt, and upgrades.
 - [x] Add configurable durations, ranges, damage, mitigation, zoom, messages, and node descriptions.
 - [x] Run `git diff --check` and `gradlew.bat build` without launching the client.
@@ -48,6 +49,7 @@ the visual axe orientation and gameplay feel still require the requested manual 
 - Explorer Zoom and Structure Finder: unlock and select one in the alternate-attack menu, then use C. Zoom is
   hold-to-use at 25% FOV. Structure Finder searches 32 chunks and has a 60-second cooldown.
 - Shieldbearer baseline: shields block 55% of blockable incoming damage.
+- Selecting Shieldbearer grants one vanilla shield as starter equipment.
 - Tank and Paladin are mutually exclusive Shieldbearer subclasses, each costing one skill point.
 - Tank Shatter and Taunt: unlock and select one in the alternate-attack menu, then use C.
 - Shatter requires a shield in either hand. Defaults: 8 damage, 5-block radius, 2-second stun, 12-second cooldown.

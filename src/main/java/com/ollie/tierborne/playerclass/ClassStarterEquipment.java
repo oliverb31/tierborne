@@ -33,6 +33,11 @@ public final class ClassStarterEquipment {
                 player.displayClientMessage(Component.translatable(
                         "message.tierborne.class_starter.mage"), true);
             }
+            case ShieldbearerPlayerClass.ID -> {
+                giveOrDrop(player, new ItemStack(Items.SHIELD));
+                player.displayClientMessage(Component.translatable(
+                        "message.tierborne.class_starter.shieldbearer"), true);
+            }
             default -> {
             }
         }

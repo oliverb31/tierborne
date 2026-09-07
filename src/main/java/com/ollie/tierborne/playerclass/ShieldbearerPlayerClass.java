@@ -11,6 +11,7 @@ import java.util.Set;
 public final class ShieldbearerPlayerClass extends PlayerClass {
     public static final String ID = "shieldbearer";
     public static final String ROOT = "shieldbearer_root";
+    public static final String STEADFAST_SHIELD = "shieldbearer_steadfast_shield";
 
     public static final String TANK = "shieldbearer_subclass_tank";
     public static final String TANK_SHIELD_BLOCK = "tank_shield_block";
@@ -33,13 +34,22 @@ public final class ShieldbearerPlayerClass extends PlayerClass {
     public static final String SHIELDBASH_DISTANCE = "paladin_shieldbash_distance";
     public static final String SHIELDBASH_DAMAGE = "paladin_shieldbash_damage";
     public static final String SHIELDBASH_STUN = "paladin_shieldbash_stun";
+    public static final String SHIELDBASH_AREA = "paladin_shieldbash_area";
 
     private static final List<String> SUBCLASSES = List.of(TANK, PALADIN);
     private static final List<Skill> SKILLS = List.of(
-            skill(ROOT, "Shieldbearer", "Shields block more incoming damage.", 0, Items.SHIELD,
+            skill(ROOT, "Shieldbearer", "Gain 15 maximum health, damage resistance, improved shield blocking, and natural regeneration at half hunger.", 0, Items.SHIELD,
                     0, 0, List.of(), List.of(), true, SkillEffect.NONE),
+            upgrade("shieldbearer_minor_damage", "Measured Force", SkillBonusType.SWORD_DAMAGE, 5,
+                    Items.IRON_SWORD, 8, 0, ROOT),
+            upgrade("shieldbearer_minor_speed", "Armoured Footwork", SkillBonusType.MOVEMENT_SPEED, 5,
+                    Items.LEATHER_BOOTS, 9, 0, "shieldbearer_minor_damage"),
+            upgrade("shieldbearer_minor_recovery", "Ready Guard", SkillBonusType.MELEE_CHARGE_SPEED, 5,
+                    Items.SUGAR, 8, 1, ROOT),
+            node(STEADFAST_SHIELD, "Steadfast Shield", "Reduces knockback while actively shielding.",
+                    Items.SHIELD, 0, -2, ROOT),
 
-            subclass(TANK, "Tank", "Gain maximum health and damage reduction.", Items.IRON_CHESTPLATE,
+            subclass(TANK, "Tank", "Gain maximum health and an additional 5% damage reduction.", Items.IRON_CHESTPLATE,
                     -3, -2),
             node(TANK_SHIELD_BLOCK, "Reinforced Guard", "Further improves shield blocking.",
                     Items.SHIELD, -3, -3, TANK),
@@ -62,7 +72,7 @@ public final class ShieldbearerPlayerClass extends PlayerClass {
             node(TANK_DAMAGE_REDUCTION, "Unbreakable", "Further increases Tank damage reduction.",
                     Items.NETHERITE_CHESTPLATE, -2, -8, TAUNT_DURATION),
 
-            subclass(PALADIN, "Paladin", "Gain higher health and mitigation, damage unholy enemies more, and heal nearby party members when attacks land.",
+            subclass(PALADIN, "Paladin", "Gain higher health and an additional 10% damage reduction, damage unholy enemies more, and heal nearby party members when attacks land.",
                     Items.GOLDEN_CHESTPLATE, 3, 2),
             alt(SHIELDBASH, "Shieldbash", "Charge forward behind a shield, damaging and stunning targets you hit.",
                     Items.SHIELD, 3, 3, PALADIN),
@@ -79,7 +89,9 @@ public final class ShieldbearerPlayerClass extends PlayerClass {
             node(SHIELDBASH_DAMAGE, "Crushing Charge", "Increases Shieldbash damage.",
                     Items.IRON_AXE, 5, 5, SHIELDBASH_DISTANCE),
             node(SHIELDBASH_STUN, "Staggering Charge", "Increases Shieldbash stun duration.",
-                    Items.CLOCK, 6, 6, SHIELDBASH_DAMAGE)
+                    Items.CLOCK, 6, 6, SHIELDBASH_DAMAGE),
+            node(SHIELDBASH_AREA, "Sweeping Bash", "Slightly increases Shieldbash's impact area.",
+                    Items.HEART_OF_THE_SEA, 7, 5, SHIELDBASH_DAMAGE)
     );
 
     public ShieldbearerPlayerClass() {
@@ -98,7 +110,7 @@ public final class ShieldbearerPlayerClass extends PlayerClass {
     }
 
     private static Skill subclass(String id, String name, String description, Item icon, int x, int y) {
-        return skill(id, name, description, 1, icon, x, y, List.of(ROOT),
+        return skill(id, name, description, 2, icon, x, y, List.of(ROOT),
                 SUBCLASSES.stream().filter(other -> !other.equals(id)).toList(), false, SkillEffect.CLASS_SUBCLASS);
     }
 
@@ -109,6 +121,13 @@ public final class ShieldbearerPlayerClass extends PlayerClass {
 
     private static Skill node(String id, String name, String description, Item icon, int x, int y, String prerequisite) {
         return skill(id, name, description, 1, icon, x, y, List.of(prerequisite), List.of(), false, SkillEffect.NONE);
+    }
+
+    private static Skill upgrade(String id, String name, SkillBonusType type, int amount, Item icon,
+                                 int x, int y, String prerequisite) {
+        return new Skill(id, name, "+" + amount + "%", "Adds " + amount + "% " + type.displayName() + ".",
+                1, texture(id), SkillIcon.item(icon), x, y, List.of(prerequisite), List.of(), false,
+                new SkillUpgrade(type, amount), SkillEffect.NONE);
     }
 
     private static Skill skill(String id, String name, String description, int cost, Item icon, int x, int y,

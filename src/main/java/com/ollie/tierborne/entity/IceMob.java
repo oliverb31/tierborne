@@ -3,6 +3,7 @@ package com.ollie.tierborne.entity;
 import com.ollie.tierborne.dungeon.DungeonManager;
 import com.ollie.tierborne.dungeon.DungeonSavedData;
 import com.ollie.tierborne.registry.ModSounds;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -18,6 +19,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -45,6 +49,14 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class IceMob extends Monster implements AnimatedBlockbenchMob {
+    static final int ICE_WITCH_ROOT_TICKS = 10;
+    private static final String ICE_WITCH_ROOT_UNTIL = "tierborne:ice_witch_root_until";
+    private static final String ICE_WITCH_ROOT_X = "tierborne:ice_witch_root_x";
+    private static final String ICE_WITCH_ROOT_Y = "tierborne:ice_witch_root_y";
+    private static final String ICE_WITCH_ROOT_Z = "tierborne:ice_witch_root_z";
+    private static final double FROZEN_BLAZE_HOVER_HEIGHT = 1.25D;
+    private static final float SNOW_SPIRIT_SLOW_RADIUS = 4.0F;
+    private static final int SNOW_SPIRIT_SLOW_AREA_TICKS = 100;
     private static final EntityDataAccessor<String> ANIMATION =
             SynchedEntityData.defineId(IceMob.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> ANIMATION_START =
@@ -91,6 +103,7 @@ public final class IceMob extends Monster implements AnimatedBlockbenchMob {
             yHeadRot = getYRot();
         }
         if (level.isClientSide || !isAlive()) return;
+        if (kind() == Kind.FROZEN_BLAZE) maintainFrozenBlazeHover();
         updateBossBar();
 
         String animation = entityData.get(ANIMATION);
@@ -172,6 +185,13 @@ public final class IceMob extends Monster implements AnimatedBlockbenchMob {
         }
     }
 
+    public void interruptAttack() {
+        attackTarget = null;
+        entityData.set(ANIMATION, "");
+        attackCooldown = Math.max(attackCooldown, 10);
+        getNavigation().stop();
+    }
+
     private void playKnightAttackSound(String animation) {
         if (kind() != Kind.ICE_KNIGHT) return;
         SoundEvent sound = switch (animation) {
@@ -244,6 +264,7 @@ public final class IceMob extends Monster implements AnimatedBlockbenchMob {
         if (kind() == Kind.SNOWBALL_SPIRIT) {
             areaAttack(4.0D, getAttackDamage(), 0.5D);
             iceBurst(30, 1.0D);
+            createSnowSpiritSlowArea();
             discard();
             return;
         }
@@ -265,10 +286,54 @@ public final class IceMob extends Monster implements AnimatedBlockbenchMob {
             if (!area.intersects(playerHitbox)
                     || !CombatHitboxes.intersectsHorizontalRadius(position(), player, radius)
                     || !CombatHitboxes.hasLineOfSightToPlayer(this, player)) continue;
-            player.hurt(DamageSource.mobAttack(this), damage);
-            Vec3 away = player.position().subtract(position()).normalize().scale(knockback);
-            player.push(away.x, Math.min(0.6D, knockback * 0.35D), away.z);
+            boolean hit = player.hurt(DamageSource.mobAttack(this), damage);
+            if (hit && kind() == Kind.ICE_WITCH) {
+                rootPlayer(player);
+            }
+            if (knockback > 0.0D && kind() != Kind.ICE_WITCH) {
+                Vec3 away = player.position().subtract(position()).normalize().scale(knockback);
+                player.push(away.x, Math.min(0.6D, knockback * 0.35D), away.z);
+            }
         }
+    }
+
+    public static void rootPlayer(Player player) {
+        CompoundTag data = player.getPersistentData();
+        data.putLong(ICE_WITCH_ROOT_UNTIL, player.level.getGameTime() + ICE_WITCH_ROOT_TICKS);
+        data.putDouble(ICE_WITCH_ROOT_X, player.getX());
+        data.putDouble(ICE_WITCH_ROOT_Y, player.getY());
+        data.putDouble(ICE_WITCH_ROOT_Z, player.getZ());
+        stopRootedPlayer(player);
+    }
+
+    public static void tickRootedPlayer(ServerPlayer player) {
+        CompoundTag data = player.getPersistentData();
+        if (!data.contains(ICE_WITCH_ROOT_UNTIL)) return;
+        long rootUntil = data.getLong(ICE_WITCH_ROOT_UNTIL);
+        if (rootUntil <= player.level.getGameTime()) {
+            data.remove(ICE_WITCH_ROOT_UNTIL);
+            data.remove(ICE_WITCH_ROOT_X);
+            data.remove(ICE_WITCH_ROOT_Y);
+            data.remove(ICE_WITCH_ROOT_Z);
+            return;
+        }
+        stopRootedPlayer(player);
+    }
+
+    private static void stopRootedPlayer(Player player) {
+        CompoundTag data = player.getPersistentData();
+        double rootX = data.getDouble(ICE_WITCH_ROOT_X);
+        double rootY = data.getDouble(ICE_WITCH_ROOT_Y);
+        double rootZ = data.getDouble(ICE_WITCH_ROOT_Z);
+        player.setSprinting(false);
+        player.setDeltaMovement(Vec3.ZERO);
+        if (player instanceof ServerPlayer serverPlayer) {
+            serverPlayer.connection.teleport(rootX, rootY, rootZ,
+                    serverPlayer.getYRot(), serverPlayer.getXRot());
+        } else {
+            player.setPos(rootX, rootY, rootZ);
+        }
+        player.hurtMarked = true;
     }
 
     private void summonSpirits(int count) {
@@ -305,6 +370,37 @@ public final class IceMob extends Monster implements AnimatedBlockbenchMob {
             server.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + getBbHeight() * 0.5D, getZ(),
                     count, spread, spread * 0.5D, spread, 0.05D);
         }
+    }
+
+    private void maintainFrozenBlazeHover() {
+        setNoGravity(true);
+        int floorY = Mth.floor(getY()) - 1;
+        int minimumY = Math.max(level.getMinBuildHeight(), floorY - 8);
+        BlockPos floorPosition = new BlockPos(getX(), floorY, getZ());
+        while (floorY > minimumY
+                && level.getBlockState(floorPosition).getCollisionShape(level, floorPosition).isEmpty()) {
+            floorY--;
+            floorPosition = floorPosition.below();
+        }
+        double desiredY = floorY + 1.0D + FROZEN_BLAZE_HOVER_HEIGHT;
+        Vec3 movement = getDeltaMovement();
+        double verticalMovement = Mth.clamp((desiredY - getY()) * 0.12D, -0.08D, 0.08D);
+        setDeltaMovement(movement.x, verticalMovement, movement.z);
+    }
+
+    private void createSnowSpiritSlowArea() {
+        if (!(level instanceof ServerLevel server)) return;
+        AreaEffectCloud cloud = new AreaEffectCloud(server, getX(), getY(), getZ());
+        cloud.setOwner(this);
+        cloud.setRadius(SNOW_SPIRIT_SLOW_RADIUS);
+        cloud.setDuration(SNOW_SPIRIT_SLOW_AREA_TICKS);
+        cloud.setWaitTime(0);
+        cloud.setRadiusPerTick(-SNOW_SPIRIT_SLOW_RADIUS / SNOW_SPIRIT_SLOW_AREA_TICKS);
+        cloud.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1));
+        server.addFreshEntity(cloud);
+        server.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 0.2D, getZ(),
+                45, SNOW_SPIRIT_SLOW_RADIUS * 0.5D, 0.15D,
+                SNOW_SPIRIT_SLOW_RADIUS * 0.5D, 0.02D);
     }
 
     private float getAttackDamage() {

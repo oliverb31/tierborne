@@ -20,6 +20,12 @@ public final class ModEntities {
             () -> EntityType.Builder.<FireballProjectile>of(FireballProjectile::new, MobCategory.MISC)
                     .sized(0.35F, 0.35F).clientTrackingRange(10).updateInterval(1)
                     .build(Tierborne.MOD_ID + ":fireball"));
+    public static final RegistryObject<EntityType<ChainLightningProjectile>> CHAIN_LIGHTNING_PROJECTILE =
+            ENTITIES.register("chain_lightning_projectile",
+                    () -> EntityType.Builder.<ChainLightningProjectile>of(
+                                    ChainLightningProjectile::new, MobCategory.MISC)
+                            .sized(0.3F, 0.3F).clientTrackingRange(12).updateInterval(1)
+                            .build(Tierborne.MOD_ID + ":chain_lightning_projectile"));
     public static final RegistryObject<EntityType<MageVfxEntity>> MAGE_VFX = ENTITIES.register("mage_vfx",
             () -> EntityType.Builder.<MageVfxEntity>of(MageVfxEntity::new, MobCategory.MISC)
                     .sized(0.01F, 0.01F).clientTrackingRange(16).updateInterval(1)
@@ -121,11 +127,11 @@ public final class ModEntities {
         event.put(ICE_KNIGHT_MINION_SPEAR.get(), iceAttributes(50.0D, 0.30D, 8.0D, 5.0D, 0.65D));
         event.put(ICE_KNIGHT_MINION_SWORD.get(), iceAttributes(80.0D, 0.28D, 5.0D, 8.0D, 0.75D));
         event.put(ICE_KNIGHT.get(), iceAttributes(500.0D, 0.20D, 16.0D, 12.0D, 1.0D));
-        event.put(ORC_WARRIOR.get(), orcAttributes(40.0D, 0.25D, 7.0D, 2.0D));
-        event.put(ORC_SPEARTHROWER.get(), orcAttributes(34.0D, 0.24D, 7.0D, 1.0D));
-        event.put(ORC_SHAMAN.get(), orcAttributes(38.0D, 0.23D, 8.0D, 1.0D));
-        event.put(ORC_ELITE.get(), orcAttributes(80.0D, 0.27D, 11.0D, 5.0D));
-        event.put(ORC_BOSS.get(), orcAttributes(600.0D, 0.24D, 18.0D, 10.0D));
+        event.put(ORC_WARRIOR.get(), orcAttributes(46.0D, 0.30D, 7.0D, 2.0D));
+        event.put(ORC_SPEARTHROWER.get(), orcAttributes(39.0D, 0.25D, 7.0D, 1.0D));
+        event.put(ORC_SHAMAN.get(), orcAttributes(44.0D, 0.24D, 8.0D, 1.0D));
+        event.put(ORC_ELITE.get(), orcAttributes(92.0D, 0.28D, 11.0D, 5.0D));
+        event.put(ORC_BOSS.get(), orcAttributes(690.0D, 0.25D, 18.0D, 10.0D));
     }
 
     private static RegistryObject<EntityType<OrcMob>> registerOrc(String name, float width, float height) {

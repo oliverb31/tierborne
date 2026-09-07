@@ -1,0 +1,115 @@
+[07Sept2026 13:47:24.662] [main/INFO] [cpw.mods.modlauncher.Launcher/MODLAUNCHER]: ModLauncher running: args [--launchTarget, forgeserver, --fml.forgeVersion, 43.5.0, --fml.mcVersion, 1.19.2, --fml.forgeGroup, net.minecraftforge, --fml.mcpVersion, 20220805.130853, nogui]
+[07Sept2026 13:47:24.672] [main/INFO] [cpw.mods.modlauncher.Launcher/MODLAUNCHER]: ModLauncher 10.0.8+10.0.8+main.0ef7e830 starting: java version 17.0.20.1 by Eclipse Adoptium; OS Windows 11 arch amd64 version 10.0
+[07Sept2026 13:47:24.936] [main/INFO] [mixin/]: SpongePowered MIXIN Subsystem Version=0.8.5 Source=union:/C:/Users/ollie/VSC/levelsandshit/tierborne/local-server/libraries/org/spongepowered/mixin/0.8.5/mixin-0.8.5.jar%2364!/ Service=ModLauncher Env=SERVER
+[07Sept2026 13:47:25.414] [main/WARN] [net.minecraftforge.fml.loading.moddiscovery.ModFileParser/LOADING]: Mod file C:\Users\ollie\VSC\levelsandshit\tierborne\local-server\libraries\net\minecraftforge\fmlcore\1.19.2-43.5.0\fmlcore-1.19.2-43.5.0.jar is missing mods.toml file
+[07Sept2026 13:47:25.419] [main/WARN] [net.minecraftforge.fml.loading.moddiscovery.ModFileParser/LOADING]: Mod file C:\Users\ollie\VSC\levelsandshit\tierborne\local-server\libraries\net\minecraftforge\javafmllanguage\1.19.2-43.5.0\javafmllanguage-1.19.2-43.5.0.jar is missing mods.toml file
+[07Sept2026 13:47:25.425] [main/WARN] [net.minecraftforge.fml.loading.moddiscovery.ModFileParser/LOADING]: Mod file C:\Users\ollie\VSC\levelsandshit\tierborne\local-server\libraries\net\minecraftforge\lowcodelanguage\1.19.2-43.5.0\lowcodelanguage-1.19.2-43.5.0.jar is missing mods.toml file
+[07Sept2026 13:47:25.430] [main/WARN] [net.minecraftforge.fml.loading.moddiscovery.ModFileParser/LOADING]: Mod file C:\Users\ollie\VSC\levelsandshit\tierborne\local-server\libraries\net\minecraftforge\mclanguage\1.19.2-43.5.0\mclanguage-1.19.2-43.5.0.jar is missing mods.toml file
+[07Sept2026 13:47:25.611] [main/INFO] [net.minecraftforge.fml.loading.moddiscovery.JarInJarDependencyLocator/]: No dependencies to load found. Skipping!
+[07Sept2026 13:47:26.845] [main/INFO] [mixin/]: Compatibility level set to JAVA_17
+[07Sept2026 13:47:26.847] [main/INFO] [cpw.mods.modlauncher.LaunchServiceHandler/MODLAUNCHER]: Launching target 'forgeserver' with arguments [nogui]
+[07Sept2026 13:47:30.564] [main/INFO] [net.minecraft.util.datafix.DataFixers/]: Building unoptimized datafixer
+[07Sept2026 13:47:33.284] [modloading-worker-0/INFO] [net.minecraftforge.common.ForgeMod/FORGEMOD]: Forge mod loading, version 43.5.0, for MC 1.19.2 with MCP 20220805.130853
+[07Sept2026 13:47:33.284] [modloading-worker-0/INFO] [net.minecraftforge.common.MinecraftForge/FORGE]: MinecraftForge v43.5.0 Initialized
+[07Sept2026 13:47:33.651] [main/INFO] [journeymap/]: Initializing Packet Registries
+[07Sept2026 13:47:33.844] [Forge Version Check/INFO] [net.minecraftforge.fml.VersionChecker/]: [forge] Starting version check at https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json
+[07Sept2026 13:47:34.492] [Forge Version Check/INFO] [net.minecraftforge.fml.VersionChecker/]: [forge] Found status: UP_TO_DATE Current: 43.5.0 Target: null
+[07Sept2026 13:47:34.493] [Forge Version Check/INFO] [net.minecraftforge.fml.VersionChecker/]: [journeymap] Starting version check at https://forge.curseupdate.com/32274/journeymap
+[07Sept2026 13:47:34.558] [main/INFO] [com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService/]: Environment: authHost='https://authserver.mojang.com', accountsHost='https://api.mojang.com', sessionHost='https://sessionserver.mojang.com', servicesHost='https://api.minecraftservices.com', name='PROD'
+[07Sept2026 13:47:34.658] [Forge Version Check/INFO] [net.minecraftforge.fml.VersionChecker/]: [journeymap] Found status: UP_TO_DATE Current: 5.9.8 Target: null
+[07Sept2026 13:47:35.197] [main/WARN] [net.minecraft.server.packs.VanillaPackResources/]: Assets URL 'union:/C:/Users/ollie/VSC/levelsandshit/tierborne/local-server/libraries/net/minecraft/server/1.19.2-20220805.130853/server-1.19.2-20220805.130853-srg.jar%23108!/assets/.mcassetsroot' uses unexpected schema
+[07Sept2026 13:47:35.198] [main/WARN] [net.minecraft.server.packs.VanillaPackResources/]: Assets URL 'union:/C:/Users/ollie/VSC/levelsandshit/tierborne/local-server/libraries/net/minecraft/server/1.19.2-20220805.130853/server-1.19.2-20220805.130853-srg.jar%23108!/data/.mcassetsroot' uses unexpected schema
+[07Sept2026 13:47:37.813] [main/INFO] [net.minecraft.world.item.crafting.RecipeManager/]: Loaded 7 recipes
+[07Sept2026 13:47:38.728] [main/INFO] [net.minecraft.advancements.AdvancementList/]: Loaded 1244 advancements
+[07Sept2026 13:47:39.078] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Starting minecraft server version 1.19.2
+[07Sept2026 13:47:39.079] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Loading properties
+[07Sept2026 13:47:39.079] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Default game type: SURVIVAL
+[07Sept2026 13:47:39.079] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Generating keypair
+[07Sept2026 13:47:39.153] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Starting Minecraft server on *:25565
+[07Sept2026 13:47:39.166] [Server thread/INFO] [net.minecraft.server.network.ServerConnectionListener/]: Using default channel type
+[07Sept2026 13:47:39.381] [Server thread/INFO] [journeymap/]: Loading JourneyMap Forge Configs
+[07Sept2026 13:47:39.445] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Preparing level "world"
+[07Sept2026 13:47:39.729] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Preparing start region for dimension minecraft:overworld
+[07Sept2026 13:47:43.068] [Worker-Main-1/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Preparing spawn area: 0%
+[07Sept2026 13:47:43.069] [Worker-Main-1/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Preparing spawn area: 0%
+[07Sept2026 13:47:43.070] [Worker-Main-4/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Preparing spawn area: 0%
+[07Sept2026 13:47:43.070] [Worker-Main-4/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Preparing spawn area: 0%
+[07Sept2026 13:47:43.071] [Worker-Main-11/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Preparing spawn area: 0%
+[07Sept2026 13:47:43.072] [Worker-Main-11/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Preparing spawn area: 0%
+[07Sept2026 13:47:43.072] [Worker-Main-4/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Preparing spawn area: 0%
+[07Sept2026 13:47:43.230] [Worker-Main-4/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Preparing spawn area: 0%
+[07Sept2026 13:47:43.731] [Worker-Main-1/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Preparing spawn area: 54%
+[07Sept2026 13:47:43.870] [Server thread/INFO] [net.minecraft.server.level.progress.LoggerChunkProgressListener/]: Time elapsed: 4141 ms
+[07Sept2026 13:47:43.871] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Done (4.503s)! For help, type "help"
+[07Sept2026 13:47:43.880] [Server thread/INFO] [net.minecraftforge.server.permission.PermissionAPI/]: Successfully initialized permission handler forge:default_handler
+[07Sept2026 13:47:43.986] [Server thread/INFO] [com.ollie.tierborne.Tierborne/]: Loaded 264 bundled dungeon mob markers
+[07Sept2026 13:49:01.223] [User Authenticator #1/INFO] [net.minecraft.server.network.ServerLoginPacketListenerImpl/]: UUID of player gingergerkin is 9556823c-2176-4dcb-b326-9ba9064f9c9d
+[07Sept2026 13:49:03.783] [Server thread/INFO] [net.minecraftforge.common.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.server.PlayerAdvancements@6f502e64
+[07Sept2026 13:49:03.804] [Server thread/INFO] [net.minecraft.server.players.PlayerList/]: gingergerkin[/127.209.157.127:58950] logged in with entity id 13 at (-2322.6366039359473, 72.0, -2679.084507219225)
+[07Sept2026 13:49:03.831] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: gingergerkin joined the game
+[07Sept2026 13:50:00.851] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Made gingergerkin a server operator
+[07Sept2026 13:50:27.174] [User Authenticator #2/INFO] [net.minecraft.server.network.ServerLoginPacketListenerImpl/]: UUID of player PetiteCharizard4 is b0f5c21c-fd92-4de9-b67d-fd00be4bb2cf
+[07Sept2026 13:50:28.653] [Server thread/INFO] [net.minecraftforge.common.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.server.PlayerAdvancements@6c4fe043
+[07Sept2026 13:50:28.666] [Server thread/INFO] [net.minecraft.server.players.PlayerList/]: PetiteCharizard4[/127.111.255.252:51994] logged in with entity id 482 at (-2312.536180689713, 72.0, -2676.465820612247)
+[07Sept2026 13:50:28.688] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: PetiteCharizard4 joined the game
+[07Sept2026 13:50:51.634] [Server thread/INFO] [net.minecraftforge.common.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.server.PlayerAdvancements@7e65ea08
+[07Sept2026 13:51:39.488] [Server thread/INFO] [net.minecraft.server.network.ServerGamePacketListenerImpl/]: gingergerkin lost connection: Disconnected
+[07Sept2026 13:51:39.488] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: gingergerkin left the game
+[07Sept2026 13:53:37.516] [User Authenticator #3/INFO] [net.minecraft.server.network.ServerLoginPacketListenerImpl/]: UUID of player gingergerkin is 9556823c-2176-4dcb-b326-9ba9064f9c9d
+[07Sept2026 13:53:40.108] [Server thread/INFO] [net.minecraftforge.common.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.server.PlayerAdvancements@7e644e08
+[07Sept2026 13:53:40.119] [Server thread/INFO] [net.minecraft.server.players.PlayerList/]: gingergerkin[/127.209.157.127:52086] logged in with entity id 878 at (-2339.3198409991865, 72.9375, -2690.083853971497)
+[07Sept2026 13:53:40.127] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: gingergerkin joined the game
+[07Sept2026 13:54:05.044] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: [gingergerkin: Set own game mode to Creative Mode]
+[07Sept2026 13:54:48.771] [Server thread/WARN] [net.minecraft.server.MinecraftServer/]: Can't keep up! Is the server overloaded? Running 2900ms or 58 ticks behind
+[07Sept2026 13:54:51.598] [Server thread/WARN] [net.minecraft.server.network.ServerGamePacketListenerImpl/]: gingergerkin moved too quickly! 10.10699902370925,0.6204000246524828,1.2032321084689102
+[07Sept2026 13:54:53.815] [Server thread/WARN] [net.minecraft.server.network.ServerGamePacketListenerImpl/]: gingergerkin moved too quickly! 7.675310078217535,5.527854223902352,-3.5521163871335375
+[07Sept2026 13:54:59.234] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: [gingergerkin: Set own game mode to Survival Mode]
+[07Sept2026 13:55:06.880] [Server thread/WARN] [net.minecraft.server.MinecraftServer/]: Can't keep up! Is the server overloaded? Running 3109ms or 62 ticks behind
+[07Sept2026 13:55:43.287] [Server thread/WARN] [net.minecraft.server.network.ServerGamePacketListenerImpl/]: gingergerkin was kicked for floating too long!
+[07Sept2026 13:55:43.334] [Server thread/INFO] [net.minecraft.server.network.ServerGamePacketListenerImpl/]: gingergerkin lost connection: Flying is not enabled on this server
+[07Sept2026 13:55:43.334] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: gingergerkin left the game
+[07Sept2026 13:56:29.855] [User Authenticator #4/INFO] [net.minecraft.server.network.ServerLoginPacketListenerImpl/]: UUID of player gingergerkin is 9556823c-2176-4dcb-b326-9ba9064f9c9d
+[07Sept2026 13:56:37.842] [Server thread/INFO] [net.minecraftforge.common.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.server.PlayerAdvancements@3c9f58
+[07Sept2026 13:56:37.851] [Server thread/INFO] [net.minecraft.server.players.PlayerList/]: gingergerkin[/127.209.157.127:63392] logged in with entity id 14904 at (525298.18548069, -25.75081292125532, 854.2306858153519)
+[07Sept2026 13:56:37.857] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: gingergerkin joined the game
+[07Sept2026 13:58:23.334] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: PetiteCharizard4 walked into fire whilst fighting Ice Witch
+[07Sept2026 13:58:56.639] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: gingergerkin was slain by Frostmite
+[07Sept2026 13:59:02.663] [Server thread/WARN] [net.minecraft.server.MinecraftServer/]: Can't keep up! Is the server overloaded? Running 2292ms or 45 ticks behind
+[07Sept2026 14:00:35.797] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: [gingergerkin: Gave 1 [Iron Sword] to gingergerkin]
+[07Sept2026 14:01:50.769] [Server thread/WARN] [net.minecraft.server.network.ServerGamePacketListenerImpl/]: gingergerkin moved too quickly! 5.508181489463368,-1.0,-8.46441440323224
+[07Sept2026 14:07:54.085] [Server thread/INFO] [net.minecraft.server.network.ServerGamePacketListenerImpl/]: gingergerkin lost connection: Timed out
+[07Sept2026 14:07:54.086] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: gingergerkin left the game
+[07Sept2026 14:08:05.985] [User Authenticator #5/INFO] [net.minecraft.server.network.ServerLoginPacketListenerImpl/]: UUID of player gingergerkin is 9556823c-2176-4dcb-b326-9ba9064f9c9d
+[07Sept2026 14:08:10.797] [Server thread/INFO] [net.minecraftforge.common.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.server.PlayerAdvancements@70aea64e
+[07Sept2026 14:08:10.807] [Server thread/INFO] [net.minecraft.server.players.PlayerList/]: gingergerkin[/127.209.157.127:52157] logged in with entity id 37287 at (-2312.8124810182117, 72.0, -2681.9251249622926)
+[07Sept2026 14:08:10.811] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: gingergerkin joined the game
+[07Sept2026 14:08:58.740] [Server thread/INFO] [net.minecraft.server.network.ServerGamePacketListenerImpl/]: gingergerkin lost connection: Disconnected
+[07Sept2026 14:08:58.741] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: gingergerkin left the game
+[07Sept2026 14:09:38.642] [User Authenticator #6/INFO] [net.minecraft.server.network.ServerLoginPacketListenerImpl/]: UUID of player gingergerkin is 9556823c-2176-4dcb-b326-9ba9064f9c9d
+[07Sept2026 14:09:41.707] [Server thread/INFO] [net.minecraftforge.common.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.server.PlayerAdvancements@6884babf
+[07Sept2026 14:09:41.716] [Server thread/INFO] [net.minecraft.server.players.PlayerList/]: gingergerkin[/127.209.157.127:57344] logged in with entity id 37527 at (-2312.8124810182117, 72.0, -2681.9251249622926)
+[07Sept2026 14:09:41.720] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: gingergerkin joined the game
+[07Sept2026 14:10:41.938] [Server thread/INFO] [net.minecraft.server.network.ServerGamePacketListenerImpl/]: gingergerkin lost connection: Timed out
+[07Sept2026 14:10:41.938] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: gingergerkin left the game
+[07Sept2026 14:11:10.447] [User Authenticator #7/INFO] [net.minecraft.server.network.ServerLoginPacketListenerImpl/]: UUID of player gingergerkin is 9556823c-2176-4dcb-b326-9ba9064f9c9d
+[07Sept2026 14:11:12.850] [Server thread/INFO] [net.minecraftforge.common.AdvancementLoadFix/]: Using new advancement loading for net.minecraft.server.PlayerAdvancements@44c5a9c8
+[07Sept2026 14:11:12.860] [Server thread/INFO] [net.minecraft.server.players.PlayerList/]: gingergerkin[/127.54.110.97:59600] logged in with entity id 37831 at (-2334.6408872582624, 71.9375, -2687.523985381145)
+[07Sept2026 14:11:12.865] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: gingergerkin joined the game
+[07Sept2026 14:12:36.258] [Server thread/WARN] [net.minecraft.server.MinecraftServer/]: Can't keep up! Is the server overloaded? Running 2337ms or 46 ticks behind
+[07Sept2026 14:13:46.036] [Server Watchdog/ERROR] [net.minecraft.server.dedicated.ServerWatchdog/FATAL]: A single server tick took 60.01 seconds (should be max 0.05)
+[07Sept2026 14:13:46.036] [Server Watchdog/ERROR] [net.minecraft.server.dedicated.ServerWatchdog/FATAL]: Considering it to be crashed, server will forcibly shutdown.
+[07Sept2026 14:13:46.584] [Server Watchdog/FATAL] [net.minecraftforge.common.ForgeMod/]: Preparing crash report with UUID 104e8347-0acb-4be4-a702-9611ea15d1ec
+[07Sept2026 14:13:46.592] [Server Watchdog/FATAL] [net.minecraftforge.common.ForgeMod/]: Preparing crash report with UUID bb36b577-ce31-45f2-9013-36f2988140a1
+[07Sept2026 14:13:46.593] [Server Watchdog/ERROR] [net.minecraft.server.dedicated.ServerWatchdog/]: This crash report has been saved to: C:\Users\ollie\VSC\levelsandshit\tierborne\local-server\.\crash-reports\crash-2026-09-07_14.13.46-server.txt
+[07Sept2026 14:13:46.657] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Stopping server
+[07Sept2026 14:13:46.658] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Saving players
+[07Sept2026 14:13:46.672] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Saving worlds
+[07Sept2026 14:13:48.202] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[07Sept2026 14:13:48.279] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Saving chunks for level 'ServerLevel[world]'/tierborne:dungeons
+[07Sept2026 14:13:48.294] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[07Sept2026 14:13:48.295] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[07Sept2026 14:13:48.310] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[07Sept2026 14:13:48.311] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: ThreadedAnvilChunkStorage (dungeons): All chunks are saved
+[07Sept2026 14:13:48.311] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[07Sept2026 14:13:48.311] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[07Sept2026 14:13:48.311] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: ThreadedAnvilChunkStorage: All dimensions are saved

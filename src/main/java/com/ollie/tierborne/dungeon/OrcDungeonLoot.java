@@ -23,17 +23,19 @@ public final class OrcDungeonLoot {
     }
 
     public static void dropFor(OrcMob orc) {
-        if (!(orc.level instanceof ServerLevel level)
-                || !orc.getPersistentData().getBoolean("tierborne:dungeon_marker_spawn")) return;
+        if (!(orc.level instanceof ServerLevel level)) return;
+        RandomSource random = orc.getRandom();
+        dropChance(orc, randomTierThreeTemplate(random),
+                RpgBalanceConfig.ORC_TIER_3_TEMPLATE_DROP_CHANCE.get(), random);
+        if (!orc.getPersistentData().getBoolean("tierborne:dungeon_marker_spawn")) return;
         Optional<DungeonSavedData.Instance> found = DungeonManager.instanceAt(
                 level.getServer(), orc.getX(), orc.getZ());
         if (found.isEmpty() || !DungeonManager.ORC_LUSH_DUNGEON.equals(found.get().dungeon)) return;
 
-        RandomSource random = orc.getRandom();
         switch (orc.kind()) {
             case BOSS -> {
                 orc.spawnAtLocation(new ItemStack(ModItems.ORC_HEART.get()));
-                orc.spawnAtLocation(new ItemStack(ModItems.CHAINMAIL_UPGRADE_TEMPLATE.get()));
+                orc.spawnAtLocation(new ItemStack(randomTierFourTemplate(random)));
                 dropChance(orc, ModItems.ORC_LORD_HAMMER.get(),
                         RpgBalanceConfig.ORC_BOSS_HAMMER_DROP_CHANCE.get(), random);
             }
@@ -42,20 +44,14 @@ public final class OrcDungeonLoot {
             case SHAMAN -> {
                 dropChance(orc, ModItems.SHAMANIC_ROBE.get(),
                         RpgBalanceConfig.SHAMANIC_ROBE_DROP_CHANCE.get(), random);
-                dropChance(orc, ModItems.COPPER_UPGRADE_TEMPLATE.get(),
-                        RpgBalanceConfig.ORC_SHAMAN_TIER_2_DROP_CHANCE.get(), random);
             }
             case SPEARTHROWER -> {
                 dropChance(orc, ModItems.ORC_BOW.get(),
                         RpgBalanceConfig.ORC_BOW_DROP_CHANCE.get(), random);
-                dropChance(orc, ModItems.COPPER_UPGRADE_TEMPLATE.get(),
-                        RpgBalanceConfig.ORC_ARCHER_TIER_2_DROP_CHANCE.get(), random);
             }
             case WARRIOR -> {
                 dropChance(orc, ModItems.ORC_AXE.get(),
                         RpgBalanceConfig.ORC_AXE_DROP_CHANCE.get(), random);
-                dropChance(orc, ModItems.COPPER_UPGRADE_TEMPLATE.get(),
-                        RpgBalanceConfig.ORC_WARRIOR_TIER_2_DROP_CHANCE.get(), random);
             }
         }
     }
@@ -82,7 +78,7 @@ public final class OrcDungeonLoot {
         }
         addChance(loot, new ItemStack(Items.DIAMOND),
                 RpgBalanceConfig.ORC_CHEST_DIAMOND_CHANCE.get(), random);
-        addChance(loot, new ItemStack(ModItems.CHAINMAIL_UPGRADE_TEMPLATE.get()),
+        addChance(loot, new ItemStack(randomTierFourTemplate(random)),
                 RpgBalanceConfig.ORC_CHEST_TIER_3_CHANCE.get(), random);
         addChance(loot, new ItemStack(Items.GOLDEN_APPLE, between(random, 1, 2)),
                 RpgBalanceConfig.ORC_CHEST_GOLDEN_APPLE_CHANCE.get(), random);
@@ -121,6 +117,21 @@ public final class OrcDungeonLoot {
             case 1 -> new ItemStack(ModItems.ORC_BOW.get());
             case 2 -> new ItemStack(ModItems.SHAMANIC_ROBE.get());
             default -> new ItemStack(ModItems.ORC_ELITE_AXE.get());
+        };
+    }
+
+    private static net.minecraft.world.item.Item randomTierThreeTemplate(RandomSource random) {
+        return random.nextBoolean() ? ModItems.COPPER_UPGRADE_TEMPLATE.get()
+                : ModItems.CHAINMAIL_UPGRADE_TEMPLATE.get();
+    }
+
+    private static net.minecraft.world.item.Item randomTierFourTemplate(RandomSource random) {
+        return switch (random.nextInt(5)) {
+            case 0 -> ModItems.IRON_UPGRADE_TEMPLATE.get();
+            case 1 -> ModItems.SILVER_UPGRADE_TEMPLATE.get();
+            case 2 -> ModItems.URU_UPGRADE_TEMPLATE.get();
+            case 3 -> ModItems.STEEL_UPGRADE_TEMPLATE.get();
+            default -> ModItems.TUNGSTEN_UPGRADE_TEMPLATE.get();
         };
     }
 }

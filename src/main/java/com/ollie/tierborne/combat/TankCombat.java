@@ -15,6 +15,9 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Creeper;
+import com.ollie.tierborne.entity.IceMob;
+import com.ollie.tierborne.entity.OrcMob;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.phys.AABB;
 
@@ -184,6 +187,11 @@ public final class TankCombat {
         boolean restoreNoAi = previous != null ? previous.restoreNoAi : target instanceof Mob mob && !mob.isNoAi();
         if (target instanceof Mob mob) {
             mob.getNavigation().stop();
+            mob.stopUsingItem();
+            mob.setAggressive(false);
+            if (mob instanceof Creeper creeper) creeper.setSwellDir(-1);
+            if (mob instanceof OrcMob orc) orc.interruptAttack();
+            if (mob instanceof IceMob iceMob) iceMob.interruptAttack();
             mob.setNoAi(true);
         }
         STUNNED.put(target.getUUID(), new StunState(target, source, until, restoreNoAi));
@@ -203,6 +211,7 @@ public final class TankCombat {
             } else if (stun.entity.level == level) {
                 stun.entity.setDeltaMovement(0.0D, Math.min(0.0D, stun.entity.getDeltaMovement().y), 0.0D);
                 stun.entity.fallDistance = 0.0F;
+                if (stun.entity instanceof Creeper creeper) creeper.setSwellDir(-1);
             }
         }
     }

@@ -8,20 +8,24 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-public record SyncPartyPacket(String leader, List<String> members, String invitedBy,
-                              String pendingDungeon, boolean canJoin, boolean canBegin) {
+public record SyncPartyPacket(List<String> members, String invitedBy, String pendingDungeon,
+                              String dungeonInitiator, List<String> joinedMembers,
+                              boolean canJoin, boolean canBegin) {
     public static void encode(SyncPartyPacket packet, FriendlyByteBuf buffer) {
-        buffer.writeUtf(packet.leader, 64);
         buffer.writeCollection(packet.members, (target, name) -> target.writeUtf(name, 64));
         buffer.writeUtf(packet.invitedBy, 64);
         buffer.writeUtf(packet.pendingDungeon, 64);
+        buffer.writeUtf(packet.dungeonInitiator, 64);
+        buffer.writeCollection(packet.joinedMembers, (target, name) -> target.writeUtf(name, 64));
         buffer.writeBoolean(packet.canJoin);
         buffer.writeBoolean(packet.canBegin);
     }
 
     public static SyncPartyPacket decode(FriendlyByteBuf buffer) {
-        return new SyncPartyPacket(buffer.readUtf(64), buffer.readCollection(ArrayList::new, source -> source.readUtf(64)),
-                buffer.readUtf(64), buffer.readUtf(64), buffer.readBoolean(), buffer.readBoolean());
+        return new SyncPartyPacket(buffer.readCollection(ArrayList::new, source -> source.readUtf(64)),
+                buffer.readUtf(64), buffer.readUtf(64), buffer.readUtf(64),
+                buffer.readCollection(ArrayList::new, source -> source.readUtf(64)),
+                buffer.readBoolean(), buffer.readBoolean());
     }
 
     public static void handle(SyncPartyPacket packet, Supplier<NetworkEvent.Context> supplier) {

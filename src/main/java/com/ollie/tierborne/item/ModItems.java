@@ -11,7 +11,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.ShovelItem;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.registries.DeferredRegister;
@@ -116,6 +115,7 @@ public final class ModItems {
 
     public static final RegistryObject<Item> COPPER_UPGRADE_TEMPLATE = registerBasicItem("copper_upgrade_template");
     public static final RegistryObject<Item> CHAINMAIL_UPGRADE_TEMPLATE = registerBasicItem("chainmail_upgrade_template");
+    public static final RegistryObject<Item> IRON_UPGRADE_TEMPLATE = registerBasicItem("iron_upgrade_template");
     public static final RegistryObject<Item> SILVER_UPGRADE_TEMPLATE = registerBasicItem("silver_upgrade_template");
     public static final RegistryObject<Item> RUNIC_UPGRADE_TEMPLATE = registerBasicItem("runic_upgrade_template");
     public static final RegistryObject<Item> STEEL_UPGRADE_TEMPLATE = registerBasicItem("steel_upgrade_template");
@@ -168,7 +168,7 @@ public final class ModItems {
 
     private static void registerToolSet(ModToolMaterial material) {
         String name = material.materialName();
-        ITEMS.register(name + "_sword", () -> new SwordItem(material, 3, -2.4F, toolProperties()));
+        ITEMS.register(name + "_sword", () -> new TierborneSwordItem(material, toolProperties()));
         ITEMS.register(name + "_pickaxe", () -> new PickaxeItem(material, 1, -2.8F, toolProperties()));
         ITEMS.register(name + "_axe", () -> new AxeItem(material,
                 material == ModToolMaterial.COPPER ? 6.5F : 6.0F, -3.1F, toolProperties()));

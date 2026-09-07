@@ -26,6 +26,9 @@ import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
 
 public final class OrcPillagerReplacementEvents {
@@ -65,8 +68,15 @@ public final class OrcPillagerReplacementEvents {
             OrcRaidSavedData data = OrcRaidSavedData.get(level);
             for (int raidId : data.knownRaids()) {
                 Raid raid = level.getRaids().get(raidId);
-                if (raid == null || raid.isStopped() || raid.isOver()) {
+                if (raid == null || raid.isStopped()) {
                     if (raid != null) RAID_BAR_STATES.remove(raid);
+                    continue;
+                }
+                if (raid.isOver()) {
+                    if (raid.isVictory() && data.claimCompletionReward(raidId)) {
+                        rewardCompletion(level, raid);
+                    }
+                    RAID_BAR_STATES.remove(raid);
                     continue;
                 }
                 if (!raid.hasFirstWaveSpawned()) continue;
@@ -141,6 +151,7 @@ public final class OrcPillagerReplacementEvents {
         if (leader) {
             replacement.setPatrolLeader(true);
             raid.setLeader(wave, replacement);
+            replacement.setItemSlot(EquipmentSlot.HEAD, OrcMob.createLeaderBanner());
         }
         raid.updateBossbar();
     }
@@ -163,20 +174,42 @@ public final class OrcPillagerReplacementEvents {
         if (original.hasPatrolTarget()) replacement.setPatrolTarget(original.getPatrolTarget());
         if (original.isPatrolLeader()) {
             replacement.setPatrolLeader(true);
-            replacement.setItemSlot(EquipmentSlot.HEAD, Raid.getLeaderBannerInstance());
+            replacement.setItemSlot(EquipmentSlot.HEAD, OrcMob.createLeaderBanner());
         }
     }
 
     private static void rewardNearbyPlayers(ServerLevel level, Raid raid, int wave) {
         double radius = RpgBalanceConfig.RAID_REWARD_RADIUS.get();
         double radiusSquared = radius * radius;
+        Set<UUID> rewarded = new HashSet<>();
         for (ServerPlayer player : level.players()) {
             if (!player.isSpectator() && player.distanceToSqr(
                     raid.getCenter().getX() + 0.5D,
                     raid.getCenter().getY() + 0.5D,
-                    raid.getCenter().getZ() + 0.5D) <= radiusSquared) {
+                    raid.getCenter().getZ() + 0.5D) <= radiusSquared
+                    && rewarded.add(player.getUUID())) {
                 ProgressionRuntime.rewardRaidWave(player, wave);
+                rewarded.addAll(ProgressionRuntime.onlinePartyMembers(player));
             }
+        }
+    }
+
+    private static void rewardCompletion(ServerLevel level, Raid raid) {
+        double radius = RpgBalanceConfig.RAID_REWARD_RADIUS.get();
+        double radiusSquared = radius * radius;
+        Set<UUID> handled = new HashSet<>();
+        for (ServerPlayer player : level.players()) {
+            if (player.isSpectator() || handled.contains(player.getUUID()) || player.distanceToSqr(
+                    raid.getCenter().getX() + 0.5D,
+                    raid.getCenter().getY() + 0.5D,
+                    raid.getCenter().getZ() + 0.5D) > radiusSquared) continue;
+            Set<UUID> party = ProgressionRuntime.onlinePartyMembers(player);
+            ProgressionRuntime.rewardCompletionExperience(player.getServer(), party,
+                    RpgBalanceConfig.RAID_COMPLETION_EXPERIENCE.get(),
+                    Component.literal("Orc raid clear"));
+            ProgressionRuntime.rewardFirstClear(player.getServer(), party, "orc_raid",
+                    Component.literal("first Orc raid clear"));
+            handled.addAll(party);
         }
     }
 

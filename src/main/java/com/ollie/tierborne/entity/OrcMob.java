@@ -4,12 +4,15 @@ import com.ollie.tierborne.item.ModItems;
 import com.ollie.tierborne.dungeon.DungeonManager;
 import com.ollie.tierborne.dungeon.DungeonSavedData;
 import com.ollie.tierborne.dungeon.OrcDungeonLoot;
+import com.ollie.tierborne.config.RpgBalanceConfig;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.chat.Component;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,6 +37,7 @@ import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.BossEvent;
@@ -49,6 +53,7 @@ import java.util.UUID;
 /** Forge-native runtime shared by the purchased orc models. Orcs are only spawned explicitly. */
 public final class OrcMob extends Raider implements AnimatedBlockbenchMob {
     private static final String RAID_ELITE_TAG = "tierborne:raid_elite";
+    private static final String ORC_BANNER_TAG = "tierborne:orc_war_banner";
     private static final String DUNGEON_AWAKENED_TAG = "tierborne:dungeon_awakened";
     private static final EntityDataAccessor<String> ATTACK_ANIMATION =
             SynchedEntityData.defineId(OrcMob.class, EntityDataSerializers.STRING);
@@ -79,7 +84,17 @@ public final class OrcMob extends Raider implements AnimatedBlockbenchMob {
     protected void registerGoals() {
         super.registerGoals();
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        WaterAvoidingRandomStrollGoal strollGoal = new WaterAvoidingRandomStrollGoal(this, 0.85D);
+        WaterAvoidingRandomStrollGoal strollGoal = new WaterAvoidingRandomStrollGoal(this, 0.85D) {
+            @Override
+            public boolean canUse() {
+                return OrcMob.this.getTarget() == null && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return OrcMob.this.getTarget() == null && super.canContinueToUse();
+            }
+        };
         if (kind() == Kind.WARRIOR || kind() == Kind.SPEARTHROWER || kind() == Kind.SHAMAN) {
             strollGoal.setInterval(1);
         }
@@ -97,6 +112,7 @@ public final class OrcMob extends Raider implements AnimatedBlockbenchMob {
             return;
         }
 
+        updateRaidTargeting();
         updateDungeonTargeting();
         updateDungeonBossBar();
 
@@ -113,13 +129,33 @@ public final class OrcMob extends Raider implements AnimatedBlockbenchMob {
             return;
         }
 
+        faceTarget(target);
         double distance = distanceTo(target);
-        double attackRange = isRanged() ? 15.0D : kind() == Kind.BOSS ? 7.0D : 4.0D;
-        if (distance <= attackRange && this.attackCooldown <= 0 && hasLineOfSight(target)) {
+        double attackRange = kind() == Kind.SPEARTHROWER ? RpgBalanceConfig.ORC_SPEARTHROWER_ATTACK_RANGE.get()
+                : isRanged() ? 15.0D : kind() == Kind.BOSS ? 7.0D : 4.0D;
+        boolean canSeeTarget = hasLineOfSight(target);
+        if (distance <= attackRange && this.attackCooldown <= 0 && canSeeTarget) {
             beginAttack(chooseAttack(distance), target);
-        } else if (distance > (isRanged() ? 10.0D : 2.5D)) {
+        } else if (!canSeeTarget || distance > (isRanged() ? 10.0D : 2.5D)) {
             getNavigation().moveTo(target, kind() == Kind.BOSS ? 1.05D : 1.1D);
+        } else {
+            getNavigation().stop();
         }
+    }
+
+    private void updateRaidTargeting() {
+        if (getCurrentRaid() == null || !(this.level instanceof ServerLevel serverLevel)) return;
+        LivingEntity current = getTarget();
+        if (current instanceof Player player && validRaidTarget(player)) return;
+        Player nearest = serverLevel.players().stream()
+                .filter(this::validRaidTarget)
+                .min(java.util.Comparator.comparingDouble(this::distanceToSqr))
+                .orElse(null);
+        if (nearest != null) setTarget(nearest);
+    }
+
+    private boolean validRaidTarget(Player player) {
+        return player.isAlive() && !player.isCreative() && !player.isSpectator();
     }
 
     private void updateDungeonTargeting() {
@@ -192,18 +228,38 @@ public final class OrcMob extends Raider implements AnimatedBlockbenchMob {
         getNavigation().stop();
     }
 
+    public void interruptAttack() {
+        activeAttack = 0;
+        attackTarget = null;
+        entityData.set(ATTACK_ANIMATION, "");
+        attackCooldown = Math.max(attackCooldown, 10);
+        getNavigation().stop();
+    }
+
     private void tickAttack(int tick) {
         int duration = attackDuration(this.activeAttack);
         if (this.attackTarget != null && this.attackTarget.isAlive()) {
-            getLookControl().setLookAt(this.attackTarget, 30.0F, 30.0F);
+            faceTarget(this.attackTarget);
         }
         performAttack(this.activeAttack, tick);
         if (tick >= duration) {
             this.activeAttack = 0;
             this.attackTarget = null;
-            this.attackCooldown = kind() == Kind.BOSS ? 35 : 25;
+            this.attackCooldown = kind() == Kind.BOSS ? 35
+                    : kind() == Kind.SPEARTHROWER || kind() == Kind.SHAMAN ? 18 : 25;
             this.entityData.set(ATTACK_ANIMATION, "");
         }
+    }
+
+    private void faceTarget(LivingEntity target) {
+        double deltaX = target.getX() - getX();
+        double deltaZ = target.getZ() - getZ();
+        float targetYaw = (float)(Mth.atan2(deltaZ, deltaX) * (180.0D / Math.PI)) - 90.0F;
+        float facingYaw = Mth.rotLerp(0.35F, getYRot(), targetYaw);
+        setYRot(facingYaw);
+        setYBodyRot(facingYaw);
+        setYHeadRot(facingYaw);
+        getLookControl().setLookAt(target, 30.0F, 30.0F);
     }
 
     private int chooseAttack(double distance) {
@@ -380,15 +436,18 @@ public final class OrcMob extends Raider implements AnimatedBlockbenchMob {
     @Override
     public void die(DamageSource source) {
         boolean wasInRaid = getCurrentRaid() != null;
-        boolean wasCaptain = isPatrolLeader()
-                && ItemStack.matches(getItemBySlot(EquipmentSlot.HEAD), Raid.getLeaderBannerInstance());
+        ItemStack headItem = getItemBySlot(EquipmentSlot.HEAD);
+        boolean wasCaptain = isPatrolLeader() && (isOrcLeaderBanner(headItem)
+                || ItemStack.matches(headItem, Raid.getLeaderBannerInstance()));
         if (!this.level.isClientSide) {
             this.entityData.set(ATTACK_ANIMATION, "death");
             this.entityData.set(ANIMATION_START, this.tickCount);
         }
         clearDungeonBossBar();
         super.die(source);
-        if (!this.level.isClientSide && !wasInRaid && !wasCaptain
+        boolean wasInDungeon = this.level instanceof ServerLevel serverLevel
+                && DungeonManager.isActiveDungeonPosition(serverLevel, blockPosition());
+        if (!this.level.isClientSide && !wasInRaid && !wasCaptain && !wasInDungeon
                 && (kind() == Kind.WARRIOR || kind() == Kind.SPEARTHROWER || kind() == Kind.SHAMAN)) {
             Player player = killingPlayer(source);
             if (player != null) grantBadOmen(player);
@@ -421,6 +480,27 @@ public final class OrcMob extends Raider implements AnimatedBlockbenchMob {
 
     public void markAsRaidElite() {
         getPersistentData().putBoolean(RAID_ELITE_TAG, true);
+    }
+
+    public static ItemStack createLeaderBanner() {
+        ItemStack banner = new ItemStack(Items.BLACK_BANNER);
+        banner.setHoverName(Component.literal("Orc War Banner"));
+        banner.getOrCreateTag().putBoolean(ORC_BANNER_TAG, true);
+        ListTag patterns = new ListTag();
+        CompoundTag border = new CompoundTag();
+        border.putString("Pattern", "bo");
+        border.putInt("Color", 13);
+        patterns.add(border);
+        CompoundTag orcFace = new CompoundTag();
+        orcFace.putString("Pattern", "pig");
+        orcFace.putInt("Color", 13);
+        patterns.add(orcFace);
+        banner.getOrCreateTagElement("BlockEntityTag").put("Patterns", patterns);
+        return banner;
+    }
+
+    private static boolean isOrcLeaderBanner(ItemStack stack) {
+        return stack.hasTag() && stack.getTag().getBoolean(ORC_BANNER_TAG);
     }
 
     private Player killingPlayer(DamageSource source) {

@@ -70,28 +70,9 @@ def generate_feature(metal, suffix, size, discard, height, frequency=None):
     return f"tierborne:{name}"
 
 
-def raw_ore_model():
-    # Uneven mineral chunks built from native model elements and existing ingot art.
-    elements = []
-    for x, y, width, height, sample in (
-        (3, 3, 7, 2, 9), (2, 5, 11, 3, 9), (3, 8, 11, 3, 9), (5, 11, 7, 2, 9),
-        (4, 5, 7, 4, 7), (5, 9, 7, 2, 7), (6, 11, 4, 1, 7),
-        (4, 8, 3, 2, 8), (7, 10, 3, 1, 8), (10, 6, 2, 2, 7),
-    ):
-        z = {9: 7.0, 7: 6.9, 8: 6.8}[sample]
-        elements.append({"from": [x, y, z], "to": [x + width, y + height, 16 - z],
-                         "faces": {face: {"texture": "#mineral", "uv": [sample, sample, sample + 1, sample + 1]}
-                                   for face in ("north", "south", "up", "down", "east", "west")}})
-    return {"parent": "minecraft:block/block", "gui_light": "front",
-            "textures": {"particle": "#mineral"}, "elements": elements,
-            "display": {"gui": {"rotation": [0, 0, 0], "scale": [1, 1, 1]},
-                        "ground": {"translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5]}}}
-
-
 def main():
     all_ores, tier_4_ores, tier_5_ores, features = [], [], [], []
     translations = {}
-    write_json("assets/tierborne/models/item/raw_ore.json", raw_ore_model())
     for tier in (4, 5):
         write_json(f"assets/tierborne/models/block/tier_{tier}_ore.json", ore_model(tier))
     for metal in TIER_4 + TIER_5:
@@ -99,7 +80,8 @@ def main():
         raw_item = f"tierborne:raw_{metal}"
         translations[f"item.tierborne.raw_{metal}"] = f"Raw {metal.title()}"
         write_json(f"assets/tierborne/models/item/raw_{metal}.json", {
-            "parent": "tierborne:item/raw_ore", "textures": {"mineral": f"tierborne:item/{metal}_ingot"}
+            "parent": "minecraft:item/generated",
+            "textures": {"layer0": f"tierborne:item/raw_{metal}"}
         })
         write_tag("forge", "items", f"raw_materials/{metal}", [raw_item])
         variants = []

@@ -33,10 +33,9 @@ public final class BarbarianCombat {
 
     private BarbarianCombat() {}
 
-    public static boolean input(ServerPlayer player, AbilityAction action) {
+    public static boolean input(ServerPlayer player, AbilityAction action, String selected) {
         PlayerProgress progress = progress(player);
         if (!BarbarianPlayerClass.ID.equals(progress.playerClassId())) return false;
-        String selected = progress.selectedAlternateAttack();
         if ("berserk".equals(selected) && progress.hasSkill(BarbarianPlayerClass.BERSERKER)) {
             if (action == AbilityAction.ALTERNATE_ATTACK) toggleBerserk(player, progress);
             return action == AbilityAction.ALTERNATE_ATTACK || action == AbilityAction.ALTERNATE_RELEASE;
@@ -69,11 +68,8 @@ public final class BarbarianCombat {
         if (state.bleedDamage > 0 && now >= state.nextBleedTick) {
             int interval = Math.max(1, RpgBalanceConfig.ticks(RpgBalanceConfig.BERSERK_BLEED_INTERVAL_SECONDS));
             state.nextBleedTick = now + interval;
-            float drain = state.bleedDamage >= RpgBalanceConfig.BERSERK_BLEED_THRESHOLD.get()
-                    ? (float)(state.bleedDamage * RpgBalanceConfig.BERSERK_BLEED_HIGH_DRAIN_PERCENT.get() / 100.0)
-                    : RpgBalanceConfig.BERSERK_BLEED_LOW_DRAIN.get().floatValue();
-            drain = Math.min(drain, state.bleedDamage);
-            state.bleedDamage -= drain;
+            float drain = currentBleedTick(state);
+            state.bleedDamage = Math.max(0.0F, state.bleedDamage - drain);
             state.dealingBleed = true;
             player.hurt(DamageSource.MAGIC, drain);
             state.dealingBleed = false;
@@ -94,6 +90,12 @@ public final class BarbarianCombat {
         List<AbilityStatus> statuses = new ArrayList<>();
         if (state.berserkActive) statuses.add(new AbilityStatus("Berserk", (int)Math.max(0, state.berserkEndsAt - now),
                 berserkDurationTicks(progress), true, "ACTIVE"));
+        if (state.berserkActive && state.bleedDamage > 0.0F) {
+            int interval = Math.max(1, RpgBalanceConfig.ticks(RpgBalanceConfig.BERSERK_BLEED_INTERVAL_SECONDS));
+            int remaining = (int)Math.max(0, state.nextBleedTick - now);
+            statuses.add(new AbilityStatus("Bleed Tick", remaining, interval, true,
+                    formatHealth(currentBleedTick(state)) + " HP"));
+        }
         if (state.inCombatUntil > now) statuses.add(new AbilityStatus("In Combat", (int)(state.inCombatUntil - now),
                 RpgBalanceConfig.ticks(RpgBalanceConfig.BERSERK_COMBAT_LOCK_SECONDS), true, "LOCKED"));
         if (!state.berserkActive && state.nextToggleAt > now) statuses.add(new AbilityStatus("Berserk",
@@ -125,9 +127,11 @@ public final class BarbarianCombat {
         State state = state(player);
         if (!state.berserkActive || state.dealingBleed || amount <= 0) return;
         PlayerProgress progress = progress(player);
-        double ratio = progress.hasSkill(BarbarianPlayerClass.LESS_BLEED)
+        double ratio = progress.hasSkill(BarbarianPlayerClass.LESS_BLEED_II)
                 ? RpgBalanceConfig.BERSERK_REDUCED_BLEED_PERCENT.get()
-                : RpgBalanceConfig.BERSERK_BLEED_PERCENT.get();
+                : progress.hasSkill(BarbarianPlayerClass.LESS_BLEED)
+                        ? RpgBalanceConfig.BERSERK_INTERMEDIATE_BLEED_PERCENT.get()
+                        : RpgBalanceConfig.BERSERK_BLEED_PERCENT.get();
         state.bleedDamage += (float)(amount * ratio / 100.0);
         state.inCombatUntil = player.level.getGameTime() + RpgBalanceConfig.ticks(RpgBalanceConfig.BERSERK_COMBAT_LOCK_SECONDS);
     }
@@ -137,9 +141,11 @@ public final class BarbarianCombat {
         State state = state(player);
         if (state.berserkActive) {
             PlayerProgress progress = progress(player);
-            double ratio = progress.hasSkill(BarbarianPlayerClass.BLOOD_FEAST)
-                    ? RpgBalanceConfig.BERSERK_UPGRADED_LIFESTEAL_PERCENT.get()
-                    : RpgBalanceConfig.BERSERK_LIFESTEAL_PERCENT.get();
+            double ratio = progress.hasSkill(BarbarianPlayerClass.BLOOD_FEAST_II)
+                    ? RpgBalanceConfig.BERSERK_MAXIMUM_LIFESTEAL_PERCENT.get()
+                    : progress.hasSkill(BarbarianPlayerClass.BLOOD_FEAST)
+                            ? RpgBalanceConfig.BERSERK_UPGRADED_LIFESTEAL_PERCENT.get()
+                            : RpgBalanceConfig.BERSERK_LIFESTEAL_PERCENT.get();
             player.heal((float)(amount * ratio / 100.0));
         }
         if (target instanceof Enemy || target instanceof Player other && !player.isAlliedTo(other)) {
@@ -252,8 +258,26 @@ public final class BarbarianCombat {
     }
 
     private static int berserkDurationTicks(PlayerProgress progress) {
-        return RpgBalanceConfig.ticks(progress.hasSkill(BarbarianPlayerClass.LONGER_BERSERK)
-                ? RpgBalanceConfig.BERSERK_UPGRADED_DURATION_SECONDS : RpgBalanceConfig.BERSERK_MAX_DURATION_SECONDS);
+        return RpgBalanceConfig.ticks(progress.hasSkill(BarbarianPlayerClass.LONGER_BERSERK_II)
+                ? RpgBalanceConfig.BERSERK_MAXIMUM_DURATION_SECONDS
+                : progress.hasSkill(BarbarianPlayerClass.LONGER_BERSERK)
+                        ? RpgBalanceConfig.BERSERK_UPGRADED_DURATION_SECONDS
+                        : RpgBalanceConfig.BERSERK_MAX_DURATION_SECONDS);
+    }
+
+    private static float currentBleedTick(State state) {
+        if (state.bleedDamage <= 0.0F) return 0.0F;
+        float configured = state.bleedDamage >= RpgBalanceConfig.BERSERK_BLEED_THRESHOLD.get()
+                ? (float)(state.bleedDamage * RpgBalanceConfig.BERSERK_BLEED_HIGH_DRAIN_PERCENT.get() / 100.0)
+                : RpgBalanceConfig.BERSERK_BLEED_LOW_DRAIN.get().floatValue();
+        return Math.max(1.0F, configured);
+    }
+
+    private static String formatHealth(float value) {
+        float rounded = Math.round(value);
+        return Math.abs(value - rounded) < 0.05F
+                ? Integer.toString((int)rounded)
+                : String.format(java.util.Locale.ROOT, "%.1f", value);
     }
 
     private static int executeChargeTicks(PlayerProgress progress) {

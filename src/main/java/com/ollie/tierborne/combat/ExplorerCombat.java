@@ -33,11 +33,6 @@ public final class ExplorerCombat {
         PlayerProgress progress = progress(player);
         State state = state(player);
         long now = player.level.getGameTime();
-        if (action == AbilityAction.ALTERNATE_ATTACK) {
-            AlternateAttackDefinition selected = AlternateAttackDefinition.find(progress.selectedAlternateAttack());
-            if (selected != null && progress.hasSkill(selected.skillId())
-                    && selected.id().startsWith("explorer_")) return alternate(player, selected.id());
-        }
         if (action == AbilityAction.UTILITY_START && progress.hasSkill(GeneralSkillTree.WALL_CLIMB)) {
             if (state.wallClimbCooldownUntil > now) {
                 player.displayClientMessage(Component.literal("Wall Climb is still recovering."), true);
@@ -55,10 +50,6 @@ public final class ExplorerCombat {
             stopWallClimb(player, state, now);
             return true;
         }
-        if (action == AbilityAction.ALTERNATE_RELEASE && state.zooming) {
-            state.zooming = false;
-            return true;
-        }
         return false;
     }
 
@@ -66,7 +57,18 @@ public final class ExplorerCombat {
         State state = state(player);
         long now = player.level.getGameTime();
         if ("explorer_zoom".equals(id)) {
-            state.zooming = true;
+            if (state.mobFinderUntil > now) {
+                stopMobFinder(player, state, now, "Mob Finder cancelled.");
+            } else if (state.mobFinderCooldownUntil > now) {
+                player.displayClientMessage(Component.literal("Mob Finder is ready in "
+                        + String.format(java.util.Locale.ROOT, "%.1f",
+                        (state.mobFinderCooldownUntil - now) / 20.0D) + "s."), true);
+            } else {
+                state.mobFinderDuration = RpgBalanceConfig.ticks(
+                        RpgBalanceConfig.EXPLORER_MOB_FINDER_DURATION_SECONDS);
+                state.mobFinderUntil = now + Math.max(1, state.mobFinderDuration);
+                player.displayClientMessage(Component.literal("Mob Finder activated."), true);
+            }
             return true;
         }
         if (!"explorer_structure_find".equals(id)) return false;
@@ -103,7 +105,10 @@ public final class ExplorerCombat {
                 player.fallDistance = 0.0F;
             }
         }
-        if (!progress.hasSkill(GeneralSkillTree.VISUAL_ZOOM)) state.zooming = false;
+        if (state.mobFinderUntil > 0L && (now >= state.mobFinderUntil
+                || !progress.hasSkill(GeneralSkillTree.VISUAL_ZOOM))) {
+            stopMobFinder(player, state, now, "Mob Finder ended.");
+        }
     }
 
     public static List<AbilityStatus> statuses(ServerPlayer player) {
@@ -114,7 +119,11 @@ public final class ExplorerCombat {
                 (int) (state.wallClimbUntil - now), Math.max(1, state.wallClimbDuration), true, "ACTIVE"));
         else if (state.wallClimbCooldownUntil > now) statuses.add(new AbilityStatus("Wall Climb",
                 (int) (state.wallClimbCooldownUntil - now), Math.max(1, state.wallClimbCooldownDuration), false, "COOLDOWN"));
-        if (state.zooming) statuses.add(new AbilityStatus("Visual Zoom", 1, 1, true, "ACTIVE"));
+        if (state.mobFinderUntil > now) statuses.add(new AbilityStatus("Mob Finder",
+                (int) (state.mobFinderUntil - now), Math.max(1, state.mobFinderDuration), true, "ACTIVE"));
+        else if (state.mobFinderCooldownUntil > now) statuses.add(new AbilityStatus("Mob Finder",
+                (int) (state.mobFinderCooldownUntil - now),
+                Math.max(1, state.mobFinderCooldownDuration), false, "COOLDOWN"));
         if (state.structureCooldownUntil > now) statuses.add(new AbilityStatus("Structure Finder",
                 (int) (state.structureCooldownUntil - now), Math.max(1, state.structureCooldownDuration), false, "COOLDOWN"));
         return statuses;
@@ -130,6 +139,15 @@ public final class ExplorerCombat {
         state.wallClimbCooldownDuration = RpgBalanceConfig.ticks(RpgBalanceConfig.EXPLORER_WALL_CLIMB_COOLDOWN_SECONDS);
         state.wallClimbCooldownUntil = now + state.wallClimbCooldownDuration;
         player.displayClientMessage(Component.literal("Wall Climb ended."), true);
+    }
+
+    private static void stopMobFinder(ServerPlayer player, State state, long now, String message) {
+        if (state.mobFinderUntil <= 0L) return;
+        state.mobFinderUntil = 0L;
+        state.mobFinderCooldownDuration = RpgBalanceConfig.ticks(
+                RpgBalanceConfig.EXPLORER_MOB_FINDER_COOLDOWN_SECONDS);
+        state.mobFinderCooldownUntil = now + Math.max(1, state.mobFinderCooldownDuration);
+        player.displayClientMessage(Component.literal(message), true);
     }
 
     private static void pullOverLedge(ServerPlayer player) {
@@ -189,7 +207,10 @@ public final class ExplorerCombat {
         int wallClimbDuration;
         long wallClimbCooldownUntil;
         int wallClimbCooldownDuration;
-        boolean zooming;
+        long mobFinderUntil;
+        int mobFinderDuration;
+        long mobFinderCooldownUntil;
+        int mobFinderCooldownDuration;
         long structureCooldownUntil;
         int structureCooldownDuration;
     }

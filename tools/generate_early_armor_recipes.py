@@ -1,4 +1,4 @@
-"""Generate ordinary crafting-table armor recipes for tiers two and three."""
+"""Generate ordinary crafting-table armor recipes for tier two."""
 
 from generate_ore_resources import write_json
 
@@ -13,8 +13,7 @@ PATTERNS = {
 
 def main():
     # Leather (tier one) uses Minecraft's own recipes, without an override.
-    for material, namespace, ingot in (("copper", "tierborne", "copper"),
-                                        ("chainmail", "minecraft", "iron")):
+    for material, namespace, ingot in (("copper", "tierborne", "copper"),):
         for piece, pattern in PATTERNS.items():
             name = f"{material}_{piece}"
             recipe = f"tierborne:armor/{name}"

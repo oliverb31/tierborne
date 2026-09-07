@@ -28,7 +28,7 @@ public final class PartyScreen extends Screen {
                 button -> send("invite", inviteName.getValue())));
         acceptButton = addRenderableWidget(new Button(center - 150, 92, 145, 20, Component.literal("Accept Party Invite"),
                 button -> send("accept", "")));
-        addRenderableWidget(new Button(center + 5, 92, 145, 20, Component.literal("Leave / Disband"),
+        addRenderableWidget(new Button(center + 5, 92, 145, 20, Component.literal("Leave Party"),
                 button -> send("leave", "")));
         joinButton = addRenderableWidget(new Button(center - 150, height - 66, 145, 20, Component.literal("Join Dungeon"),
                 button -> send("join", "")));
@@ -60,12 +60,13 @@ public final class PartyScreen extends Screen {
         RpgTabBar.render(poseStack, font, width, 15, RpgTab.PARTY, mouseX, mouseY);
         GuiComponent.fill(poseStack, 20, 44, width - 20, 45, RpgUi.GOLD_DARK);
         int center = width / 2;
-        String leader = ClientPartyState.leader();
-        drawCenteredString(poseStack, font, Component.literal(leader.isEmpty() ? "No permanent party" : "Leader: " + leader),
-                center, 122, leader.isEmpty() ? RpgUi.MUTED : RpgUi.GOLD);
+        boolean inParty = ClientPartyState.members().size() > 1;
+        int partyColumnX = ClientPartyState.canBegin() ? width / 4 : center;
+        drawCenteredString(poseStack, font, Component.literal(inParty ? "Party members" : "No permanent party"),
+                partyColumnX, 122, inParty ? RpgUi.GOLD : RpgUi.MUTED);
         int y = 140;
         for (String member : ClientPartyState.members()) {
-            drawCenteredString(poseStack, font, Component.literal(member), center, y, RpgUi.TEXT);
+            drawCenteredString(poseStack, font, Component.literal(member), partyColumnX, y, RpgUi.TEXT);
             y += 12;
         }
         if (!ClientPartyState.invitedBy().isEmpty()) {
@@ -75,6 +76,15 @@ public final class PartyScreen extends Screen {
         if (!ClientPartyState.pendingDungeon().isEmpty()) {
             drawCenteredString(poseStack, font, Component.literal("Pending dungeon: " + ClientPartyState.pendingDungeon()),
                     center, height - 82, RpgUi.GOLD);
+        }
+        if (ClientPartyState.canBegin()) {
+            int joinedX = width * 3 / 4;
+            drawCenteredString(poseStack, font, Component.literal("Joined dungeon"), joinedX, 122, RpgUi.GOLD);
+            int joinedY = 140;
+            for (String member : ClientPartyState.joinedMembers()) {
+                drawCenteredString(poseStack, font, Component.literal(member), joinedX, joinedY, RpgUi.TEXT);
+                joinedY += 12;
+            }
         }
         super.render(poseStack, mouseX, mouseY, partialTick);
     }

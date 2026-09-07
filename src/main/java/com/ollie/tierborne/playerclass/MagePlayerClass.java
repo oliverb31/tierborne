@@ -13,7 +13,17 @@ public final class MagePlayerClass extends PlayerClass {
     public static final String ID = "mage";
     public static final String ROOT = "mage_root";
     public static final String ARCANE_POWER = "mage_arcane_power";
+    public static final String ARCANE_POWER_II = "mage_arcane_power_2";
+    public static final String ARCANE_POWER_III = "mage_arcane_power_3";
+    public static final String ARCANE_POWER_IV = "mage_arcane_power_4";
     public static final String QUICK_FOCUS = "mage_quick_focus";
+    public static final String QUICK_FOCUS_II = "mage_quick_focus_2";
+    public static final String QUICK_FOCUS_III = "mage_quick_focus_3";
+    public static final String QUICK_FOCUS_IV = "mage_quick_focus_4";
+    public static final String ARCANE_REACH = "mage_arcane_reach";
+    public static final String ARCANE_REACH_II = "mage_arcane_reach_2";
+    public static final String ARCANE_REACH_III = "mage_arcane_reach_3";
+    public static final String ARCANE_REACH_IV = "mage_arcane_reach_4";
 
     public static final String FIRE_MAGE = "mage_subclass_fire";
     public static final String FIREBALL_VOLLEY = "fire_mage_fireball_volley";
@@ -24,7 +34,17 @@ public final class MagePlayerClass extends PlayerClass {
     public static final String ICE_MAGE = "mage_subclass_ice";
     public static final String ICE_LANCE = "ice_mage_ice_lance";
     public static final String PIERCING_LANCE = "ice_mage_piercing_lance";
+    public static final String HAIL_SIZE_II = "ice_mage_hail_size_2";
+    public static final String HAIL_SLOW_I = "ice_mage_hail_slow_1";
+    public static final String HAIL_SLOW_II = "ice_mage_hail_slow_2";
+    public static final String HAIL_STORM = "ice_mage_hail_storm";
     public static final String FROST_NOVA = "ice_mage_frost_nova";
+    public static final String CRYO_DURATION_I = "ice_mage_cryo_duration_1";
+    public static final String CRYO_DURATION_II = "ice_mage_cryo_duration_2";
+    public static final String CRYO_DURATION_III = "ice_mage_cryo_duration_3";
+    public static final String CRYO_SHARDS = "ice_mage_cryo_shards";
+    public static final String CRYO_SHARD_DAMAGE_I = "ice_mage_cryo_shard_damage_1";
+    public static final String CRYO_SHARD_DAMAGE_II = "ice_mage_cryo_shard_damage_2";
     public static final String SHATTER = "ice_mage_shatter";
 
     public static final String POISON_MAGE = "mage_subclass_poison";
@@ -52,10 +72,36 @@ public final class MagePlayerClass extends PlayerClass {
     private static final List<Skill> SKILLS = List.of(
             skill(ROOT, "Mage", "Wield a Mage Staff and cast a ranged Arcane Bolt with right click.", 0,
                     Items.BLAZE_ROD, 0, 0, List.of(), List.of(), true, null, SkillEffect.NONE),
-            upgrade(ARCANE_POWER, "Arcane Power", SkillBonusType.MAGIC_DAMAGE, 15,
-                    Items.AMETHYST_SHARD, 0, -1, ROOT),
-            node(QUICK_FOCUS, "Quick Focus", "Reduces the Mage Staff's Arcane Bolt cooldown.",
+            upgrade("mage_minor_power_1", "Arcane Study I", SkillBonusType.MAGIC_DAMAGE, 5,
+                    Items.AMETHYST_SHARD, 8, 0, ROOT),
+            upgrade("mage_minor_power_2", "Arcane Study II", SkillBonusType.MAGIC_DAMAGE, 5,
+                    Items.AMETHYST_SHARD, 9, 0, "mage_minor_power_1"),
+            upgrade("mage_minor_movement", "Casting Footwork", SkillBonusType.MOVEMENT_SPEED, 5,
+                    Items.LEATHER_BOOTS, 8, 1, ROOT),
+            node(ARCANE_POWER, "Arcane Bolt Damage I", "Adds 1 Arcane Bolt damage.",
+                    Items.AMETHYST_SHARD, -3, 0, ROOT),
+            node(ARCANE_POWER_II, "Arcane Bolt Damage II", "Adds 1 Arcane Bolt damage.",
+                    Items.AMETHYST_SHARD, -4, 0, ARCANE_POWER),
+            node(ARCANE_POWER_III, "Arcane Bolt Damage III", "Adds 1 Arcane Bolt damage.",
+                    Items.AMETHYST_SHARD, -5, 0, ARCANE_POWER_II),
+            node(ARCANE_POWER_IV, "Arcane Bolt Damage IV", "Adds 1 Arcane Bolt damage.",
+                    Items.AMETHYST_SHARD, -6, 0, ARCANE_POWER_III),
+            node(QUICK_FOCUS, "Quick Focus I", "Reduces Arcane Bolt's cooldown by 0.1 seconds.",
                     Items.CLOCK, 0, 1, ROOT),
+            node(QUICK_FOCUS_II, "Quick Focus II", "Reduces Arcane Bolt's cooldown by 0.1 seconds.",
+                    Items.CLOCK, 0, 2, QUICK_FOCUS),
+            node(QUICK_FOCUS_III, "Quick Focus III", "Reduces Arcane Bolt's cooldown by 0.1 seconds.",
+                    Items.CLOCK, 0, 3, QUICK_FOCUS_II),
+            node(QUICK_FOCUS_IV, "Quick Focus IV", "Reduces Arcane Bolt's cooldown by 0.1 seconds.",
+                    Items.CLOCK, 0, 4, QUICK_FOCUS_III),
+            node(ARCANE_REACH, "Arcane Reach I", "Adds 2 blocks of Arcane Bolt range.",
+                    Items.SPYGLASS, 3, 0, ROOT),
+            node(ARCANE_REACH_II, "Arcane Reach II", "Adds 2 blocks of Arcane Bolt range.",
+                    Items.SPYGLASS, 4, 0, ARCANE_REACH),
+            node(ARCANE_REACH_III, "Arcane Reach III", "Adds 2 blocks of Arcane Bolt range.",
+                    Items.SPYGLASS, 5, 0, ARCANE_REACH_II),
+            node(ARCANE_REACH_IV, "Arcane Reach IV", "Adds 2 blocks of Arcane Bolt range.",
+                    Items.SPYGLASS, 6, 0, ARCANE_REACH_III),
 
             subclass(FIRE_MAGE, "Fire Mage", "Gain 15% magic damage and ignite targets struck by Arcane Bolt.",
                     Items.FIRE_CHARGE, -1, -2, ARCANE_POWER),
@@ -70,12 +116,32 @@ public final class MagePlayerClass extends PlayerClass {
 
             subclass(ICE_MAGE, "Ice Mage", "Gain 10% magic damage; Arcane Bolt slows enemies and you resist freezing.",
                     Items.PACKED_ICE, 1, -2, ARCANE_POWER),
-            alt(ICE_LANCE, "Hailpiercer", "Fire an ice shot, then drop three icicles around a damaging triangular slow field.",
+            alt(ICE_LANCE, "Hailpiercer", "Fire an ice shot that creates a triangular slowing field.",
                     Items.BLUE_ICE, 1, -3, ICE_MAGE),
-            node(PIERCING_LANCE, "Piercing Lance", "Broadens Hailpiercer's triangle and extends its slow field.",
-                    Items.SPECTRAL_ARROW, 1, -4, ICE_LANCE),
-            alt(FROST_NOVA, "Cryo Prison", "Erupt spikes around nearby enemies, cage them, then release radial ice shards.",
-                    Items.SNOWBALL, 2, -3, ICE_MAGE),
+            node(PIERCING_LANCE, "Expanding Hail I", "Increases Hailpiercer's triangle size by 12.5%.",
+                    Items.SPECTRAL_ARROW, 0, -4, ICE_LANCE),
+            node(HAIL_SIZE_II, "Expanding Hail II", "Increases Hailpiercer's triangle size by another 12.5%.",
+                    Items.SPECTRAL_ARROW, -1, -5, PIERCING_LANCE),
+            node(HAIL_SLOW_I, "Deep Chill I", "Raises Hailpiercer's Slowness strength by one level.",
+                    Items.PACKED_ICE, 1, -4, ICE_LANCE),
+            node(HAIL_SLOW_II, "Deep Chill II", "Raises Hailpiercer's Slowness strength by one level.",
+                    Items.BLUE_ICE, 1, -5, HAIL_SLOW_I),
+            major(HAIL_STORM, "Hailstorm", "Snow falls throughout Hailpiercer's triangle and repeatedly damages enemies inside.",
+                    Items.SNOW_BLOCK, 0, -6, List.of(HAIL_SIZE_II, HAIL_SLOW_II)),
+            alt(FROST_NOVA, "Cryo Prison", "Launch a zero-knockback ice shot that cages one enemy for 2 seconds.",
+                    Items.SNOWBALL, 3, -3, ICE_MAGE),
+            node(CRYO_DURATION_I, "Lingering Prison I", "Extends Cryo Prison by 0.5 seconds.",
+                    Items.CLOCK, 3, -4, FROST_NOVA),
+            node(CRYO_DURATION_II, "Lingering Prison II", "Extends Cryo Prison by another 0.5 seconds.",
+                    Items.CLOCK, 3, -5, CRYO_DURATION_I),
+            node(CRYO_DURATION_III, "Lingering Prison III", "Extends Cryo Prison by another 0.5 seconds.",
+                    Items.CLOCK, 3, -6, CRYO_DURATION_II),
+            major(CRYO_SHARDS, "Fracturing Prison", "Cryo Prison releases radial ice shards when it breaks.",
+                    Items.PRISMARINE_SHARD, 4, -4, List.of(FROST_NOVA)),
+            node(CRYO_SHARD_DAMAGE_I, "Sharper Shards I", "Adds 1 damage to Cryo Prison shards.",
+                    Items.PRISMARINE_CRYSTALS, 4, -5, CRYO_SHARDS),
+            node(CRYO_SHARD_DAMAGE_II, "Sharper Shards II", "Adds another 1 damage to Cryo Prison shards.",
+                    Items.PRISMARINE_CRYSTALS, 4, -6, CRYO_SHARD_DAMAGE_I),
             node(SHATTER, "Shatter", "Frost spells deal bonus damage to already slowed targets.",
                     Items.PRISMARINE_CRYSTALS, 2, -4, FROST_NOVA),
 
@@ -134,7 +200,7 @@ public final class MagePlayerClass extends PlayerClass {
     private static Skill subclass(String id, String name, String description, Item icon,
                                   int x, int y, String prerequisite) {
         return skill(id, name, description + " Choosing it permanently excludes the other Mage subclasses.",
-                1, icon, x, y, List.of(prerequisite),
+                2, icon, x, y, List.of(prerequisite),
                 SUBCLASSES.stream().filter(other -> !other.equals(id)).toList(), false, null,
                 SkillEffect.CLASS_SUBCLASS);
     }
@@ -153,6 +219,12 @@ public final class MagePlayerClass extends PlayerClass {
     private static Skill node(String id, String name, String description, Item icon,
                               int x, int y, List<String> prerequisites) {
         return skill(id, name, description, 1, icon, x, y, prerequisites, List.of(),
+                false, null, SkillEffect.NONE);
+    }
+
+    private static Skill major(String id, String name, String description, Item icon,
+                               int x, int y, List<String> prerequisites) {
+        return skill(id, name, description, 2, icon, x, y, prerequisites, List.of(),
                 false, null, SkillEffect.NONE);
     }
 

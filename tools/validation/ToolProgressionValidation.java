@@ -87,14 +87,9 @@ public final class ToolProgressionValidation {
                     }
                 }
                 var craftingRecipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, crafting, level);
-                if (material == ModToolMaterial.COPPER) {
-                    ItemStack result = craftingRecipe.orElseThrow().assemble(crafting);
-                    require(result.is(tool) && result.getCount() == 1, id + " crafting output");
-                } else {
-                    require(craftingRecipe.isEmpty() || !craftingRecipe.get().assemble(crafting).is(tool),
-                            id + " must not be craftable from ingots");
-                    validateToolUpgrade(level, material, entry.getKey(), tool, ingot);
-                }
+                require(craftingRecipe.isEmpty() || !craftingRecipe.get().assemble(crafting).is(tool),
+                        id + " must not be craftable from ingots");
+                validateToolUpgrade(level, material, entry.getKey(), tool, ingot);
                 if (entry.getKey().equals("pickaxe")) {
                     boolean advanced = material.progressionTier() >= 5;
                     require(stack.isCorrectToolForDrops(Blocks.OBSIDIAN.defaultBlockState()) == advanced,
@@ -119,10 +114,11 @@ public final class ToolProgressionValidation {
         require(!new ItemStack(Items.IRON_PICKAXE).isCorrectToolForDrops(ForgeRegistries.BLOCKS.getValue(
                 new ResourceLocation("tierborne:deepslate_runic_ore")).defaultBlockState()), "Runic must be tier 5");
         validateVanillaToolCrafting(level);
+        validateIronToolUpgrades(level);
         validateEarlyArmor(level);
         validateRawOres(level);
         validateProgression();
-        String result = "PASS: " + checked + " tools including 40 strict smithing upgrades; 12 early armor recipes; "
+        String result = "PASS: " + checked + " custom tools and 50 strict smithing upgrades; 8 early armor recipes and 4 tier-3 armor upgrades; "
                 + "16 ore drops and Silk Touch drops; 8 raw materials with smelting and blasting; progression XP values, "
                 + "formula, save compatibility, and levels beyond 30.";
         Files.writeString(Path.of("tool-validation.txt"), result + System.lineSeparator());
@@ -132,6 +128,7 @@ public final class ToolProgressionValidation {
 
     private static void validateToolUpgrade(ServerLevel level, ModToolMaterial material, String kind, Item output, Item ingot) {
         String previous = switch (material) {
+            case COPPER -> "stone";
             case SILVER, URU, STEEL, TUNGSTEN -> "iron";
             case MITHRIL -> "silver";
             case RUNIC -> "uru";
@@ -139,7 +136,8 @@ public final class ToolProgressionValidation {
             case ADAMANTITE -> "tungsten";
             default -> throw new IllegalArgumentException("Not an upgrade: " + material);
         };
-        ItemStack base = new ItemStack(item((previous.equals("iron") ? "minecraft:" : "tierborne:") + previous + "_" + kind));
+        boolean vanillaBase = previous.equals("stone") || previous.equals("iron");
+        ItemStack base = new ItemStack(item((vanillaBase ? "minecraft:" : "tierborne:") + previous + "_" + kind));
         base.setDamageValue(base.getMaxDamage() / 2);
         base.getOrCreateTag().putString("ValidationMarker", "retained");
         ItemStack template = new ItemStack(item("tierborne:" + material.materialName() + "_upgrade_template"));
@@ -157,24 +155,25 @@ public final class ToolProgressionValidation {
             input.setItem(1, new ItemStack(item("tierborne:" + wrong.materialName() + "_" + kind)));
             require(level.getRecipeManager().getRecipeFor(type, input, level).isEmpty(), material + " wrong path accepted");
         }
-        input.setItem(1, new ItemStack(item((previous.equals("iron") ? "minecraft:" : "tierborne:") + previous + "_" + (kind.equals("sword") ? "pickaxe" : "sword"))));
+        input.setItem(1, new ItemStack(item((vanillaBase ? "minecraft:" : "tierborne:") + previous + "_" + (kind.equals("sword") ? "pickaxe" : "sword"))));
         require(!recipe.matches(input, level), material + " wrong tool kind accepted for this output");
         input.setItem(1, base);
         input.setItem(0, ItemStack.EMPTY);
         require(level.getRecipeManager().getRecipeFor(type, input, level).isEmpty(), material + " missing template accepted");
-        input.setItem(0, new ItemStack(item("tierborne:copper_upgrade_template")));
+        input.setItem(0, new ItemStack(item("tierborne:" + (material == ModToolMaterial.COPPER
+                ? "chainmail" : "copper") + "_upgrade_template")));
         require(level.getRecipeManager().getRecipeFor(type, input, level).isEmpty(), material + " wrong template accepted");
         input.setItem(0, template);
-        input.setItem(2, new ItemStack(Items.COPPER_INGOT));
+        input.setItem(2, new ItemStack(material == ModToolMaterial.COPPER ? Items.IRON_INGOT : Items.COPPER_INGOT));
         require(level.getRecipeManager().getRecipeFor(type, input, level).isEmpty(), material + " wrong ingot accepted");
     }
 
     private static void validateVanillaToolCrafting(ServerLevel level) {
-        for (String material : new String[]{"wooden", "stone", "iron"}) {
+        for (String material : new String[]{"wooden", "stone"}) {
             Item ingredient = switch (material) {
                 case "wooden" -> Items.OAK_PLANKS;
                 case "stone" -> Items.COBBLESTONE;
-                default -> Items.IRON_INGOT;
+                default -> throw new IllegalArgumentException("Unexpected early tool material: " + material);
             };
             for (var entry : PATTERNS.entrySet()) {
                 CraftingContainer crafting = new CraftingContainer(new AbstractContainerMenu(null, 0) {
@@ -205,11 +204,11 @@ public final class ToolProgressionValidation {
                 "chestplate", new String[]{"M M", "MMM", "MMM"},
                 "leggings", new String[]{"MMM", "M M", "M M"},
                 "boots", new String[]{"M M", "M M"});
-        for (String material : new String[]{"leather", "copper", "chainmail"}) {
+        for (String material : new String[]{"leather", "copper"}) {
             Item ingredient = switch (material) {
                 case "leather" -> Items.LEATHER;
                 case "copper" -> Items.COPPER_INGOT;
-                default -> Items.IRON_INGOT;
+                default -> throw new IllegalArgumentException("Unexpected early armor material: " + material);
             };
             for (var entry : patterns.entrySet()) {
                 CraftingContainer crafting = new CraftingContainer(new AbstractContainerMenu(null, 0) {
@@ -232,6 +231,44 @@ public final class ToolProgressionValidation {
                         .orElseThrow(() -> new IllegalStateException("Missing armor recipe: " + id)).assemble(crafting);
                 require(result.is(item(id)) && result.getCount() == 1, id + " armor crafting output");
             }
+        }
+        for (String piece : patterns.keySet()) {
+            SimpleContainer input = new SimpleContainer(
+                    new ItemStack(item("tierborne:chainmail_upgrade_template")),
+                    new ItemStack(item("tierborne:copper_" + piece)),
+                    new ItemStack(Items.IRON_INGOT));
+            ItemStack result = level.getRecipeManager().getRecipeFor(
+                            ModRecipes.ARMOR_UPGRADE_TYPE.get(), input, level)
+                    .orElseThrow(() -> new IllegalStateException("Missing Chainmail upgrade: " + piece))
+                    .assemble(input);
+            require(result.is(item("minecraft:chainmail_" + piece)),
+                    "Chainmail " + piece + " must upgrade from Copper");
+        }
+    }
+
+    private static void validateIronToolUpgrades(ServerLevel level) {
+        for (String kind : PATTERNS.keySet()) {
+            CraftingContainer crafting = new CraftingContainer(new AbstractContainerMenu(null, 0) {
+                @Override public ItemStack quickMoveStack(Player player, int slot) { return ItemStack.EMPTY; }
+                @Override public boolean stillValid(Player player) { return true; }
+            }, 3, 3);
+            String[] pattern = PATTERNS.get(kind);
+            for (int row = 0; row < pattern.length; row++) {
+                for (int column = 0; column < pattern[row].length(); column++) {
+                    char symbol = pattern[row].charAt(column);
+                    if (symbol != ' ') crafting.setItem(row * 3 + column,
+                            new ItemStack(symbol == 'M' ? Items.IRON_INGOT : Items.STICK));
+                }
+            }
+            require(level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, crafting, level).isEmpty(),
+                    "Iron " + kind + " must not have a crafting-table recipe");
+            SimpleContainer smithing = new SimpleContainer(
+                    new ItemStack(item("tierborne:iron_upgrade_template")),
+                    new ItemStack(item("tierborne:copper_" + kind)), new ItemStack(Items.IRON_INGOT));
+            ItemStack result = level.getRecipeManager().getRecipeFor(
+                    ModRecipes.ARMOR_UPGRADE_TYPE.get(), smithing, level).orElseThrow().assemble(smithing);
+            require(result.is(item("minecraft:iron_" + kind)),
+                    "Iron " + kind + " must upgrade from Copper");
         }
     }
 

@@ -12,6 +12,7 @@ public final class GeneralSkillTree implements SkillTreeDefinition {
     public static final GeneralSkillTree INSTANCE = new GeneralSkillTree();
     public static final String ROOT = "general_player_root";
     public static final String WORK_ETHIC = "general_work_ethic";
+    public static final String EXTRA_ALTERNATE_SLOT = "general_extra_alternate_slot";
     public static final String AXE_HANDLING_I = "general_axe_handling_1";
     public static final String AXE_HANDLING_II = "general_axe_handling_2";
     public static final String CAREFUL_FELLING = "general_careful_felling";
@@ -43,6 +44,9 @@ public final class GeneralSkillTree implements SkillTreeDefinition {
             upgrade(WORK_ETHIC, "Work Ethic", "Move " + GeneralSkillBalance.MINOR_MOVEMENT_SPEED_PERCENT
                             + "% faster while travelling between jobs.", Items.LEATHER_BOOTS, 0, 1, ROOT,
                     SkillBonusType.MOVEMENT_SPEED, GeneralSkillBalance.MINOR_MOVEMENT_SPEED_PERCENT),
+            skill(EXTRA_ALTERNATE_SLOT, "Versatile Combatant", "ALT 2",
+                    "Unlock a second alternate-attack slot with its own configurable keybind.", 5,
+                    Items.NAUTILUS_SHELL, 4, 0, List.of(ROOT), List.of(), false, null, SkillEffect.NONE),
 
             upgrade(AXE_HANDLING_I, "Axe Handling I", "Break eligible wood "
                             + GeneralSkillBalance.MINOR_BREAK_SPEED_PERCENT + "% faster.",
@@ -57,7 +61,7 @@ public final class GeneralSkillTree implements SkillTreeDefinition {
                             + "% chance to receive one additional eligible wood block.",
                     Items.OAK_LOG, -5, 4, AXE_HANDLING_II, SkillBonusType.WOOD_DROP_CHANCE,
                     GeneralSkillBalance.MINOR_DROP_CHANCE_PERCENT),
-            skill(LUMBERJACK, "Lumberjack", "AXE", "Specialise in harvesting wood and trees.", 1,
+            skill(LUMBERJACK, "Lumberjack", "AXE", "Specialise in harvesting wood and trees.", 2,
                     Items.IRON_AXE, -6, 5, List.of(CAREFUL_FELLING), List.of(MINER, BLACKSMITH, EXPLORER),
                     false, null, SkillEffect.GENERAL_SUBCLASS),
 
@@ -74,7 +78,7 @@ public final class GeneralSkillTree implements SkillTreeDefinition {
                             + "% chance to receive one additional ore drop. Silk Touch is excluded.",
                     Items.RAW_IRON, 0, 4, PICKAXE_HANDLING_II, SkillBonusType.ORE_DROP_CHANCE,
                     GeneralSkillBalance.MINOR_DROP_CHANCE_PERCENT),
-            skill(MINER, "Miner", "PICK", "Specialise in extracting stone and valuable ores.", 1,
+            skill(MINER, "Miner", "PICK", "Specialise in extracting stone and valuable ores.", 2,
                     Items.IRON_PICKAXE, 0, 5, List.of(CAREFUL_EXTRACTION), List.of(LUMBERJACK, BLACKSMITH, EXPLORER),
                     false, null, SkillEffect.GENERAL_SUBCLASS),
 
@@ -93,11 +97,11 @@ public final class GeneralSkillTree implements SkillTreeDefinition {
                             + "% chance for crafted equipment to receive compatible enchantments.",
                     Items.LAPIS_LAZULI, 5, 4, EFFICIENT_SMITHING, SkillBonusType.ENCHANTED_CRAFTING_CHANCE,
                     GeneralSkillBalance.MINOR_CRAFTING_CHANCE_PERCENT),
-            skill(BLACKSMITH, "Blacksmith", "ANVIL", "Specialise in crafting weapons and armour.", 1,
+            skill(BLACKSMITH, "Blacksmith", "ANVIL", "Specialise in crafting weapons and armour.", 2,
                     Items.ANVIL, 6, 5, List.of(ENCHANTMENT_THEORY), List.of(LUMBERJACK, MINER, EXPLORER),
                     false, null, SkillEffect.GENERAL_SUBCLASS),
 
-            skill(EXPLORER, "Explorer", "MAP", "Specialise in mobility, scouting, and finding structures.", 1,
+            skill(EXPLORER, "Explorer", "MAP", "Specialise in mobility, scouting, and finding structures.", 2,
                     Items.COMPASS, 9, 2, List.of(WORK_ETHIC), List.of(LUMBERJACK, MINER, BLACKSMITH),
                     false, new SkillUpgrade(SkillBonusType.MOVEMENT_SPEED, 10), SkillEffect.GENERAL_SUBCLASS),
             skill(WALL_CLIMB, "Wall Climb", "WC", "Hold the subclass utility key to climb walls briefly and pull over reachable ledges.", 1,
@@ -106,8 +110,8 @@ public final class GeneralSkillTree implements SkillTreeDefinition {
                     Items.CLOCK, 7, 4, List.of(WALL_CLIMB), List.of(), false, null, SkillEffect.NONE),
             skill(LADDER_SPEED, "Rapid Ascent", "+", "Climb ladders faster.", 1,
                     Items.LADDER, 10, 3, List.of(EXPLORER), List.of(), false, null, SkillEffect.NONE),
-            skill(VISUAL_ZOOM, "Visual Zoom", "ZOOM", "Alternate Attack: Hold to magnify your view like a spyglass.", 1,
-                    Items.SPYGLASS, 11, 4, List.of(EXPLORER), List.of(), false, null, SkillEffect.ALTERNATE_ATTACK),
+            skill(VISUAL_ZOOM, "Mob Finder", "MOBS", "Alternate Attack: Reveal mobs through walls within 30 blocks for up to 30 seconds. Tap again to cancel.", 1,
+                    Items.SKELETON_SKULL, 11, 4, List.of(EXPLORER), List.of(), false, null, SkillEffect.ALTERNATE_ATTACK),
             skill(STRUCTURE_FIND, "Structure Finder", "FIND", "Alternate Attack: Locate a nearby structure and save its position for the future map.", 1,
                     Items.FILLED_MAP, 9, 6, List.of(WALL_CLIMB_DURATION, LADDER_SPEED, VISUAL_ZOOM), List.of(),
                     false, null, SkillEffect.ALTERNATE_ATTACK),

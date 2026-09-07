@@ -4,12 +4,18 @@ import com.ollie.tierborne.Tierborne;
 import com.ollie.tierborne.client.screen.ArmorUpgradeScreen;
 import com.ollie.tierborne.entity.ModEntities;
 import com.ollie.tierborne.registry.ModMenus;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import org.lwjgl.glfw.GLFW;
 
 @Mod.EventBusSubscriber(modid = Tierborne.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientModEvents {
@@ -18,6 +24,8 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.FIREBALL.get(), FireballRenderer::new);
+        event.registerEntityRenderer(ModEntities.CHAIN_LIGHTNING_PROJECTILE.get(),
+                context -> new ThrownItemRenderer<>(context, 0.8F, true));
         event.registerEntityRenderer(ModEntities.MAGE_VFX.get(), MageVfxRenderer::new);
         event.registerEntityRenderer(ModEntities.FLAME_SLASH.get(), FlameSlashRenderer::new);
         event.registerEntityRenderer(ModEntities.DUNE_REVENANT.get(), DuneRevenantRenderer::new);
@@ -65,6 +73,24 @@ public final class ClientModEvents {
 
     @SubscribeEvent
     public static void clientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> MenuScreens.register(ModMenus.ARMOR_UPGRADE.get(), ArmorUpgradeScreen::new));
+        event.enqueueWork(() -> {
+            MenuScreens.register(ModMenus.ARMOR_UPGRADE.get(), ArmorUpgradeScreen::new);
+            applyTierborneControlDefaults();
+        });
+    }
+
+    private static void applyTierborneControlDefaults() {
+        Options options = Minecraft.getInstance().options;
+        if (!options.autoJump().get() || !options.keyShift.isDefault() || !options.keySprint.isDefault()) {
+            return;
+        }
+
+        options.autoJump().set(false);
+        options.setKey(options.keySprint,
+                InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_LEFT_SHIFT));
+        options.setKey(options.keyShift,
+                InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_LEFT_CONTROL));
+        KeyMapping.resetMapping();
+        options.save();
     }
 }

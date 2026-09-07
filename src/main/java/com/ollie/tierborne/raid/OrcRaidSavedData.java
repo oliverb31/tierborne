@@ -12,6 +12,7 @@ public final class OrcRaidSavedData extends SavedData {
     private final Set<Integer> knownRaids = new HashSet<>();
     private final Set<Integer> raidsWithElite = new HashSet<>();
     private final Set<Long> rewardedWaves = new HashSet<>();
+    private final Set<Integer> rewardedCompletions = new HashSet<>();
 
     public static OrcRaidSavedData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(
@@ -39,11 +40,18 @@ public final class OrcRaidSavedData extends SavedData {
         return true;
     }
 
+    public boolean claimCompletionReward(int raidId) {
+        if (!rewardedCompletions.add(raidId)) return false;
+        setDirty();
+        return true;
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag) {
         tag.putIntArray("KnownRaids", knownRaids.stream().mapToInt(Integer::intValue).toArray());
         tag.putIntArray("RaidsWithElite", raidsWithElite.stream().mapToInt(Integer::intValue).toArray());
         tag.putLongArray("RewardedWaves", rewardedWaves.stream().mapToLong(Long::longValue).toArray());
+        tag.putIntArray("RewardedCompletions", rewardedCompletions.stream().mapToInt(Integer::intValue).toArray());
         return tag;
     }
 
@@ -57,6 +65,9 @@ public final class OrcRaidSavedData extends SavedData {
         }
         for (long wave : tag.getLongArray("RewardedWaves")) {
             data.rewardedWaves.add(wave);
+        }
+        for (int raidId : tag.getIntArray("RewardedCompletions")) {
+            data.rewardedCompletions.add(raidId);
         }
         return data;
     }

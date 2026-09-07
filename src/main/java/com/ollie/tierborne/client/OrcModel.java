@@ -34,6 +34,11 @@ public final class OrcModel<T extends Mob & AnimatedBlockbenchMob> extends Entit
             "head", "rightlegs3", "leftlegs3", "bone");
     private static final Set<String> ICE_KNIGHT_IDLE_LEG_BONES = Set.of(
             "rightlegs", "rightlegs2", "leftlegs", "leftlegs2");
+    private static final Set<String> ICE_KNIGHT_SEATED_ANIMATIONS = Set.of(
+            "idle_mount_pose", "idle_mount", "walk_mount", "hurt_mount",
+            "swipe_front_mount", "stab_mount", "horse_kicks_mount", "shockwave_mount");
+    private static final float ICE_KNIGHT_SEATED_LEG_ROLL = 22.0F;
+    private static final float ICE_KNIGHT_SEATED_BACK_OFFSET = 2.0F;
     private static final String ICE_KNIGHT_MODEL = "models/entity/ice_knight.bbmodel";
     private static final String ICE_KNIGHT_MINION_MODEL_PREFIX = "models/entity/ice_knight_minion_";
     private static final String ICE_KNIGHT_SHIELD_MODEL =
@@ -48,7 +53,6 @@ public final class OrcModel<T extends Mob & AnimatedBlockbenchMob> extends Entit
     private final boolean iceKnightShieldModel;
     private final boolean iceKnightSpearModel;
     private final boolean iceKnightSwordModel;
-    private final boolean correctOrcAxeFacing;
     private T entity;
     private float ageInTicks;
     private String manualAnimationName;
@@ -68,8 +72,6 @@ public final class OrcModel<T extends Mob & AnimatedBlockbenchMob> extends Entit
         this.iceKnightShieldModel = modelPath.equals(ICE_KNIGHT_SHIELD_MODEL);
         this.iceKnightSpearModel = modelPath.equals(ICE_KNIGHT_MINION_MODEL_PREFIX + "spear.bbmodel");
         this.iceKnightSwordModel = modelPath.equals(ICE_KNIGHT_MINION_MODEL_PREFIX + "sword.bbmodel");
-        this.correctOrcAxeFacing = modelPath.equals("models/entity/orc_warrior_am.bbmodel")
-                || modelPath.equals("models/entity/orc_elite_am.bbmodel");
     }
 
     @Override
@@ -161,9 +163,6 @@ public final class OrcModel<T extends Mob & AnimatedBlockbenchMob> extends Entit
                 (bone.origin.z - parentOrigin.z) / 16.0F);
         applyIceKnightFacingCorrection(poseStack, bone.name);
         applyRotation(poseStack, bone.rotation);
-        if (this.correctOrcAxeFacing && bone.name.endsWith("weapon")) {
-            poseStack.mulPose(Vector3f.YP.rotationDegrees(180.0F));
-        }
         boolean reverseJoint = reverseMinionJoint(bone.name);
         if (reverseJoint) poseStack.mulPose(Vector3f.YP.rotationDegrees(180.0F));
         applyAnimation(poseStack, state, bone.uuid, bone.name);
@@ -212,6 +211,8 @@ public final class OrcModel<T extends Mob & AnimatedBlockbenchMob> extends Entit
         Point position = evaluate(animation.channels.get("position"), state.time, ZERO);
         Point rotation = evaluate(animation.channels.get("rotation"), state.time, ZERO);
         Point scale = evaluate(animation.channels.get("scale"), state.time, ONE);
+        position = correctIceKnightMountedPosition(state, boneName, position);
+        rotation = correctIceKnightMountedPose(state, boneName, rotation);
         if (this.correctIceKnightFacing && state.name.equals("walk_mount")) {
             if (boneName.equals("horsepet")) {
                 position = new Point(position.x, position.y - 1.25F, position.z);
@@ -318,6 +319,35 @@ public final class OrcModel<T extends Mob & AnimatedBlockbenchMob> extends Entit
             if (shieldGuard) poseStack.mulPose(Vector3f.YP.rotationDegrees(-90.0F));
         }
         poseStack.scale(scale.x, scale.y, scale.z);
+    }
+
+    private Point correctIceKnightMountedPosition(AnimationState state, String boneName, Point position) {
+        if (this.correctIceKnightFacing && ICE_KNIGHT_SEATED_ANIMATIONS.contains(state.name)
+                && boneName.equals("iceknight")) {
+            return new Point(position.x, position.y, position.z + ICE_KNIGHT_SEATED_BACK_OFFSET);
+        }
+        return position;
+    }
+
+    private Point correctIceKnightMountedPose(AnimationState state, String boneName, Point rotation) {
+        if (!this.correctIceKnightFacing || !ICE_KNIGHT_SEATED_ANIMATIONS.contains(state.name)) {
+            return rotation;
+        }
+
+        return switch (boneName) {
+            // Centre the rider over the horse while retaining animation-specific turns.
+            case "iceknight" -> new Point(rotation.x, rotation.y + 30.63F, rotation.z - 1.76F);
+            case "body" -> new Point(rotation.x, rotation.y, rotation.z + 7.90F);
+            // Cancel the combined resting pitch of the rider root, body and lower torso.
+            case "lowbody" -> new Point(rotation.x - 34.91F,
+                    rotation.y, rotation.z + 4.60F);
+            // The authored hips were asymmetric. Mirror their resting angles around the saddle.
+            case "rightlegs" -> new Point(rotation.x - 4.11F,
+                    rotation.y - 29.13F, ICE_KNIGHT_SEATED_LEG_ROLL);
+            case "leftlegs" -> new Point(rotation.x + 4.11F,
+                    rotation.y - 48.21F, -ICE_KNIGHT_SEATED_LEG_ROLL);
+            default -> rotation;
+        };
     }
 
     private static float directionalStrikeAngle(AnimationState state, float rest, float windUp, float strike) {

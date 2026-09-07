@@ -7,8 +7,8 @@ has a sword, pickaxe, axe, shovel, and hoe: 45 custom tools in total.
 | --- | --- | --- | --- | --- |
 | 1 | Wood | Vanilla crafting recipe | 59 | 2 |
 | 2 | Stone | Vanilla crafting recipe | 131 | 4 |
-| 3 | Copper | Vanilla shapes with copper ingots and sticks | 190 | 5 |
-| 4 | Iron | Vanilla crafting recipe with iron ingots | 250 | 6 |
+| 3 | Copper | Stone tool + Copper template + Copper Ingot | 190 | 5 |
+| 4 | Iron | Copper tool + Iron template + Iron Ingot | 250 | 6 |
 | 5 | Silver, Uru, Steel, Tungsten | Iron tool + matching template + ingot | 1,561 | 8 |
 | 6 | Mithril, Runic, Orichalcum, Adamantite | Corresponding tier 5 tool + matching template + ingot | 2,300 | 10 |
 
@@ -19,10 +19,13 @@ The tier 5 to tier 6 paths are strict:
 - Steel → Orichalcum
 - Tungsten → Adamantite
 
-Every upgrade requires the same tool kind. A Runic pickaxe needs an Uru pickaxe,
+Tier 3 is the start of tool smithing: a Copper tool requires the matching Stone
+tool, a Copper Upgrade Template, and a Copper Ingot. Every upgrade requires the
+same tool kind. Tier 4 Iron requires the matching Copper tool, an Iron Upgrade
+Template, and an Iron Ingot. A Runic pickaxe needs an Uru pickaxe,
 a Runic upgrade template, and a Runic ingot. Other branches, other tool kinds,
-missing templates, and incorrect ingots do not produce a result. Tier 5–6 custom
-tools have no direct crafting-table recipe.
+missing templates, and incorrect ingots do not produce a result. Tier 3, tier 5,
+and tier 6 custom tools have no direct crafting-table recipe.
 
 Use the smithing table's Equipment Upgrade screen. Its inputs are template,
 previous equipment, and ingot. The existing three-input recipe system supports
@@ -30,10 +33,18 @@ both armor and tools. Upgrading consumes one of each input and preserves item da
 and proportional durability wear. Iron tools repair with iron; other tools
 repair with their own ingot.
 
-No material-specific buffs are applied. The intended future identities are speed
-for Silver/Mithril, fortune for Uru/Runic, damage for Steel/Orichalcum, and durability
-for Tungsten/Adamantite. Materials within a tier currently have identical basic
-stats and ordinary vanilla tool behavior. Tools have zero enchantability.
+Custom swords use the same material tier, durability, repair ingredient, damage,
+and smithing path as the corresponding tool set. Uru swords have innate Looting I
+and Runic swords have innate Looting II; this replaces the Fortune identity used
+by mining tools because Fortune has no useful sword behavior. The innate Looting
+is implemented directly and therefore works while Tierborne's vanilla enchantment
+stripping remains enabled.
+
+Gold, Diamond, and Netherite swords, pickaxes, axes, shovels, and hoes are outside
+the active progression. They are hidden from creative tabs, removed from entities,
+dropped items, inventories, trades, and crafting results, and their vanilla crafting
+or smithing recipes are disabled. Wood, Stone, Copper, and Iron remain the valid
+early tool tiers around the custom smithing branches.
 
 Copper has stone-level harvesting. Iron has iron-level harvesting and can
 mine the common custom ores. Tier 5 pickaxes can mine obsidian and the rare custom
@@ -46,8 +57,8 @@ Armor retains its own tier numbering and early crafting-table recipes.
 ## Validation
 
 The opt-in checks in `tools/validation/ToolProgressionValidation.java` cover all
-45 custom tools, vanilla wood/stone/iron crafting, and 40 strict smithing upgrades, preserved item data and wear, repairs,
-attributes, and harvesting. They also check twelve early armor recipes and all
+45 custom tools, vanilla wood/stone crafting, all 50 strict smithing upgrades, preserved item data and wear, repairs,
+attributes, and harvesting. They also check early armor progression and all
 custom raw-ore drops, Silk Touch, smelting, and blasting.
 
 With a local test EULA accepted and local server properties configured in

@@ -4,6 +4,8 @@ import com.ollie.tierborne.data.PlayerProgress;
 import com.ollie.tierborne.data.PlayerProgressSavedData;
 import com.ollie.tierborne.network.ModNetwork;
 import com.ollie.tierborne.item.RemovedVanillaArmor;
+import com.ollie.tierborne.item.RemovedVanillaTools;
+import com.ollie.tierborne.item.TierborneSwordItem;
 import com.ollie.tierborne.playerclass.SkillBonusType;
 import com.ollie.tierborne.playerclass.GeneralSkillBalance;
 import com.ollie.tierborne.playerclass.GeneralSkillRules;
@@ -22,7 +24,9 @@ import com.ollie.tierborne.combat.FighterCombat;
 import com.ollie.tierborne.combat.BarbarianCombat;
 import com.ollie.tierborne.combat.AbilityRuntime;
 import com.ollie.tierborne.config.RpgBalanceConfig;
+import com.ollie.tierborne.entity.IceMob;
 import com.ollie.tierborne.progression.ProgressionRuntime;
+import com.ollie.tierborne.dungeon.DungeonPartyManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
@@ -71,6 +75,7 @@ import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.living.LootingLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.ShieldBlockEvent;
@@ -97,10 +102,11 @@ import java.util.List;
 public final class TierborneEvents {
     private static final String BOW_ARROW_TAG = "tierborne:shot_from_bow";
     private static final String RANGED_MULTIPLIER_TAG = "tierborne:ranged_multiplier";
+    private static final String FILL_HEALTH_AFTER_RESPAWN_TAG = "tierborne:fill_health_after_respawn";
     public static final UUID INTRINSIC_MOVEMENT_SPEED_ID =
             UUID.fromString("f1530d15-037c-45f6-9838-4a03f55df03c");
     private static final UUID SUBCLASS_MOVEMENT_SPEED_ID = UUID.fromString("55ccdcaf-63c6-40f2-b739-dc9087b36e23");
-    private static final UUID ROGUE_HEALTH_ID = UUID.fromString("613cc152-92bb-44dd-94ef-56bcd4c7ab77");
+    private static final UUID LEVEL_MAX_HEALTH_ID = UUID.fromString("613cc152-92bb-44dd-94ef-56bcd4c7ab77");
     private static final UUID HEAVY_REACH_ID = UUID.fromString("399f91e1-951f-4097-b29a-9791d7f32bd7");
     private static final UUID SWORD_CHARGE_SPEED_ID = UUID.fromString("5f6de030-2995-4c1c-bd2b-ddf8536aa637");
     private static final UUID MOVEMENT_SPEED_LIMIT_ID = UUID.fromString("82d6df8a-a98c-4c02-8582-85707844e6b4");
@@ -151,7 +157,10 @@ public final class TierborneEvents {
                                     .getInteger(context, "amount");
                             PlayerProgressSavedData data = PlayerProgressSavedData.get(player.getServer());
                             PlayerProgress progress = data.get(player.getUUID());
-                            progress.addProgressionExperience(amount);
+                            int levelsGained = progress.addProgressionExperience(amount);
+                            if (levelsGained > 0) {
+                                applySkillEffects(player, progress);
+                            }
                             data.changed();
                             ModNetwork.sync(player);
                             player.displayClientMessage(Component.literal("Granted " + amount
@@ -220,8 +229,12 @@ public final class TierborneEvents {
 
     @SubscribeEvent
     public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if(event.getEntity() instanceof ServerPlayer player){AbilityRuntime.resetTransient(player);giveStartingArmor(player);removeObsoleteArmor(player, true);com.ollie.tierborne.dungeon.DungeonManager.recoverOnLogin(player);com.ollie.tierborne.dungeon.DungeonPartyManager.onLogin(player);ProgressionRuntime.clearVanillaExperience(player);ProgressionRuntime.stripEnchantments(player);}
+        boolean initialSpawn = false;
+        if(event.getEntity() instanceof ServerPlayer player){PlayerProgress progress=PlayerProgressSavedData.get(player.getServer()).get(player.getUUID());initialSpawn=!progress.receivedStartingArmor();AbilityRuntime.resetTransient(player);giveStartingArmor(player);removeUnavailableEquipment(player, true);com.ollie.tierborne.dungeon.DungeonManager.recoverOnLogin(player);com.ollie.tierborne.dungeon.DungeonPartyManager.onLogin(player);ProgressionRuntime.clearVanillaExperience(player);ProgressionRuntime.stripEnchantments(player);}
         sync(event.getEntity());
+        if (initialSpawn && event.getEntity() instanceof ServerPlayer player) {
+            player.setHealth(player.getMaxHealth());
+        }
     }
 
     @SubscribeEvent
@@ -250,29 +263,29 @@ public final class TierborneEvents {
     }
 
     @SubscribeEvent
-    public void onObsoleteArmorPickup(EntityItemPickupEvent event) {
+    public void onUnavailableEquipmentPickup(EntityItemPickupEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)
-                || !RemovedVanillaArmor.contains(event.getItem().getItem())) return;
+                || !isUnavailableEquipment(event.getItem().getItem())) return;
 
         event.setCanceled(true);
         event.getItem().discard();
-        player.displayClientMessage(Component.translatable("message.tierborne.obsolete_armor_removed"), true);
+        player.displayClientMessage(Component.translatable("message.tierborne.unavailable_equipment_removed"), true);
     }
 
     @SubscribeEvent
     public void onVillagerTrades(VillagerTradesEvent event) {
         event.getTrades().values().forEach(listings -> listings.replaceAll(original -> (trader, random) -> {
             net.minecraft.world.item.trading.MerchantOffer offer = original.getOffer(trader, random);
-            return offer != null && RemovedVanillaArmor.contains(offer.getResult()) ? null : offer;
+            return offer != null && isUnavailableEquipment(offer.getResult()) ? null : offer;
         }));
     }
 
     @SubscribeEvent
-    public void onObsoleteArmorEquipped(LivingEquipmentChangeEvent event) {
-        if (event.getEntity().level.isClientSide || !RemovedVanillaArmor.contains(event.getTo())) return;
+    public void onUnavailableEquipmentEquipped(LivingEquipmentChangeEvent event) {
+        if (event.getEntity().level.isClientSide || !isUnavailableEquipment(event.getTo())) return;
         event.getEntity().setItemSlot(event.getSlot(), ItemStack.EMPTY);
         if (event.getEntity() instanceof ServerPlayer player) {
-            player.displayClientMessage(Component.translatable("message.tierborne.obsolete_armor_removed"), true);
+            player.displayClientMessage(Component.translatable("message.tierborne.unavailable_equipment_removed"), true);
         }
     }
 
@@ -348,8 +361,9 @@ public final class TierborneEvents {
 
     @SubscribeEvent
     public void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if(event.getEntity() instanceof ServerPlayer player){AbilityRuntime.resetTransient(player);com.ollie.tierborne.dungeon.DungeonManager.recoverAfterRespawn(player);}
+        if(event.getEntity() instanceof ServerPlayer player){AbilityRuntime.resetTransient(player);com.ollie.tierborne.dungeon.DungeonManager.recoverAfterRespawn(player);ensureMageStaffAfterRespawn(player);MagicItemInventory.updateHealthBonus(player);applySkillEffects(player,PlayerProgressSavedData.get(player.getServer()).get(player.getUUID()));player.getPersistentData().putBoolean(FILL_HEALTH_AFTER_RESPAWN_TAG,true);}
         sync(event.getEntity());
+        if (event.getEntity() instanceof ServerPlayer player) player.setHealth(player.getMaxHealth());
     }
 
     @SubscribeEvent
@@ -363,7 +377,7 @@ public final class TierborneEvents {
         AbilityRuntime.resetRoot(event.getEntity());
         com.ollie.tierborne.combat.TankCombat.clear(event.getEntity());
         if(event.getEntity() instanceof ServerPlayer player){
-            ProgressionRuntime.resetExperienceOnDeath(player);
+            if (!preservesExperienceOnDeath(player)) ProgressionRuntime.resetExperienceOnDeath(player);
             com.ollie.tierborne.dungeon.DungeonManager.handlePlayerDeath(player);
             AbilityRuntime.resetTransient(player);
         }
@@ -378,6 +392,12 @@ public final class TierborneEvents {
 
     @SubscribeEvent
     public void onLivingAttack(LivingAttackEvent event) {
+        if (event.getEntity() instanceof ServerPlayer target
+                && event.getSource().getEntity() instanceof ServerPlayer attacker
+                && DungeonPartyManager.members(attacker).contains(target.getUUID())) {
+            event.setCanceled(true);
+            return;
+        }
         if(event.getEntity() instanceof ServerPlayer player
                 &&event.getSource().getEntity() instanceof net.minecraft.world.entity.Mob
                 &&AbilityRuntime.isCloaked(player)){event.setCanceled(true);return;}
@@ -399,6 +419,7 @@ public final class TierborneEvents {
             return;
         }
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
+        AbilityRuntime.noteCloakDamageTarget(player, event.getEntity());
 
         double multiplier = 1.0D;
         Entity direct = event.getSource().getDirectEntity();
@@ -471,6 +492,7 @@ public final class TierborneEvents {
     @SubscribeEvent
     public void onPaladinDamageApplied(LivingDamageEvent event) {
         if (event.getSource().getEntity() instanceof ServerPlayer player) {
+            AbilityRuntime.resolveCloakDamage(player, event.getEntity(), event.getAmount());
             PaladinCombat.onDamageApplied(player, event.getEntity(), event.getAmount());
         }
     }
@@ -529,12 +551,18 @@ public final class TierborneEvents {
     @SubscribeEvent
     public void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+        IceMob.tickRootedPlayer(player);
         MagicItemInventory.updateHealthBonus(player);
-        removeObsoleteArmor(player, false);
+        removeUnavailableEquipment(player, false);
         ProgressionRuntime.tick(player);
         AbilityRuntime.tick(player);
+        tickNaturalRegeneration(player);
         if (player.tickCount % 2 == 0) ModNetwork.syncAbilities(player);
         applySkillEffects(player, PlayerProgressSavedData.get(player.getServer()).get(player.getUUID()));
+        if (player.getPersistentData().getBoolean(FILL_HEALTH_AFTER_RESPAWN_TAG)) {
+            player.setHealth(player.getMaxHealth());
+            player.getPersistentData().remove(FILL_HEALTH_AFTER_RESPAWN_TAG);
+        }
     }
 
     @SubscribeEvent
@@ -590,6 +618,25 @@ public final class TierborneEvents {
         PlayerProgress progress = PlayerProgressSavedData.get(player.getServer()).get(player.getUUID());
         if (progress.hasSkill(SwordsmanPlayerClass.IMPROVED_BLOCK)
                 && AbilityRuntime.isBlocking(player)) event.setCanceled(true);
+        if (ShieldbearerPlayerClass.ID.equals(progress.playerClassId())
+                && progress.hasSkill(ShieldbearerPlayerClass.STEADFAST_SHIELD)
+                && player.isBlocking()
+                && player.getUseItem().getItem() instanceof ShieldItem) {
+            double remaining = 1.0D
+                    - RpgBalanceConfig.SHIELDBEARER_BLOCKING_KNOCKBACK_REDUCTION_PERCENT.get() / 100.0D;
+            event.setStrength((float) (event.getStrength() * Math.max(0.0D, remaining)));
+        }
+    }
+
+    @SubscribeEvent
+    public void onFoodEaten(LivingEntityUseItemEvent.Finish event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !event.getItem().isEdible()) return;
+        net.minecraft.world.food.FoodProperties food = event.getItem().getFoodProperties(player);
+        if (food == null || player.getMaxHealth() <= 20.0F) return;
+        float baseSaturation = food.getNutrition() * food.getSaturationModifier() * 2.0F;
+        float extraSaturation = baseSaturation * (player.getMaxHealth() / 20.0F - 1.0F);
+        player.getFoodData().setSaturation(Math.min(player.getFoodData().getFoodLevel(),
+                player.getFoodData().getSaturationLevel() + extraSaturation));
     }
 
     @SubscribeEvent
@@ -601,7 +648,7 @@ public final class TierborneEvents {
             return;
         }
         if (event.getEntity() instanceof ItemEntity itemEntity
-                && RemovedVanillaArmor.contains(itemEntity.getItem())) {
+                && isUnavailableEquipment(itemEntity.getItem())) {
             itemEntity.discard();
             return;
         }
@@ -613,7 +660,7 @@ public final class TierborneEvents {
         if (event.getEntity() instanceof LivingEntity livingEntity) {
             applyConfiguredEnemyHealth(livingEntity);
             for (EquipmentSlot slot : EquipmentSlot.values()) {
-                if (RemovedVanillaArmor.contains(livingEntity.getItemBySlot(slot))) {
+                if (isUnavailableEquipment(livingEntity.getItemBySlot(slot))) {
                     livingEntity.setItemSlot(slot, ItemStack.EMPTY);
                 } else {
                     ProgressionRuntime.removeEnchantmentTags(livingEntity.getItemBySlot(slot));
@@ -653,30 +700,30 @@ public final class TierborneEvents {
     }
 
     @SubscribeEvent
-    public void onObsoleteArmorCrafted(PlayerEvent.ItemCraftedEvent event) {
+    public void onUnavailableEquipmentCrafted(PlayerEvent.ItemCraftedEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)
-                || !RemovedVanillaArmor.contains(event.getCrafting())) return;
+                || !isUnavailableEquipment(event.getCrafting())) return;
 
         event.getCrafting().setCount(0);
-        player.displayClientMessage(Component.translatable("message.tierborne.obsolete_armor_removed"), true);
+        player.displayClientMessage(Component.translatable("message.tierborne.unavailable_equipment_removed"), true);
     }
 
-    private static void removeObsoleteArmor(ServerPlayer player, boolean notifyInChat) {
+    private static void removeUnavailableEquipment(ServerPlayer player, boolean notifyInChat) {
         boolean removed = false;
         for (int slotIndex = 0; slotIndex < player.getInventory().getContainerSize(); slotIndex++) {
-            if (RemovedVanillaArmor.contains(player.getInventory().getItem(slotIndex))) {
+            if (isUnavailableEquipment(player.getInventory().getItem(slotIndex))) {
                 player.getInventory().setItem(slotIndex, ItemStack.EMPTY);
                 removed = true;
             }
         }
 
         for (net.minecraft.world.inventory.Slot slot : player.containerMenu.slots) {
-            if (RemovedVanillaArmor.contains(slot.getItem())) {
+            if (isUnavailableEquipment(slot.getItem())) {
                 slot.set(ItemStack.EMPTY);
                 removed = true;
             }
         }
-        if (RemovedVanillaArmor.contains(player.containerMenu.getCarried())) {
+        if (isUnavailableEquipment(player.containerMenu.getCarried())) {
             player.containerMenu.setCarried(ItemStack.EMPTY);
             removed = true;
         }
@@ -684,10 +731,22 @@ public final class TierborneEvents {
         if (!removed) return;
         player.containerMenu.broadcastChanges();
         if (notifyInChat) {
-            player.displayClientMessage(Component.translatable("message.tierborne.obsolete_armor_removed_existing"), true);
+            player.displayClientMessage(Component.translatable("message.tierborne.unavailable_equipment_removed_existing"), true);
         } else {
-            player.displayClientMessage(Component.translatable("message.tierborne.obsolete_armor_removed"), true);
+            player.displayClientMessage(Component.translatable("message.tierborne.unavailable_equipment_removed"), true);
         }
+    }
+
+    private static boolean isUnavailableEquipment(ItemStack stack) {
+        return RemovedVanillaArmor.contains(stack) || RemovedVanillaTools.contains(stack);
+    }
+
+    @SubscribeEvent
+    public void onLootingLevel(LootingLevelEvent event) {
+        if (event.getDamageSource() == null
+                || !(event.getDamageSource().getEntity() instanceof LivingEntity attacker)
+                || !(attacker.getMainHandItem().getItem() instanceof TierborneSwordItem sword)) return;
+        event.setLootingLevel(Math.max(event.getLootingLevel(), sword.innateLootingLevel()));
     }
 
     @SubscribeEvent
@@ -752,6 +811,7 @@ public final class TierborneEvents {
     @SubscribeEvent
     public void onItemCrafted(PlayerEvent.ItemCraftedEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !isEquipment(event.getCrafting())) return;
+        ProgressionRuntime.rewardFirstTierCraft(player, event.getCrafting());
         PlayerProgress progress = PlayerProgressSavedData.get(player.getServer()).get(player.getUUID());
 
         int materialRecoveryChance = progress.totalBonus(SkillBonusType.MATERIAL_RECOVERY_CHANCE);
@@ -779,7 +839,7 @@ public final class TierborneEvents {
         movementSpeed.removeModifier(SUBCLASS_MOVEMENT_SPEED_ID);
         movementSpeed.removeModifier(MOVEMENT_SPEED_LIMIT_ID);
         movementSpeed.removeModifier(ARCHER_MOVEMENT_ID);
-        maxHealth.removeModifier(ROGUE_HEALTH_ID);
+        maxHealth.removeModifier(LEVEL_MAX_HEALTH_ID);
         reach.removeModifier(HEAVY_REACH_ID);
         attackSpeed.removeModifier(SWORD_CHARGE_SPEED_ID);
         attackSpeed.removeModifier(FIGHTER_ATTACK_SPEED_ID);
@@ -812,49 +872,58 @@ public final class TierborneEvents {
         else if(AbilityRuntime.fullyChargedActive(player))archerSpeed+=progress.hasSkill(ArcherPlayerClass.FULLY_CHARGED_MOBILITY)?RpgBalanceConfig.FULLY_CHARGED_IMPROVED_MOVEMENT_PENALTY.get():RpgBalanceConfig.FULLY_CHARGED_MOVEMENT_PENALTY.get();
         if(progress.moddedMovementSpeedEnabled()&&archerSpeed!=0)movementSpeed.addPermanentModifier(new AttributeModifier(ARCHER_MOVEMENT_ID,"Tierborne Archer movement",archerSpeed/100,AttributeModifier.Operation.MULTIPLY_TOTAL));
         if(progress.moddedMovementSpeedEnabled()&&progress.movementSpeedLimitPercent()<100)movementSpeed.addPermanentModifier(new AttributeModifier(MOVEMENT_SPEED_LIMIT_ID,"Tierborne voluntary movement speed limit",progress.movementSpeedLimitPercent()/100.0-1.0,AttributeModifier.Operation.MULTIPLY_TOTAL));
-        if (progress.hasSkill(SwordsmanPlayerClass.ROGUE)) {
-            maxHealth.addPermanentModifier(new AttributeModifier(ROGUE_HEALTH_ID,"Tierborne Rogue health penalty",-RpgBalanceConfig.ROGUE_HEALTH_PENALTY.get(),AttributeModifier.Operation.ADDITION));
-            if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
-        }
+        maxHealth.addPermanentModifier(new AttributeModifier(LEVEL_MAX_HEALTH_ID,
+                "Tierborne level health", Math.max(0, progress.level() - 1) * 2.0D,
+                AttributeModifier.Operation.ADDITION));
         if (progress.hasSkill(SwordsmanPlayerClass.HEAVY_RANGE)) reach.addPermanentModifier(new AttributeModifier(HEAVY_REACH_ID,"Tierborne Heavy Swordsman reach",RpgBalanceConfig.HEAVY_RANGE.get(),AttributeModifier.Operation.ADDITION));
         double swordChargeSpeed=progress.hasSkill(SwordsmanPlayerClass.HEAVY)?RpgBalanceConfig.HEAVY_ATTACK_SPEED.get():progress.hasSkill(SwordsmanPlayerClass.DUAL_SPEED)?RpgBalanceConfig.DUAL_SPEED_UPGRADE.get():progress.hasSkill(SwordsmanPlayerClass.DUAL)?RpgBalanceConfig.DUAL_ATTACK_SPEED.get():0.0;
+        if (SwordsmanPlayerClass.ID.equals(progress.playerClassId())
+                || ShieldbearerPlayerClass.ID.equals(progress.playerClassId())) {
+            swordChargeSpeed += progress.totalBonus(SkillBonusType.MELEE_CHARGE_SPEED);
+        }
         if(swordChargeSpeed!=0.0 && player.getMainHandItem().getItem() instanceof SwordItem)attackSpeed.addPermanentModifier(new AttributeModifier(SWORD_CHARGE_SPEED_ID,"Tierborne sword charge speed",swordChargeSpeed/100.0,AttributeModifier.Operation.MULTIPLY_TOTAL));
         double fighterCharge=FighterStats.meleeChargeSpeed(progress);if(fighterCharge!=0)attackSpeed.addPermanentModifier(new AttributeModifier(FIGHTER_ATTACK_SPEED_ID,"Tierborne Fighter melee charge speed",fighterCharge/100.0,AttributeModifier.Operation.MULTIPLY_TOTAL));
         if(progress.hasSkill(BarbarianPlayerClass.BERSERKER)){
-            maxHealth.addPermanentModifier(new AttributeModifier(BARBARIAN_MAX_HEALTH_ID,"Tierborne Berserker health",RpgBalanceConfig.BERSERKER_MAX_HEALTH.get(),AttributeModifier.Operation.ADDITION));
+            double berserkerHealth=progress.hasSkill(BarbarianPlayerClass.IRON_BLOOD_II)
+                    ?RpgBalanceConfig.BERSERKER_HEALTH_II.get()
+                    :progress.hasSkill(BarbarianPlayerClass.IRON_BLOOD)
+                            ?RpgBalanceConfig.BERSERKER_HEALTH_I.get()
+                            :RpgBalanceConfig.BERSERKER_MAX_HEALTH.get();
+            maxHealth.addPermanentModifier(new AttributeModifier(BARBARIAN_MAX_HEALTH_ID,
+                    "Tierborne Berserker health",berserkerHealth,AttributeModifier.Operation.ADDITION));
         }
-        if (ShieldbearerPlayerClass.ID.equals(progress.playerClassId())
-                && progress.hasSkill(ShieldbearerPlayerClass.TANK)) {
-            double health = RpgBalanceConfig.TANK_MAX_HEALTH.get();
-            if (progress.hasSkill(ShieldbearerPlayerClass.TANK_MAX_HEALTH)) health += RpgBalanceConfig.TANK_UPGRADED_MAX_HEALTH.get();
-            maxHealth.addPermanentModifier(new AttributeModifier(TANK_MAX_HEALTH_ID,
-                    "Tierborne Tank health", health, AttributeModifier.Operation.ADDITION));
-            if (damageReduction != null) {
-                double reduction = RpgBalanceConfig.TANK_DAMAGE_REDUCTION_PERCENT.get();
+        if (ShieldbearerPlayerClass.ID.equals(progress.playerClassId())) {
+            double health = RpgBalanceConfig.SHIELDBEARER_MAX_HEALTH.get();
+            double reduction = RpgBalanceConfig.SHIELDBEARER_DAMAGE_REDUCTION_PERCENT.get();
+            String effectName = "Tierborne Shieldbearer damage reduction";
+            if (progress.hasSkill(ShieldbearerPlayerClass.TANK)) {
+                health += RpgBalanceConfig.TANK_MAX_HEALTH.get();
+                if (progress.hasSkill(ShieldbearerPlayerClass.TANK_MAX_HEALTH)) {
+                    health += RpgBalanceConfig.TANK_UPGRADED_MAX_HEALTH.get();
+                }
+                reduction += RpgBalanceConfig.TANK_DAMAGE_REDUCTION_PERCENT.get();
                 if (progress.hasSkill(ShieldbearerPlayerClass.TANK_DAMAGE_REDUCTION)) {
                     reduction += RpgBalanceConfig.TANK_UPGRADED_DAMAGE_REDUCTION_PERCENT.get();
                 }
-                damageReduction.addPermanentModifier(new AttributeModifier(TANK_DAMAGE_REDUCTION_ID,
-                        "Tierborne Tank damage reduction", reduction / 100.0D,
-                        AttributeModifier.Operation.ADDITION));
-            }
-        }
-        if (ShieldbearerPlayerClass.ID.equals(progress.playerClassId())
-                && progress.hasSkill(ShieldbearerPlayerClass.PALADIN)) {
-            double health = RpgBalanceConfig.PALADIN_MAX_HEALTH.get();
-            if (progress.hasSkill(ShieldbearerPlayerClass.PALADIN_MAX_HEALTH)) {
-                health += RpgBalanceConfig.PALADIN_UPGRADED_MAX_HEALTH.get();
-            }
-            maxHealth.addPermanentModifier(new AttributeModifier(TANK_MAX_HEALTH_ID,
-                    "Tierborne Paladin health", health, AttributeModifier.Operation.ADDITION));
-            if (damageReduction != null) {
-                double reduction = RpgBalanceConfig.PALADIN_DAMAGE_REDUCTION_PERCENT.get();
+                effectName = "Tierborne Tank damage reduction";
+            } else if (progress.hasSkill(ShieldbearerPlayerClass.PALADIN)) {
+                health += RpgBalanceConfig.PALADIN_MAX_HEALTH.get();
+                if (progress.hasSkill(ShieldbearerPlayerClass.PALADIN_MAX_HEALTH)) {
+                    health += RpgBalanceConfig.PALADIN_UPGRADED_MAX_HEALTH.get();
+                }
+                reduction += RpgBalanceConfig.PALADIN_DAMAGE_REDUCTION_PERCENT.get();
                 if (progress.hasSkill(ShieldbearerPlayerClass.PALADIN_DAMAGE_REDUCTION)) {
                     reduction += RpgBalanceConfig.PALADIN_UPGRADED_DAMAGE_REDUCTION_PERCENT.get();
                 }
+                effectName = "Tierborne Paladin damage reduction";
+            }
+            if (health > 0.0D) {
+                maxHealth.addPermanentModifier(new AttributeModifier(TANK_MAX_HEALTH_ID,
+                        "Tierborne Shieldbearer health", health, AttributeModifier.Operation.ADDITION));
+            }
+            if (damageReduction != null) {
                 damageReduction.addPermanentModifier(new AttributeModifier(TANK_DAMAGE_REDUCTION_ID,
-                        "Tierborne Paladin damage reduction", reduction / 100.0D,
-                        AttributeModifier.Operation.ADDITION));
+                        effectName, reduction / 100.0D, AttributeModifier.Operation.ADDITION));
             }
         }
         if (magicDamage != null && MagePlayerClass.ID.equals(progress.playerClassId())) {
@@ -878,9 +947,51 @@ public final class TierborneEvents {
         if(BarbarianPlayerClass.ID.equals(progress.playerClassId())&&player.getMainHandItem().getItem() instanceof AxeItem){
             double axeCharge=RpgBalanceConfig.BARBARIAN_AXE_CHARGE_SPEED.get();
             if(progress.hasSkill(BarbarianPlayerClass.EXECUTIONER))axeCharge+=RpgBalanceConfig.EXECUTIONER_ATTACK_SPEED.get();
+            if(progress.hasSkill(BarbarianPlayerClass.BERSERKER)&&BarbarianCombat.isBerserkActive(player)){
+                axeCharge+=progress.hasSkill(BarbarianPlayerClass.RAPID_RAGE)
+                        ?RpgBalanceConfig.BERSERK_UPGRADED_AXE_CHARGE_SPEED.get()
+                        :RpgBalanceConfig.BERSERK_AXE_CHARGE_SPEED.get();
+            }
             if(axeCharge!=0)attackSpeed.addPermanentModifier(new AttributeModifier(BARBARIAN_ATTACK_SPEED_ID,"Tierborne axe charge speed",axeCharge/100.0,AttributeModifier.Operation.MULTIPLY_TOTAL));
         }
         if(player.getHealth()>player.getMaxHealth())player.setHealth(player.getMaxHealth());
+    }
+
+    private static void ensureMageStaffAfterRespawn(ServerPlayer player) {
+        PlayerProgress progress = PlayerProgressSavedData.get(player.getServer()).get(player.getUUID());
+        if (!MagePlayerClass.ID.equals(progress.playerClassId())) return;
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            if (player.getInventory().getItem(slot).is(com.ollie.tierborne.item.ModItems.MAGE_STAFF.get())) return;
+        }
+        if (!player.getInventory().add(new ItemStack(com.ollie.tierborne.item.ModItems.MAGE_STAFF.get()))) {
+            player.drop(new ItemStack(com.ollie.tierborne.item.ModItems.MAGE_STAFF.get()), false);
+        }
+        player.displayClientMessage(Component.literal("Your Mage Staff was restored after respawning."), true);
+    }
+
+    private static boolean preservesExperienceOnDeath(ServerPlayer player) {
+        return com.ollie.tierborne.dungeon.DungeonManager.isInsideActiveDungeon(player)
+                || player.getLevel().getRaidAt(player.blockPosition()) != null;
+    }
+
+    private static void tickNaturalRegeneration(ServerPlayer player) {
+        if (player.getHealth() >= player.getMaxHealth() || player.getFoodData().getFoodLevel() >= 18
+                || !player.level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_NATURAL_REGENERATION)) {
+            return;
+        }
+        PlayerProgress progress = PlayerProgressSavedData.get(player.getServer()).get(player.getUUID());
+        int requiredFood = ShieldbearerPlayerClass.ID.equals(progress.playerClassId()) ? 10 : 15;
+        if (player.getFoodData().getFoodLevel() < requiredFood) return;
+        float saturation = player.getFoodData().getSaturationLevel();
+        if (saturation > 0.0F) {
+            if (player.tickCount % 10 != 0) return;
+            float saturationUsed = Math.min(saturation, 6.0F);
+            player.heal(saturationUsed / 6.0F);
+            player.causeFoodExhaustion(saturationUsed);
+        } else if (player.tickCount % 80 == 0) {
+            player.heal(1.0F);
+            player.causeFoodExhaustion(6.0F);
+        }
     }
 
     private void sync(Player entity) {

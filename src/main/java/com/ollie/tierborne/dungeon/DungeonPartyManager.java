@@ -19,7 +19,7 @@ public final class DungeonPartyManager {
         PartySavedData data = PartySavedData.get(player.getServer());
         data.remember(player.getUUID(), player.getGameProfile().getName());
         PartySavedData.PendingDungeon pending = data.pendingFor(player.getUUID());
-        if (pending != null && !pending.leader.equals(player.getUUID())
+        if (pending != null && !pending.initiator.equals(player.getUUID())
                 && !pending.accepted.contains(player.getUUID())) {
             DungeonManager.captureReturnPoint(player);
         }
@@ -28,49 +28,56 @@ public final class DungeonPartyManager {
 
     public static void invite(ServerPlayer inviter, ServerPlayer invited) {
         PartySavedData data = PartySavedData.get(inviter.getServer());
-        UUID leader = data.leaderOf(inviter.getUUID());
-        if (leader != null && !leader.equals(inviter.getUUID())) {
-            message(inviter, "Only the party leader can invite players."); return;
-        }
-        if (inviter.getUUID().equals(invited.getUUID()) || data.leaderOf(invited.getUUID()) != null) {
+        UUID partyRoot = data.partyOf(inviter.getUUID());
+        if (inviter.getUUID().equals(invited.getUUID()) || data.partyOf(invited.getUUID()) != null) {
             message(inviter, "That player is already in a party."); return;
         }
-        LinkedHashSet<UUID> party = data.parties.computeIfAbsent(inviter.getUUID(), ignored -> new LinkedHashSet<>());
+        if (partyRoot == null) partyRoot = inviter.getUUID();
+        LinkedHashSet<UUID> party = data.parties.computeIfAbsent(partyRoot, ignored -> new LinkedHashSet<>());
         party.add(inviter.getUUID());
-        data.memberLeaders.put(inviter.getUUID(), inviter.getUUID());
+        data.memberParties.put(inviter.getUUID(), partyRoot);
         data.invites.put(invited.getUUID(), inviter.getUUID());
         data.remember(inviter.getUUID(), inviter.getGameProfile().getName());
         data.remember(invited.getUUID(), invited.getGameProfile().getName());
         data.setDirty();
-        message(inviter, "Invited " + invited.getGameProfile().getName() + " to your permanent party.");
+        message(inviter, "Invited " + invited.getGameProfile().getName() + " to the party.");
         message(invited, inviter.getGameProfile().getName() + " invited you to a party. Accept in the Party tab or use /tierborne party accept " + inviter.getGameProfile().getName() + ".");
         sync(inviter); sync(invited);
     }
 
-    public static void accept(ServerPlayer player, ServerPlayer leaderPlayer) { accept(player, leaderPlayer.getUUID()); }
-
-    public static void acceptLatest(ServerPlayer player) {
-        UUID leader = PartySavedData.get(player.getServer()).invites.get(player.getUUID());
-        if (leader == null) { message(player, "You do not have a party invitation."); return; }
-        accept(player, leader);
+    public static void accept(ServerPlayer player, ServerPlayer inviter) {
+        PartySavedData data = PartySavedData.get(player.getServer());
+        if (!inviter.getUUID().equals(data.invites.get(player.getUUID()))) {
+            message(player, "You do not have an invitation from that player.");
+            return;
+        }
+        accept(player, inviter.getUUID());
     }
 
-    private static void accept(ServerPlayer player, UUID leader) {
+    public static void acceptLatest(ServerPlayer player) {
+        UUID inviter = PartySavedData.get(player.getServer()).invites.get(player.getUUID());
+        if (inviter == null) { message(player, "You do not have a party invitation."); return; }
+        accept(player, inviter);
+    }
+
+    private static void accept(ServerPlayer player, UUID inviter) {
         PartySavedData data = PartySavedData.get(player.getServer());
-        if (!leader.equals(data.invites.get(player.getUUID()))) {
+        if (!inviter.equals(data.invites.get(player.getUUID()))) {
             message(player, "You do not have an invitation from that player."); return;
         }
-        LinkedHashSet<UUID> party = data.parties.get(leader);
+        UUID partyRoot = data.partyOf(inviter);
+        if (partyRoot == null) partyRoot = inviter;
+        LinkedHashSet<UUID> party = data.parties.get(partyRoot);
         if (party == null) {
             data.invites.remove(player.getUUID()); data.setDirty();
             message(player, "That party no longer exists."); sync(player); return;
         }
         party.add(player.getUUID());
-        data.memberLeaders.put(player.getUUID(), leader);
+        data.memberParties.put(player.getUUID(), partyRoot);
         data.invites.remove(player.getUUID());
         data.remember(player.getUUID(), player.getGameProfile().getName());
         data.setDirty();
-        PartySavedData.PendingDungeon pending = data.pendingDungeons.get(leader);
+        PartySavedData.PendingDungeon pending = data.pendingDungeons.get(partyRoot);
         if (pending != null) DungeonManager.captureReturnPoint(player);
         notifyParty(player.getServer(), party, player.getGameProfile().getName() + " joined the party.");
         syncParty(player.getServer(), party);
@@ -78,22 +85,32 @@ public final class DungeonPartyManager {
 
     public static void leave(ServerPlayer player) {
         PartySavedData data = PartySavedData.get(player.getServer());
-        UUID leader = data.leaderOf(player.getUUID());
-        if (leader == null) { message(player, "You are not in a party."); return; }
-        LinkedHashSet<UUID> party = data.parties.get(leader);
+        UUID partyRoot = data.partyOf(player.getUUID());
+        if (partyRoot == null) { message(player, "You are not in a party."); return; }
+        LinkedHashSet<UUID> party = data.parties.get(partyRoot);
         if (party == null) return;
-        if (leader.equals(player.getUUID())) {
-            data.parties.remove(leader); data.pendingDungeons.remove(leader);
+        PartySavedData.PendingDungeon pending = data.pendingDungeons.get(partyRoot);
+        if (pending != null && pending.initiator.equals(player.getUUID())) {
+            data.pendingDungeons.remove(partyRoot);
             party.forEach(id -> DungeonManager.discardReturnPoint(player.getServer(), id));
-            party.forEach(data.memberLeaders::remove);
-            notifyParty(player.getServer(), party, "The party was disbanded.");
-        } else {
-            party.remove(player.getUUID()); data.memberLeaders.remove(player.getUUID());
-            PartySavedData.PendingDungeon pending = data.pendingDungeons.get(leader);
-            if (pending != null) pending.accepted.remove(player.getUUID());
-            DungeonManager.discardReturnPoint(player.getServer(), player.getUUID());
-            message(player, "You left the party.");
-            notifyParty(player.getServer(), party, player.getGameProfile().getName() + " left the party.");
+            notifyParty(player.getServer(), party, "The pending dungeon invitation was cancelled because its initiator left the party.");
+        }
+        party.remove(player.getUUID());
+        data.memberParties.remove(player.getUUID());
+        data.invites.entrySet().removeIf(entry -> entry.getValue().equals(player.getUUID()));
+        DungeonManager.discardReturnPoint(player.getServer(), player.getUUID());
+        message(player, "You left the party.");
+        notifyParty(player.getServer(), party, player.getGameProfile().getName() + " left the party.");
+        if (party.isEmpty()) {
+            data.parties.remove(partyRoot);
+            data.pendingDungeons.remove(partyRoot);
+        } else if (partyRoot.equals(player.getUUID())) {
+            UUID newRoot = party.iterator().next();
+            data.parties.remove(partyRoot);
+            data.parties.put(newRoot, party);
+            party.forEach(id -> data.memberParties.put(id, newRoot));
+            PartySavedData.PendingDungeon movedPending = data.pendingDungeons.remove(partyRoot);
+            if (movedPending != null) data.pendingDungeons.put(newRoot, movedPending);
         }
         data.setDirty(); syncParty(player.getServer(), party); sync(player);
     }
@@ -102,34 +119,32 @@ public final class DungeonPartyManager {
         return PartySavedData.get(player.getServer()).membersOf(player.getUUID());
     }
 
-    public static boolean offerDungeon(ServerPlayer leader, String dungeon) {
-        PartySavedData data = PartySavedData.get(leader.getServer());
-        UUID partyLeader = data.leaderOf(leader.getUUID());
-        if (partyLeader != null && !partyLeader.equals(leader.getUUID())) {
-            message(leader, "Only the party leader can initialise a dungeon."); return false;
+    public static boolean offerDungeon(ServerPlayer initiator, String dungeon) {
+        PartySavedData data = PartySavedData.get(initiator.getServer());
+        UUID partyRoot = data.partyOf(initiator.getUUID());
+        if (partyRoot == null) partyRoot = initiator.getUUID();
+        if (data.pendingDungeons.containsKey(partyRoot)) {
+            message(initiator, "Your party already has a dungeon invitation open."); return false;
         }
-        if (data.pendingDungeons.containsKey(leader.getUUID())) {
-            message(leader, "Your party already has a dungeon invitation open."); return false;
-        }
-        PartySavedData.PendingDungeon pending = new PartySavedData.PendingDungeon(leader.getUUID(), dungeon);
-        data.pendingDungeons.put(leader.getUUID(), pending);
+        PartySavedData.PendingDungeon pending = new PartySavedData.PendingDungeon(initiator.getUUID(), dungeon);
+        data.pendingDungeons.put(partyRoot, pending);
         data.setDirty();
-        Set<UUID> party = data.membersOf(leader.getUUID());
+        Set<UUID> party = data.membersOf(initiator.getUUID());
         for (UUID id : party) {
-            ServerPlayer member = leader.getServer().getPlayerList().getPlayer(id);
+            ServerPlayer member = initiator.getServer().getPlayerList().getPlayer(id);
             if (member == null) continue;
             DungeonManager.captureReturnPoint(member);
-            message(member, id.equals(leader.getUUID())
+            message(member, id.equals(initiator.getUUID())
                     ? "Dungeon " + dungeon + " initialised. Start whenever ready in the Party tab or with /tierborne dungeon begin."
                     : "Party dungeon invitation: " + dungeon + ". Join now in the Party tab or with /tierborne dungeon join. You cannot join after it starts.");
         }
-        syncParty(leader.getServer(), party); return true;
+        syncParty(initiator.getServer(), party); return true;
     }
 
     public static void joinDungeon(ServerPlayer player) {
         PartySavedData data = PartySavedData.get(player.getServer());
         PartySavedData.PendingDungeon pending = data.pendingFor(player.getUUID());
-        if (pending == null || pending.leader.equals(player.getUUID())) {
+        if (pending == null || pending.initiator.equals(player.getUUID())) {
             message(player, "You do not have a dungeon invitation to join."); return;
         }
         if (!pending.accepted.add(player.getUUID())) {
@@ -140,46 +155,56 @@ public final class DungeonPartyManager {
         syncParty(player.getServer(), data.membersOf(player.getUUID()));
     }
 
-    public static void beginDungeon(ServerPlayer leader) {
-        PartySavedData data = PartySavedData.get(leader.getServer());
-        PartySavedData.PendingDungeon pending = data.pendingDungeons.get(leader.getUUID());
-        if (pending == null) { message(leader, "You have not initialised a party dungeon."); return; }
+    public static void beginDungeon(ServerPlayer initiator) {
+        PartySavedData data = PartySavedData.get(initiator.getServer());
+        PartySavedData.PendingDungeon pending = data.pendingFor(initiator.getUUID());
+        if (pending == null || !pending.initiator.equals(initiator.getUUID())) {
+            message(initiator, "You have not initialised a party dungeon."); return;
+        }
         List<ServerPlayer> accepted = new ArrayList<>();
         for (UUID id : pending.accepted) {
-            ServerPlayer player = leader.getServer().getPlayerList().getPlayer(id);
+            ServerPlayer player = initiator.getServer().getPlayerList().getPlayer(id);
             if (player != null) accepted.add(player);
         }
-        if (DungeonManager.startAccepted(leader, pending.dungeon, accepted)) {
+        if (DungeonManager.startAccepted(initiator, pending.dungeon, accepted)) {
             Set<UUID> entering = accepted.stream().map(ServerPlayer::getUUID).collect(java.util.stream.Collectors.toSet());
-            data.membersOf(leader.getUUID()).stream()
+            data.membersOf(initiator.getUUID()).stream()
                     .filter(id -> !entering.contains(id))
-                    .forEach(id -> DungeonManager.discardReturnPoint(leader.getServer(), id));
-            data.pendingDungeons.remove(leader.getUUID()); data.setDirty();
-            syncParty(leader.getServer(), data.membersOf(leader.getUUID()));
+                    .forEach(id -> DungeonManager.discardReturnPoint(initiator.getServer(), id));
+            UUID partyRoot = data.partyOf(initiator.getUUID());
+            data.pendingDungeons.remove(partyRoot == null ? initiator.getUUID() : partyRoot); data.setDirty();
+            syncParty(initiator.getServer(), data.membersOf(initiator.getUUID()));
         }
     }
 
-    public static void cancelDungeon(ServerPlayer leader) {
-        PartySavedData data = PartySavedData.get(leader.getServer());
-        PartySavedData.PendingDungeon pending = data.pendingDungeons.remove(leader.getUUID());
-        if (pending == null) { message(leader, "You have no pending dungeon to cancel."); return; }
-        data.membersOf(leader.getUUID()).forEach(id ->
-                DungeonManager.discardReturnPoint(leader.getServer(), id));
+    public static void cancelDungeon(ServerPlayer initiator) {
+        PartySavedData data = PartySavedData.get(initiator.getServer());
+        PartySavedData.PendingDungeon pending = data.pendingFor(initiator.getUUID());
+        if (pending == null || !pending.initiator.equals(initiator.getUUID())) {
+            message(initiator, "You have no pending dungeon to cancel."); return;
+        }
+        UUID partyRoot = data.partyOf(initiator.getUUID());
+        data.pendingDungeons.remove(partyRoot == null ? initiator.getUUID() : partyRoot);
+        data.membersOf(initiator.getUUID()).forEach(id ->
+                DungeonManager.discardReturnPoint(initiator.getServer(), id));
         data.setDirty();
-        notifyParty(leader.getServer(), data.membersOf(leader.getUUID()), "The pending dungeon invitation was cancelled.");
-        syncParty(leader.getServer(), data.membersOf(leader.getUUID()));
+        notifyParty(initiator.getServer(), data.membersOf(initiator.getUUID()), "The pending dungeon invitation was cancelled.");
+        syncParty(initiator.getServer(), data.membersOf(initiator.getUUID()));
     }
 
     public static SyncPartyPacket snapshot(ServerPlayer player) {
         PartySavedData data = PartySavedData.get(player.getServer());
-        UUID leader = data.leaderOf(player.getUUID());
         List<String> names = data.membersOf(player.getUUID()).stream().map(id -> name(data, player.getServer(), id)).toList();
         UUID invitedBy = data.invites.get(player.getUUID());
         PartySavedData.PendingDungeon pending = data.pendingFor(player.getUUID());
-        return new SyncPartyPacket(leader == null ? "" : name(data, player.getServer(), leader), names,
-                invitedBy == null ? "" : name(data, player.getServer(), invitedBy), pending == null ? "" : pending.dungeon,
-                pending != null && !pending.leader.equals(player.getUUID()) && !pending.accepted.contains(player.getUUID()),
-                pending != null && pending.leader.equals(player.getUUID()));
+        boolean isInitiator = pending != null && pending.initiator.equals(player.getUUID());
+        List<String> joined = isInitiator
+                ? pending.accepted.stream().map(id -> name(data, player.getServer(), id)).toList()
+                : List.of();
+        return new SyncPartyPacket(names, invitedBy == null ? "" : name(data, player.getServer(), invitedBy),
+                pending == null ? "" : pending.dungeon,
+                pending == null ? "" : name(data, player.getServer(), pending.initiator), joined,
+                pending != null && !isInitiator && !pending.accepted.contains(player.getUUID()), isInitiator);
     }
 
     public static void sync(ServerPlayer player) { ModNetwork.syncParty(player); }

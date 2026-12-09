@@ -20,7 +20,8 @@ import java.util.Map;
 import java.util.UUID;
 
 final class KingdomConstruction {
-    private static final Map<String, Integer> MATERIALS = KingdomBlueprint.materials();
+    private static final Map<String, Integer> LEGACY_MATERIALS = KingdomBlueprint.materials(KingdomBlueprint.LEGACY_VERSION);
+    private static final Map<String, Integer> MATERIALS = KingdomBlueprint.materials(KingdomBlueprint.VERSION);
 
     static String checkPlot(ServerLevel level, Settlement settlement, BlockPos origin) {
         int width = KingdomBlueprint.WIDTH;
@@ -41,7 +42,7 @@ final class KingdomConstruction {
         if (!loaded(level, origin)) return "Load the plot's chunks before commissioning this building.";
         for (BlockPos position : BlockPos.betweenClosed(origin, origin.offset(width - 1, 0, width - 1))) {
             if (!level.getBlockState(position.below()).isFaceSturdy(level, position.below(), Direction.UP)) {
-                return "The granary needs a solid, flat foundation.";
+                return "The Storage House needs a solid, flat foundation.";
             }
         }
         for (BlockPos position : BlockPos.betweenClosed(origin, origin.offset(width - 1, KingdomBlueprint.HEIGHT - 1, width - 1))) {
@@ -57,11 +58,12 @@ final class KingdomConstruction {
 
     static String deposit(Project project, ServerPlayer player) {
         if (project.funded) return "This project's material bill is already funded.";
+        Map<String, Integer> bill = materials(project);
         int deposited = 0;
         for (ItemStack stack : player.getInventory().items) {
             if (stack.isEmpty() || stack.hasTag()) continue;
             String item = KingdomBlueprint.itemKey(stack.getItem());
-            int remaining = MATERIALS.getOrDefault(item, 0) - project.fund.getOrDefault(item, 0);
+            int remaining = bill.getOrDefault(item, 0) - project.fund.getOrDefault(item, 0);
             int count = Math.min(stack.getCount(), remaining);
             if (count <= 0) continue;
             project.fund.merge(item, count, Integer::sum);
@@ -70,7 +72,7 @@ final class KingdomConstruction {
         }
         if (deposited == 0) return "You have no materials still needed by this project.";
         player.getInventory().setChanged();
-        project.funded = MATERIALS.entrySet().stream()
+        project.funded = bill.entrySet().stream()
                 .allMatch(entry -> project.fund.getOrDefault(entry.getKey(), 0) >= entry.getValue());
         return "Deposited " + deposited + " items." + (project.funded ? " The material bill is fully funded." : "");
     }
@@ -101,7 +103,7 @@ final class KingdomConstruction {
     }
 
     private static void reconcilePlacements(ServerLevel level, Project project) {
-        var placements = KingdomBlueprint.granary(project.origin, project.rotation);
+        var placements = placements(project);
         while (project.placed < placements.size()) {
             var placement = placements.get(project.placed);
             int remaining = project.fund.getOrDefault(placement.material(), 0);
@@ -120,12 +122,12 @@ final class KingdomConstruction {
         String blocker = siteBlocker(level, settlement, project);
         if (!blocker.isEmpty()) return blocker;
         if (!project.crewArrived) return "Waiting for a builder to reach the site";
-        if (project.placed >= KingdomBlueprint.blockCount()) return "Finishing";
-        var next = KingdomBlueprint.granary(project.origin, project.rotation).get(project.placed);
+        if (project.placed >= blockCount(project)) return "Finishing";
+        var next = placements(project).get(project.placed);
         return switch (next.position().getY() - project.origin.getY()) {
             case 0 -> "Building the foundation";
             case 3 -> "Building the roof";
-            default -> "Building the walls and fitting the granary";
+            default -> "Building the walls and fitting the Storage House";
         };
     }
 
@@ -135,7 +137,7 @@ final class KingdomConstruction {
                 || !level.getBlockState(settlement.hall).is(ModBlocks.TOWN_HALL.get())) {
             return "Paused: Town Hall unavailable";
         }
-        var placements = KingdomBlueprint.granary(project.origin, project.rotation);
+        var placements = placements(project);
         if (project.placed >= placements.size()) return "";
         var next = placements.get(project.placed);
         BlockState state = level.getBlockState(next.position());
@@ -143,20 +145,20 @@ final class KingdomConstruction {
         return "";
     }
 
-    static int crewLimit() {
+    static int crewLimit(Project project) {
         int blocksPerSlot = RpgBalanceConfig.KINGDOM_BLOCKS_PER_CREW_SLOT.get();
         return Math.min(RpgBalanceConfig.KINGDOM_MAX_CREW.get(),
-                (KingdomBlueprint.blockCount() + blocksPerSlot - 1) / blocksPerSlot);
+                (blockCount(project) + blocksPerSlot - 1) / blocksPerSlot);
     }
 
     static int remainingSeconds(Project project, int crewSize) {
-        int rate = blocksPerSecond(crewSize);
-        int remaining = Math.max(0, KingdomBlueprint.blockCount() - project.placed);
+        int rate = blocksPerSecond(project, crewSize);
+        int remaining = Math.max(0, blockCount(project) - project.placed);
         return rate == 0 ? -1 : (remaining + rate - 1) / rate;
     }
 
-    private static int blocksPerSecond(int crewSize) {
-        return Math.min(crewLimit(), crewSize) * RpgBalanceConfig.KINGDOM_BLOCKS_PER_BUILDER_SECOND.get();
+    private static int blocksPerSecond(Project project, int crewSize) {
+        return Math.min(crewLimit(project), crewSize) * RpgBalanceConfig.KINGDOM_BLOCKS_PER_BUILDER_SECOND.get();
     }
 
     static void tick(ServerLevel level, Settlement settlement, Project project, KingdomSavedData data) {
@@ -169,7 +171,7 @@ final class KingdomConstruction {
             }
             return;
         }
-        var placements = KingdomBlueprint.granary(project.origin, project.rotation);
+        var placements = placements(project);
         if (project.placed < placements.size()) {
             boolean arrived = stageCrew(level, project, builders);
             if (!project.crewArrived) {
@@ -178,7 +180,7 @@ final class KingdomConstruction {
                 data.setDirty();
             }
         }
-        for (int i = 0; i < blocksPerSecond(builders.size()) && project.placed < placements.size(); i++) {
+        for (int i = 0; i < blocksPerSecond(project, builders.size()) && project.placed < placements.size(); i++) {
             var placement = placements.get(project.placed);
             BlockState current = level.getBlockState(placement.position());
             int amount = project.fund.getOrDefault(placement.material(), 0);
@@ -200,7 +202,7 @@ final class KingdomConstruction {
         for (UUID id : kingdom.citizens) {
             ServerPlayer citizen = level.getServer().getPlayerList().getPlayer(id);
             if (citizen != null) citizen.sendSystemMessage(Component.literal(
-                    settlement.name + "'s granary is complete at " + project.origin.toShortString() + "."));
+                    settlement.name + "'s Storage House is complete at " + project.origin.toShortString() + "."));
         }
     }
 
@@ -210,7 +212,7 @@ final class KingdomConstruction {
                 origin.offset(1, 0, -1), origin.offset(3, 0, 5), origin.offset(-1, 0, 3),
                 origin.offset(5, 0, 1), origin.offset(3, 0, -1), origin.offset(1, 0, 5));
         boolean arrived = false;
-        for (int i = 0; i < Math.min(builders.size(), crewLimit()); i++) {
+        for (int i = 0; i < Math.min(builders.size(), crewLimit(project)); i++) {
             UUID id = builders.get(i);
             if (!(level.getEntity(id) instanceof Villager worker) || !worker.isAlive()
                     || worker.isSleeping() || worker.distanceToSqr(origin.getX(), origin.getY(), origin.getZ()) > 64 * 64) continue;
@@ -237,12 +239,22 @@ final class KingdomConstruction {
     }
 
     static boolean supported(Project project) {
-        return KingdomBlueprint.GRANARY_ID.equals(project.blueprint)
-                && project.version == KingdomBlueprint.VERSION && project.rotation >= 0 && project.rotation <= 3;
+        return project.rotation >= 0 && project.rotation <= 3
+                && ((KingdomBlueprint.STORAGE_HOUSE_ID.equals(project.blueprint) && project.version == KingdomBlueprint.VERSION)
+                || (KingdomBlueprint.LEGACY_GRANARY_ID.equals(project.blueprint) && project.version == KingdomBlueprint.LEGACY_VERSION));
     }
 
-    static Map<String, Integer> materials() {
-        return MATERIALS;
+    static int blockCount(Project project) {
+        return supported(project) ? KingdomBlueprint.blockCount(project.version) : 0;
+    }
+
+    private static List<KingdomBlueprint.Placement> placements(Project project) {
+        return KingdomBlueprint.storageHouse(project.origin, project.rotation, project.version);
+    }
+
+    static Map<String, Integer> materials(Project project) {
+        if (!supported(project)) return Map.of();
+        return project.version == KingdomBlueprint.LEGACY_VERSION ? LEGACY_MATERIALS : MATERIALS;
     }
 
     private KingdomConstruction() {

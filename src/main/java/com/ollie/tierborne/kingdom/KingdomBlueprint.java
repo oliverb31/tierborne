@@ -13,21 +13,24 @@ import java.util.List;
 import java.util.Map;
 
 public final class KingdomBlueprint {
-    public static final String GRANARY_ID = "tierborne:granary";
-    static final int VERSION = 1;
+    public static final String STORAGE_HOUSE_ID = "tierborne:storage_house";
+    public static final String STORAGE_HOUSE_NAME = "Storage House";
+    static final String LEGACY_GRANARY_ID = "tierborne:granary";
+    static final int LEGACY_VERSION = 1;
+    static final int VERSION = 2;
     public static final int WIDTH = 5;
     public static final int HEIGHT = 4;
 
-    static int blockCount() {
-        return granary(BlockPos.ZERO, 0).size();
+    static int blockCount(int version) {
+        return storageHouse(BlockPos.ZERO, 0, version).size();
     }
 
-    static List<Placement> granary(BlockPos origin, int rotation) {
+    static List<Placement> storageHouse(BlockPos origin, int rotation, int version) {
         List<Placement> placements = new ArrayList<>();
         for (int y = 0; y < HEIGHT; y++) {
             for (int x = 0; x < WIDTH; x++) {
                 for (int z = 0; z < WIDTH; z++) {
-                    BlockState state = blockAt(x, y, z);
+                    BlockState state = blockAt(x, y, z, version);
                     if (state != null) {
                         placements.add(new Placement(origin.offset(offset(x, y, z, rotation)),
                                 state.rotate(Rotation.values()[rotation])));
@@ -38,9 +41,9 @@ public final class KingdomBlueprint {
         return placements;
     }
 
-    static Map<String, Integer> materials() {
+    static Map<String, Integer> materials(int version) {
         Map<String, Integer> result = new LinkedHashMap<>();
-        for (Placement placement : granary(BlockPos.ZERO, 0)) {
+        for (Placement placement : storageHouse(BlockPos.ZERO, 0, version)) {
             result.merge(itemKey(placement.state.getBlock().asItem()), 1, Integer::sum);
         }
         return result;
@@ -50,7 +53,7 @@ public final class KingdomBlueprint {
         return ForgeRegistries.ITEMS.getKey(item).toString();
     }
 
-    private static BlockState blockAt(int x, int y, int z) {
+    private static BlockState blockAt(int x, int y, int z, int version) {
         if (y == 0) return Blocks.COBBLESTONE.defaultBlockState();
         if (y == HEIGHT - 1) return Blocks.SPRUCE_PLANKS.defaultBlockState();
         if (x == 2 && z == 0) return null;
@@ -60,7 +63,9 @@ public final class KingdomBlueprint {
         if (x == 0 || x == WIDTH - 1 || z == 0 || z == WIDTH - 1) {
             return Blocks.SPRUCE_PLANKS.defaultBlockState();
         }
-        return x == 2 && y == 1 && z == 3 ? Blocks.BARREL.defaultBlockState() : null;
+        boolean barrel = version == LEGACY_VERSION ? x == 2 && z == 3
+                : (x == 1 || x == 3) && (z == 2 || z == 3);
+        return y == 1 && barrel ? Blocks.BARREL.defaultBlockState() : null;
     }
 
     private static BlockPos offset(int x, int y, int z, int rotation) {

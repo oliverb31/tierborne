@@ -9,6 +9,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -40,8 +41,14 @@ final class KingdomSavedData extends SavedData {
                     saved.getUUID("Ruler"), saved.getUUID("Capital"));
             readIds(saved, "Citizens", kingdom.citizens);
             readIds(saved, "Invitations", kingdom.invitations);
-            if (saved.hasUUID("ConstructionMinister")) kingdom.constructionMinister = saved.getUUID("ConstructionMinister");
-            else if (saved.hasUUID("Steward")) kingdom.constructionMinister = saved.getUUID("Steward");
+            CompoundTag ministers = saved.getCompound("Ministers");
+            for (KingdomOffice office : KingdomOffice.values()) {
+                if (ministers.hasUUID(office.id())) kingdom.ministers.put(office, ministers.getUUID(office.id()));
+            }
+            if (!kingdom.ministers.containsKey(KingdomOffice.CONSTRUCTION_AND_HOUSING)) {
+                String legacy = saved.hasUUID("ConstructionMinister") ? "ConstructionMinister" : "Steward";
+                if (saved.hasUUID(legacy)) kingdom.ministers.put(KingdomOffice.CONSTRUCTION_AND_HOUSING, saved.getUUID(legacy));
+            }
             data.kingdoms.put(kingdom.id, kingdom);
         }
         for (Tag entry : tag.getList("Settlements", Tag.TAG_COMPOUND)) {
@@ -77,7 +84,7 @@ final class KingdomSavedData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag) {
-        tag.putInt("Version", 2);
+        tag.putInt("Version", 3);
         ListTag tasks = new ListTag();
         villagerTasks.forEach((villager, task) -> {
             CompoundTag saved = new CompoundTag();
@@ -94,7 +101,9 @@ final class KingdomSavedData extends SavedData {
             saved.putString("Name", kingdom.name);
             saved.putUUID("Ruler", kingdom.ruler);
             saved.putUUID("Capital", kingdom.capital);
-            if (kingdom.constructionMinister != null) saved.putUUID("ConstructionMinister", kingdom.constructionMinister);
+            CompoundTag ministers = new CompoundTag();
+            kingdom.ministers.forEach((office, minister) -> ministers.putUUID(office.id(), minister));
+            saved.put("Ministers", ministers);
             saved.put("Citizens", writeIds(kingdom.citizens));
             saved.put("Invitations", writeIds(kingdom.invitations));
             savedKingdoms.add(saved);
@@ -177,7 +186,7 @@ final class KingdomSavedData extends SavedData {
         final UUID capital;
         final Set<UUID> citizens = new HashSet<>();
         final Set<UUID> invitations = new HashSet<>();
-        UUID constructionMinister;
+        final Map<KingdomOffice, UUID> ministers = new EnumMap<>(KingdomOffice.class);
 
         Kingdom(UUID id, String name, UUID ruler, UUID capital) {
             this.id = id;
@@ -187,7 +196,8 @@ final class KingdomSavedData extends SavedData {
         }
 
         boolean canCommission(UUID player) {
-            return ruler.equals(player) || (player.equals(constructionMinister) && citizens.contains(player));
+            return ruler.equals(player)
+                    || (player.equals(ministers.get(KingdomOffice.CONSTRUCTION_AND_HOUSING)) && citizens.contains(player));
         }
     }
 

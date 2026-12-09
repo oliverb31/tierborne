@@ -11,10 +11,10 @@ Increment the patch version in `gradle.properties` for each subsequent kingdom r
 | Founding | A player places a Town Hall block at a generated vanilla village and explicitly confirms founding. |
 | Ownership | Only a player can rule. A player can rule one kingdom at a time. Each kingdom has exactly one settlement, which is its capital. |
 | Territory | Save the smallest north-aligned square that encloses the village's generated footprint. It limits kingdom construction projects and grants no block protection. Toggle a tall border outline at the Town Hall or show it by holding the ruler-bound staff. |
-| Citizens and offices | Founding enrolls villagers with claimed beds inside the square and requires at least one such resident. Players can join as citizens. The Minister of Construction and Housing can be a player or NPC citizen. |
+| Citizens and offices | Founding requires at least one villager with a claimed bed inside the square. The population includes registered NPC residents and player citizens, including the ruler. The Minister of Construction and Housing can be a player or NPC citizen. |
 | Commissioning | The ruler or a player Minister of Construction and Housing chooses an approved schematic and its site. The ruler can perform every action available to a minister. |
 | Construction | Pick a building and choose a plot with the temporary survey tool. Assign NPC residents, fund the project with actual Minecraft items, and explicitly start construction. |
-| First playable objective | Complete a small building such as a granary and give it a tangible settlement benefit. |
+| First playable objective | Complete a Storage House and use its communal storage. |
 
 NPC-run kingdoms, diplomacy, war, trade, and interactions between kingdoms are future work. Extra settlements, deliberate border expansion, and the economy beyond project materials are also outside the first release.
 
@@ -49,12 +49,14 @@ Record citizenship separately from a villager's current position. At founding, e
 
 Store the office assignment separately from the permission to act. If an NPC is appointed, the ruler still chooses and approves construction. The ruler retains all minister powers even when a position is vacant. A dead NPC minister frees the office. An unloaded NPC retains it. Player citizenship uses invitations and acceptance.
 
+The Town Hall's Government tab lists Construction and Housing, Foreign Affairs, Defence, and Agriculture. The ruler fills a vacancy from a separate list of player citizens or resident NPCs. A citizen can hold multiple offices at once. Only Construction and Housing has gameplay permissions at present.
+
 ## Construction and building funds
 
-1. **Pick a building and plot.** Choose its type and rotation. The temporary Plot Survey Tool shows a live footprint while held. Right-click to confirm the plot. If the server rejects it for terrain, an obstruction, a border crossing, or overlap with another plot, the tool stays active so the player can try again.
+1. **Pick a building and plot.** Choose its type and rotation, or clear the selection to return to the catalog. The temporary Plot Survey Tool shows a live footprint while held. Press R to rotate 90 degrees and right-click to confirm the plot. If the server rejects it for terrain, an obstruction, a border crossing, or overlap with another plot, the tool stays active so the player can try again.
 2. **Assign and fund.** The confirmed plot goes into **Ongoing Projects**. Open the specific project to assign resident villagers and deposit materials against its exact bill. Each resident can have only one task at a time. Deposits accept up to the remaining quantity and keep other items in the player's inventory.
 3. **Start construction.** The ruler or player minister explicitly dispatches the crew once the project has at least one builder and is fully funded. Block placement waits until an assigned villager reaches a staging spot. By default, each builder adds one block per second. The crew cap is one slot per 24 blueprint blocks, rounded up, to a maximum of six. The council shows remaining build time. Construction pauses if the last builder is removed or dies, and a replacement crew must reach the site to resume.
-4. **Build and complete.** The server places blocks in stages while assigned villagers gather at reachable staging spots. Successful pathfinding to an individual block is never a prerequisite for placing it. The finished granary is registered at its plot and provides communal barrel storage.
+4. **Build and complete.** The server places blocks in stages while assigned villagers gather at reachable staging spots. Successful pathfinding to an individual block is never a prerequisite for placing it. A new Storage House has four communal barrels. Existing projects from the original one-barrel blueprint keep their layout and material bill.
 
 A project should remember its schematic version, rotation, origin, owning settlement, placement progress, and deposited items. Keep project funds separate even if the council presents a combined supply view. Use a server-approved material bill with each blueprint. Doors, beds, slabs, and blocks with placement side effects make a raw count of block states unreliable. Begin with simple templates or explicitly support and test those cases.
 
@@ -93,8 +95,8 @@ Run `./gradlew.bat build` after implementation. Use `./gradlew.bat runClient` fo
 
 Border expansion is a deliberate Town Hall action. The ruler or an authorized minister previews the proposed extension and sees which requirements are met. The server checks adjacency and overlap before confirming the new boundary or charging any cost. Keep a settlement's territory separate from its Town Hall so moving the hall does not shift the border. A later map should show settlement borders, construction plots, and kingdom affiliation as different information.
 
-- **Population.** Require a minimum number of registered residents in the settlement. Use the saved roster so an unloaded villager still counts and a visitor does not.
-- **Buildings.** Require completed buildings, with specific types where they fit the expansion tier. A finished granary could qualify for the first expansion, while a blueprint or an unfinished shell does not.
+- **Population.** Require a minimum number of registered residents, including players. Use saved membership so offline players and unloaded villagers still count, while visitors do not. Once kingdoms can have multiple settlements, give each player citizen a home settlement so they count only once toward local expansion.
+- **Buildings.** Require completed buildings, with specific types where they fit the expansion tier. A finished Storage House could qualify for the first expansion, while a blueprint or an unfinished shell does not.
 - **Cost.** Consider requiring a materials payment, a treasury payment once a kingdom economy exists, or both. Show the cost before confirmation and keep the payment and boundary update together so a failed expansion does not consume supplies.
 
 Population and buildings unlock the option to expand. The boundary changes only after an authorized player confirms it. Set exact thresholds, building requirements, prices, and expansion sizes through playtesting.
@@ -113,7 +115,7 @@ Add the shared kingdom stockpile shortly before or alongside trade. Support both
 
 ### Building images and material variants
 
-Replace the blank Granary Preview panel with a reference image of the selected building. Continue using the live survey footprint for placement.
+Replace the blank Storage House Preview panel with a reference image of the selected building. Continue using the live survey footprint for placement.
 
 Let a blueprint request a compatible material group where the exact block is cosmetic. A planks requirement should accept any supported plank variant, with the deposited variant reflected in the completed building. Preserve the actual variants in the project fund and cancellation refunds. Keep exact requirements for functional blocks and define how mixed variants are placed so players can choose a consistent theme.
 
@@ -140,5 +142,5 @@ NPC kingdoms would use the same settlement and project rules, but require an exp
 ## Open decisions for implementation
 
 - **Founding setup.** Pick the Town Hall recipe. Decide how much of the village must be loaded to preview and confirm the census.
-- **First blueprint.** Confirm the granary, its materials, and what storage it grants. Set a build pace that lets players see progress without making a small build feel stalled.
+- **First blueprint.** Playtest the Storage House materials, storage capacity, and build pace.
 - **Repair and recovery.** Decide exactly how a ruler rebinds a lost hall, and whether crown transfer belongs in the first release or follows it. Keep the ruler ID separate from the kingdom's identity in either case.

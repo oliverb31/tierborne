@@ -108,7 +108,7 @@ public final class KingdomService {
         int slot = -1;
         if (settlement == null || !data.kingdoms.get(settlement.kingdom).canCommission(player.getUUID())) {
             message = "Only the ruler or a player Minister of Construction and Housing can survey a plot.";
-        } else if (!KingdomBlueprint.GRANARY_ID.equals(packet.first())) {
+        } else if (!KingdomBlueprint.STORAGE_HOUSE_ID.equals(packet.first())) {
             message = "Select an available building before surveying a plot.";
         } else {
             clearSurveyTool(player);
@@ -152,7 +152,7 @@ public final class KingdomService {
                 || !packet.hall().equals(NbtUtils.readBlockPos(tool.getCompound("Hall")))
                 || !packet.first().equals(tool.getString("Blueprint"))) {
             message = "Hold the matching Plot Survey Tool to select a plot.";
-        } else if (!nearby(player, packet.plot()) || packet.rotation() > 3 || !KingdomBlueprint.GRANARY_ID.equals(packet.first())) {
+        } else if (!nearby(player, packet.plot()) || packet.rotation() > 3 || !KingdomBlueprint.STORAGE_HOUSE_ID.equals(packet.first())) {
             message = "Choose a nearby plot for the selected building.";
         } else {
             message = KingdomConstruction.checkPlot(level, settlement, packet.plot());
@@ -162,7 +162,7 @@ public final class KingdomService {
                 data.setDirty();
                 clearSurveyTool(player);
                 confirmed = true;
-                message = "Granary plot confirmed. Open it under Ongoing Projects to assign builders and fund construction.";
+                message = "Storage House plot confirmed. Open it under Ongoing Projects to assign builders and fund construction.";
             }
         }
         CompoundTag state = confirmed ? snapshot(player, packet.hall(), message) : new CompoundTag();
@@ -237,7 +237,7 @@ public final class KingdomService {
                 data.setDirty();
                 yield "You joined " + kingdom.name + ".";
             }
-            case APPOINT_CONSTRUCTION_MINISTER, REMOVE_CONSTRUCTION_MINISTER -> appoint(player, packet, data, settlement, kingdom);
+            case APPOINT_MINISTER, REMOVE_MINISTER -> appoint(player, packet, data, settlement, kingdom);
             case CLAIM_STAFF -> claimStaff(player, settlement, kingdom);
             case ASSIGN_BUILDER, REMOVE_BUILDER, START -> manageConstruction(player, packet, data, settlement, kingdom);
             case DEPOSIT, CANCEL -> fundAction(player, packet, data, settlement, kingdom);
@@ -292,7 +292,7 @@ public final class KingdomService {
             if (builders.size() == 1) project.crewArrived = false;
             return "Builder removed." + (project.started && builders.size() == 1 ? " Construction paused." : "");
         }
-        if (builders.size() >= KingdomConstruction.crewLimit()) return "This project's crew is full.";
+        if (builders.size() >= KingdomConstruction.crewLimit(project)) return "This project's crew is full.";
         if (!data.assignTask(resident, task)) return "That villager already has a task. Remove their current assignment first.";
         return citizenName(player.getLevel(), resident) + " assigned to construction.";
     }
@@ -311,21 +311,22 @@ public final class KingdomService {
 
     private static String appoint(ServerPlayer player, KingdomActionPacket packet, KingdomSavedData data,
                                   Settlement settlement, Kingdom kingdom) {
-        if (!kingdom.ruler.equals(player.getUUID())) return "Only the ruler can appoint or remove the Minister of Construction and Housing.";
-        if (packet.action() == KingdomActionPacket.Action.REMOVE_CONSTRUCTION_MINISTER) {
-            if (kingdom.constructionMinister == null) return "The Minister of Construction and Housing office is already vacant.";
-            kingdom.constructionMinister = null;
+        if (!kingdom.ruler.equals(player.getUUID())) return "Only the ruler can appoint or remove ministers.";
+        KingdomOffice office = KingdomOffice.byId(packet.first());
+        if (office == null) return "That ministerial office does not exist.";
+        if (packet.action() == KingdomActionPacket.Action.REMOVE_MINISTER) {
+            if (kingdom.ministers.remove(office) == null) return "That office is already vacant.";
             data.setDirty();
-            return "Minister of Construction and Housing removed from office.";
+            return office.title() + " removed from office.";
         }
-        UUID citizen = parseId(packet.first());
+        UUID citizen = parseId(packet.second());
         if (citizen == null || citizen.equals(kingdom.ruler)
                 || (!kingdom.citizens.contains(citizen) && !settlement.residents.contains(citizen))) {
-            return "Select a player citizen or resident villager to appoint as Minister of Construction and Housing.";
+            return "Select a player citizen or resident villager to fill this position.";
         }
-        kingdom.constructionMinister = citizen;
+        if (kingdom.ministers.putIfAbsent(office, citizen) != null) return "That position has already been filled.";
         data.setDirty();
-        return citizenName(player.getLevel(), citizen) + " appointed Minister of Construction and Housing.";
+        return citizenName(player.getLevel(), citizen) + " appointed " + office.title() + ".";
     }
 
     private static String fundAction(ServerPlayer player, KingdomActionPacket packet, KingdomSavedData data,
@@ -383,18 +384,19 @@ public final class KingdomService {
         state.put("Territory", settlement.territory.save());
         state.putInt("Residents", settlement.residents.size());
         state.putInt("PlayerCitizens", kingdom.citizens.size());
+        state.putInt("Population", settlement.residents.size() + kingdom.citizens.size());
         state.putInt("Buildings", settlement.buildings.size());
         state.putBoolean("Ruler", kingdom.ruler.equals(actor));
         state.putBoolean("Citizen", kingdom.citizens.contains(actor));
         state.putBoolean("CanCommission", kingdom.canCommission(actor));
         state.putBoolean("Invited", kingdom.invitations.contains(actor));
-        if (kingdom.constructionMinister != null) {
-            state.putString("Minister", citizenName(level, kingdom.constructionMinister));
-        }
+        CompoundTag ministers = new CompoundTag();
+        kingdom.ministers.forEach((office, minister) -> ministers.putString(office.id(), citizenName(level, minister)));
+        state.put("Ministers", ministers);
         if (kingdom.ruler.equals(actor)) {
             ListTag citizens = new ListTag();
-            kingdom.citizens.stream().filter(id -> !id.equals(actor)).sorted().forEach(id -> addCitizen(citizens, level, id));
-            settlement.residents.stream().sorted().forEach(id -> addCitizen(citizens, level, id));
+            kingdom.citizens.stream().filter(id -> !id.equals(actor)).sorted().forEach(id -> addCitizen(citizens, level, id, false));
+            settlement.residents.stream().sorted().forEach(id -> addCitizen(citizens, level, id, true));
             state.put("Citizens", citizens);
         }
         ListTag projects = new ListTag();
@@ -428,10 +430,10 @@ public final class KingdomService {
             state.putUUID("Project", project.id);
             state.put("ProjectOrigin", NbtUtils.writeBlockPos(project.origin));
             state.putInt("Placed", project.placed);
-            state.putInt("Total", KingdomBlueprint.blockCount());
+            state.putInt("Total", KingdomConstruction.blockCount(project));
             state.putString("Status", KingdomConstruction.status(level, settlement, project, builders.size()));
             ListTag materials = new ListTag();
-            KingdomConstruction.materials().forEach((item, count) -> {
+            KingdomConstruction.materials(project).forEach((item, count) -> {
                 CompoundTag material = new CompoundTag();
                 material.putString("Item", item);
                 material.putInt("Needed", count);
@@ -442,7 +444,7 @@ public final class KingdomService {
             state.putBoolean("Funded", project.funded);
             state.putBoolean("Started", project.started);
             state.putInt("Builders", builders.size());
-            state.putInt("CrewLimit", KingdomConstruction.crewLimit());
+            state.putInt("CrewLimit", KingdomConstruction.crewLimit(project));
             state.putInt("RemainingSeconds", KingdomConstruction.remainingSeconds(project, builders.size()));
             if (kingdom.canCommission(actor)) {
                 ListTag crew = new ListTag();
@@ -523,6 +525,11 @@ public final class KingdomService {
             return KingdomCitizenNames.name(villager).getString();
         }
         if (isResident(KingdomSavedData.get(level.getServer()), id)) return KingdomCitizenNames.generatedName(id);
+        var profiles = level.getServer().getProfileCache();
+        if (profiles != null) {
+            var profile = profiles.get(id);
+            if (profile.isPresent()) return profile.get().getName();
+        }
         return "Citizen #" + id.toString().substring(0, 6);
     }
 
@@ -530,10 +537,11 @@ public final class KingdomService {
         return data.settlements.values().stream().anyMatch(settlement -> settlement.residents.contains(id));
     }
 
-    private static void addCitizen(ListTag citizens, ServerLevel level, UUID id) {
+    private static void addCitizen(ListTag citizens, ServerLevel level, UUID id, boolean npc) {
         CompoundTag member = new CompoundTag();
         member.putUUID("Id", id);
         member.putString("Name", citizenName(level, id));
+        member.putBoolean("Npc", npc);
         citizens.add(member);
     }
 
@@ -570,7 +578,7 @@ public final class KingdomService {
         for (Settlement settlement : data.settlements.values()) {
             if (!settlement.residents.remove(villager.getUUID())) continue;
             Kingdom kingdom = data.kingdoms.get(settlement.kingdom);
-            if (villager.getUUID().equals(kingdom.constructionMinister)) kingdom.constructionMinister = null;
+            kingdom.ministers.values().removeIf(villager.getUUID()::equals);
             VillagerTask previous = data.task(villager.getUUID());
             data.removeTask(villager.getUUID());
             if (previous != null) {

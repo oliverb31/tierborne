@@ -2,6 +2,7 @@ package com.ollie.tierborne.client.screen;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.ollie.tierborne.kingdom.KingdomBlueprint;
+import com.ollie.tierborne.kingdom.KingdomOffice;
 import com.ollie.tierborne.network.KingdomActionPacket;
 import com.ollie.tierborne.network.KingdomActionPacket.Action;
 import com.ollie.tierborne.network.KingdomScreenPacket;
@@ -22,17 +23,21 @@ import java.util.List;
 import java.util.UUID;
 
 public final class KingdomScreen extends Screen {
+    private enum Page { DASHBOARD, GOVERNMENT, CONSTRUCTION, RESOURCES }
+
     private final BlockPos hall;
     private CompoundTag state;
-    private boolean construction;
-    private boolean resources;
+    private Page page = Page.DASHBOARD;
     private boolean ongoing;
+    private boolean materialsView;
     private String kingdomName = "";
     private String capitalName = "";
     private String inviteName = "";
     private String localMessage = "";
     private String blueprint = "";
-    private int selectedCitizen;
+    private KingdomOffice fillingOffice;
+    private Boolean npcCandidates;
+    private int candidatePage;
     private int selectedBuilder;
     private int rotation;
     private int statusTicks;
@@ -66,6 +71,10 @@ public final class KingdomScreen extends Screen {
             return;
         }
         selectedProject = state.hasUUID("Project") ? state.getUUID("Project") : null;
+        if (fillingOffice != null && !minister(fillingOffice).isEmpty()) {
+            fillingOffice = null;
+            npcCandidates = null;
+        }
         rebuildWidgets();
     }
 
@@ -77,7 +86,7 @@ public final class KingdomScreen extends Screen {
         int top = top();
         int inner = panelWidth() - 24;
         button(left + 12, top + 192, 76, "Refresh", () -> send(Action.REFRESH, "", ""));
-        boolean dashboard = !construction && !resources;
+        boolean dashboard = page == Page.DASHBOARD;
         if (dashboard && state.contains("Territory")) {
             CompoundTag territory = state.getCompound("Territory");
             button(left + 93, top + 192, 90, KingdomSurvey.borderShown(territory) ? "Hide Border" : "Show Border", () -> {
@@ -96,39 +105,101 @@ public final class KingdomScreen extends Screen {
             button(left + 12, top + 157, inner, "Found Kingdom",
                     () -> send(Action.FOUND, kingdomName, capitalName)).active = state.getString("Blocker").isEmpty();
         } else {
-            int nav = (inner - 8) / 3;
-            button(left + 12, top + 48, nav, "Dashboard", () -> switchPage(false, false)).active = !dashboard;
-            button(left + 16 + nav, top + 48, nav, "Construction", () -> switchPage(true, false)).active = !construction;
-            if (dashboard && state.getBoolean("Citizen")) {
-                button(left + 20 + nav * 2, top + 48, nav, "Resources", () -> switchPage(false, true));
+            boolean citizen = state.getBoolean("Citizen");
+            int tabs = citizen ? 4 : 3;
+            int nav = (inner - 4 * (tabs - 1)) / tabs;
+            navButton(left + 12, top + 48, nav, "Dashboard", Page.DASHBOARD);
+            navButton(left + 16 + nav, top + 48, nav, "Government", Page.GOVERNMENT);
+            navButton(left + 20 + nav * 2, top + 48, nav, "Construction", Page.CONSTRUCTION);
+            if (citizen) navButton(left + 24 + nav * 3, top + 48, nav, "Resources", Page.RESOURCES);
+            switch (page) {
+                case CONSTRUCTION -> constructionWidgets(left, top, inner);
+                case GOVERNMENT -> governmentWidgets(left, top, inner);
+                case DASHBOARD -> dashboardWidgets(left, top, inner);
+                case RESOURCES -> { }
             }
-            if (construction) constructionWidgets(left, top, inner);
-            else if (dashboard) councilWidgets(left, top, inner);
         }
     }
 
-    private void councilWidgets(int left, int top, int inner) {
+    private void navButton(int x, int y, int width, String label, Page destination) {
+        button(x, y, width, label, () -> switchPage(destination)).active = page != destination;
+    }
+
+    private void dashboardWidgets(int left, int top, int inner) {
         if (state.getBoolean("Invited")) {
             button(left + 12, top + 108, inner, "Accept citizenship", () -> send(Action.ACCEPT, "", ""));
         }
         if (!state.getBoolean("Ruler")) return;
         primary = input(left + 12, top + 109, inner - 74, 16, "Online player's name", inviteName, value -> inviteName = value);
         button(left + 14 + inner - 74, top + 109, 72, "Invite", () -> send(Action.INVITE, inviteName, ""));
-        List<CompoundTag> citizens = citizens();
-        if (!citizens.isEmpty()) {
-            int selection = Math.floorMod(selectedCitizen, citizens.size());
-            CompoundTag candidate = citizens.get(selection);
-            button(left + 12, top + 135, inner - 74, font.plainSubstrByWidth(candidate.getString("Name"), inner - 82),
-                    () -> {
-                        selectedCitizen++;
-                        rebuildWidgets();
-                    });
-            button(left + 14 + inner - 74, top + 135, 72, "Appoint",
-                    () -> send(Action.APPOINT_CONSTRUCTION_MINISTER, candidate.getUUID("Id").toString(), ""));
+    }
+
+    private void governmentWidgets(int left, int top, int inner) {
+        if (!state.getBoolean("Ruler")) return;
+        if (fillingOffice == null) {
+            int row = 0;
+            for (KingdomOffice office : KingdomOffice.values()) {
+                int y = top + 75 + 26 * row++;
+                if (minister(office).isEmpty()) {
+                    button(left + inner - 70, y, 82, "Fill Position", () -> chooseOffice(office));
+                } else {
+                    button(left + inner - 51, y, 63, "Remove", () -> send(Action.REMOVE_MINISTER, office.id(), ""));
+                }
+            }
+            return;
         }
-        if (state.contains("Minister")) {
-            button(left + 12, top + 159, 115, "Remove Minister", () -> send(Action.REMOVE_CONSTRUCTION_MINISTER, "", ""));
+        button(left + 93, top + 192, 78, "Back", () -> {
+            if (npcCandidates == null) fillingOffice = null;
+            chooseCandidates(null);
+        });
+        if (npcCandidates == null) {
+            int half = (inner - 4) / 2;
+            button(left + 12, top + 108, half, "Player", () -> chooseCandidates(false));
+            button(left + 16 + half, top + 108, half, "NPC", () -> chooseCandidates(true));
+            return;
         }
+        List<CompoundTag> options = candidates();
+        int lastPage = Math.max(0, (options.size() - 1) / 3);
+        candidatePage = Math.min(lastPage, candidatePage);
+        for (int row = 0; row < 3 && candidatePage * 3 + row < options.size(); row++) {
+            CompoundTag candidate = options.get(candidatePage * 3 + row);
+            String name = candidate.getString("Name");
+            String label = options.stream().filter(other -> other.getString("Name").equals(name)).count() > 1
+                    ? name + " (#" + candidate.getUUID("Id").toString().substring(0, 6) + ")" : name;
+            button(left + 12, top + 98 + row * 24, inner, font.plainSubstrByWidth(label, inner - 8),
+                    () -> send(Action.APPOINT_MINISTER, fillingOffice.id(), candidate.getUUID("Id").toString()));
+        }
+        if (lastPage > 0) {
+            button(left + 176, top + 192, 65, "Previous", () -> changeCandidatePage(-1)).active = candidatePage > 0;
+            button(left + 246, top + 192, 55, "Next", () -> changeCandidatePage(1)).active = candidatePage < lastPage;
+        }
+    }
+
+    private String minister(KingdomOffice office) {
+        return state.getCompound("Ministers").getString(office.id());
+    }
+
+    private void chooseOffice(KingdomOffice office) {
+        fillingOffice = office;
+        chooseCandidates(null);
+    }
+
+    private void chooseCandidates(Boolean npc) {
+        npcCandidates = npc;
+        candidatePage = 0;
+        rebuildWidgets();
+    }
+
+    private void changeCandidatePage(int step) {
+        candidatePage += step;
+        rebuildWidgets();
+    }
+
+    private List<CompoundTag> candidates() {
+        return state.getList("Citizens", Tag.TAG_COMPOUND).stream().map(tag -> (CompoundTag) tag)
+                .filter(member -> member.getBoolean("Npc") == npcCandidates)
+                .sorted(java.util.Comparator.comparing(member -> member.getString("Name"), String.CASE_INSENSITIVE_ORDER))
+                .toList();
     }
 
     private void constructionWidgets(int left, int top, int inner) {
@@ -146,7 +217,7 @@ public final class KingdomScreen extends Screen {
         for (int row = 0; row < 3 && projectPage * 3 + row < projects.size(); row++) {
             CompoundTag project = projects.getCompound(projectPage * 3 + row);
             String plot = NbtUtils.readBlockPos(project.getCompound("Origin")).toShortString();
-            String label = "Granary at " + plot + "  •  " + project.getString("Status");
+            String label = KingdomBlueprint.STORAGE_HOUSE_NAME + " at " + plot + "  •  " + project.getString("Status");
             button(left + 12, top + 94 + row * 22, inner, font.plainSubstrByWidth(label, inner - 8),
                     () -> send(Action.OPEN_PROJECT, project.getUUID("Id").toString(), ""));
         }
@@ -164,6 +235,7 @@ public final class KingdomScreen extends Screen {
     private void changeConstructionTab(boolean showOngoing) {
         ongoing = showOngoing;
         selectedProject = null;
+        materialsView = false;
         localMessage = "";
         rebuildWidgets();
     }
@@ -171,10 +243,15 @@ public final class KingdomScreen extends Screen {
     private void buildWidgets(int left, int top, int inner) {
         if (ongoing && selectedProject != null) {
             String id = selectedProject.toString();
-            int actionWidth = (inner - 8) / 3;
-            if (state.getBoolean("Citizen") && !state.getBoolean("Funded")) {
-                button(left + 12, top + 158, actionWidth, "Deposit items", () -> send(Action.DEPOSIT, id, ""));
+            if (materialsView) {
+                if (state.getBoolean("Citizen") && !state.getBoolean("Funded")) {
+                    button(left + 12, top + 158, inner, "Deposit needed items", () -> send(Action.DEPOSIT, id, ""));
+                }
+                button(left + 93, top + 192, 86, "Project", () -> showMaterials(false));
+                return;
             }
+            int actionWidth = (inner - 8) / 3;
+            button(left + 12, top + 158, actionWidth, "Materials", () -> showMaterials(true));
             if (state.getBoolean("CanCommission")) {
                 crewWidgets(left, top, inner, id);
                 if (!state.getBoolean("Started")) {
@@ -186,24 +263,35 @@ public final class KingdomScreen extends Screen {
                     minecraft.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(confirmed -> {
                         minecraft.setScreen(this);
                         if (confirmed) send(Action.CANCEL, id, "");
-                    }, Component.literal("Cancel granary project?"),
+                    }, Component.literal("Cancel Storage House project?"),
                             Component.literal("Unused materials go to you. Completed blocks stay in place.")));
                 });
             }
             button(left + 93, top + 192, 86, "Project List", () -> changeConstructionTab(true));
         } else if (state.getBoolean("CanCommission") && blueprint.isEmpty()) {
-            button(left + 12, top + 103, inner, "Select Granary", () -> {
-                blueprint = KingdomBlueprint.GRANARY_ID;
+            button(left + 12, top + 103, inner, KingdomBlueprint.STORAGE_HOUSE_NAME, () -> {
+                blueprint = KingdomBlueprint.STORAGE_HOUSE_ID;
                 rebuildWidgets();
             });
         } else if (state.getBoolean("CanCommission")) {
             button(left + inner - 70, top + 103, 82, "Rotate " + (rotation * 90) + "°", () -> {
-                rotation = (rotation + 1) % 4;
+                rotateBlueprint();
                 rebuildWidgets();
             });
-            button(left + 12, top + 103, inner - 86, "Preview Granary", () -> minecraft.setScreen(new KingdomBlueprintPreview(this)));
-            button(left + 12, top + 130, inner, "Pick plot in world", () -> send(Action.SURVEY, blueprint, ""));
+            button(left + 12, top + 103, inner - 86, "Preview Storage House", () -> minecraft.setScreen(new KingdomBlueprintPreview(this)));
+            int pickWidth = inner - 104;
+            button(left + 12, top + 130, pickWidth, "Pick plot in world", () -> send(Action.SURVEY, blueprint, ""));
+            button(left + 16 + pickWidth, top + 130, 100, "Clear Selection", () -> {
+                blueprint = "";
+                rotation = 0;
+                rebuildWidgets();
+            });
         }
+    }
+
+    private void showMaterials(boolean visible) {
+        materialsView = visible;
+        rebuildWidgets();
     }
 
     private void crewWidgets(int left, int top, int inner, String project) {
@@ -226,6 +314,11 @@ public final class KingdomScreen extends Screen {
         return rotation;
     }
 
+    int rotateBlueprint() {
+        rotation = (rotation + 1) % 4;
+        return rotation * 90;
+    }
+
     CompoundTag surveyTerritory() {
         return state.getCompound("Territory");
     }
@@ -243,9 +336,9 @@ public final class KingdomScreen extends Screen {
     }
 
     void plotConfirmed(CompoundTag update) {
-        construction = true;
-        resources = false;
+        page = Page.CONSTRUCTION;
         ongoing = true;
+        materialsView = false;
         state = update;
         selectedProject = null;
         var projects = state.getList("Projects", Tag.TAG_COMPOUND);
@@ -253,16 +346,14 @@ public final class KingdomScreen extends Screen {
         minecraft.setScreen(this);
     }
 
-    private void switchPage(boolean build, boolean stockpile) {
-        construction = build;
-        resources = stockpile;
+    private void switchPage(Page destination) {
+        page = destination;
         selectedProject = null;
+        materialsView = false;
+        fillingOffice = null;
+        npcCandidates = null;
         localMessage = "";
         rebuildWidgets();
-    }
-
-    private List<CompoundTag> citizens() {
-        return state.getList("Citizens", Tag.TAG_COMPOUND).stream().map(tag -> (CompoundTag) tag).toList();
     }
 
     private EditBox input(int x, int y, int width, int length, String hint, String value,
@@ -310,9 +401,11 @@ public final class KingdomScreen extends Screen {
                 line(pose, "Founding citizens with claimed beds: " + state.getInt("Residents"), 49, RpgUi.TEXT);
                 line(pose, "Confirming makes this village your capital.", 66, RpgUi.MUTED);
             }
-        } else if (construction) {
+        } else if (page == Page.CONSTRUCTION) {
             renderConstruction(pose);
-        } else if (resources) {
+        } else if (page == Page.GOVERNMENT) {
+            renderGovernment(pose);
+        } else if (page == Page.RESOURCES) {
             line(pose, "Kingdom Resources", 77, RpgUi.GOLD);
             line(pose, "Shared stockpile deposits are planned.", 96, RpgUi.TEXT);
             var reserved = state.getList("ReservedResources", Tag.TAG_COMPOUND);
@@ -322,9 +415,12 @@ public final class KingdomScreen extends Screen {
                 line(pose, materialName(material) + " × " + material.getInt("Count"), 125 + 11 * index, RpgUi.TEXT);
             }
         } else {
-            line(pose, "Residents: " + state.getInt("Residents") + "  •  Players: " + state.getInt("PlayerCitizens"), 75, RpgUi.TEXT);
-            line(pose, "Minister of Construction and Housing: "
-                    + (state.contains("Minister") ? state.getString("Minister") : "Vacant"), 89, RpgUi.MUTED);
+            int villagers = state.getInt("Residents");
+            int players = state.getInt("PlayerCitizens");
+            int residents = state.contains("Population", Tag.TAG_INT) ? state.getInt("Population") : villagers + players;
+            line(pose, "Residents: " + residents + "  •  Players: " + players + "  •  NPCs: " + villagers, 75, RpgUi.TEXT);
+            line(pose, "Ongoing projects: " + state.getList("Projects", Tag.TAG_COMPOUND).size()
+                    + "  •  Completed buildings: " + state.getInt("Buildings"), 89, RpgUi.MUTED);
         }
         String message = localMessage.isEmpty() ? state.getString("Message") : localMessage;
         if (!message.isEmpty()) {
@@ -336,9 +432,26 @@ public final class KingdomScreen extends Screen {
         super.render(pose, mouseX, mouseY, partialTick);
     }
 
+    private void renderGovernment(PoseStack pose) {
+        if (fillingOffice != null) {
+            line(pose, fillingOffice.title(), 78, RpgUi.GOLD);
+            if (npcCandidates != null && candidates().isEmpty()) {
+                line(pose, npcCandidates ? "No resident NPCs to appoint." : "No player citizens to appoint.", 104, RpgUi.MUTED);
+            }
+            return;
+        }
+        int row = 0;
+        for (KingdomOffice office : KingdomOffice.values()) {
+            int y = 75 + 26 * row++;
+            String occupant = minister(office);
+            line(pose, office.title(), y, RpgUi.TEXT);
+            line(pose, occupant.isEmpty() ? "Vacant" : occupant, y + 11, RpgUi.MUTED);
+        }
+    }
+
     private void renderConstruction(PoseStack pose) {
         if (!ongoing) {
-            if (!blueprint.isEmpty()) line(pose, "Granary  •  5 × 5 plot  •  communal barrel storage", 157, RpgUi.MUTED);
+            if (!blueprint.isEmpty()) line(pose, "Storage House  •  5 × 5 plot  •  4 barrels", 157, RpgUi.MUTED);
             else if (!state.getBoolean("CanCommission")) line(pose, "Only the ruler or a player minister can open a new project.", 104, RpgUi.TEXT);
             return;
         }
@@ -346,23 +459,34 @@ public final class KingdomScreen extends Screen {
             if (state.getList("Projects", Tag.TAG_COMPOUND).isEmpty()) line(pose, "No ongoing projects.", 103, RpgUi.TEXT);
             return;
         }
-        line(pose, "Granary  •  " + state.getString("Status") + "  •  " + state.getInt("Placed") + "/" + state.getInt("Total"), 95, RpgUi.TEXT);
+        if (materialsView) {
+            renderMaterials(pose);
+            return;
+        }
+        line(pose, "Storage House  •  " + state.getString("Status") + "  •  " + state.getInt("Placed") + "/" + state.getInt("Total"), 95, RpgUi.TEXT);
         int seconds = state.getInt("RemainingSeconds");
         line(pose, "Builders: " + state.getInt("Builders") + "/" + state.getInt("CrewLimit")
                 + "  •  " + (seconds < 0 ? "Assign a builder for an estimate" : formatTime(seconds) + " of build time remaining"),
                 105, RpgUi.MUTED);
-        if (state.getBoolean("Funded")) return;
-        int index = 0;
-        for (Tag tag : state.getList("Materials", Tag.TAG_COMPOUND)) {
-            CompoundTag material = (CompoundTag) tag;
-            String label = materialName(material);
-            int column = (panelWidth() - 24) / 4;
-            String count = " " + material.getInt("Funded") + "/" + material.getInt("Needed");
-            String labelWithCount = font.plainSubstrByWidth(label, Math.max(0, column - 4 - font.width(count))) + count;
-            drawString(pose, font, labelWithCount,
-                    left() + 12 + column * index, top() + 116, RpgUi.TEXT);
-            index++;
+    }
+
+    private void renderMaterials(PoseStack pose) {
+        boolean funded = state.getBoolean("Funded");
+        line(pose, "Storage House Materials", 97, RpgUi.GOLD);
+        rightLine(pose, funded ? "Reserved / Total" : "Deposited / Needed", 97, RpgUi.MUTED);
+        int y = 111;
+        for (Tag materialTag : state.getList("Materials", Tag.TAG_COMPOUND)) {
+            CompoundTag material = (CompoundTag) materialTag;
+            int reserved = material.getInt("Funded");
+            int total = material.getInt("Needed");
+            line(pose, materialName(material), y, RpgUi.TEXT);
+            rightLine(pose, reserved + " / " + total, y, funded || reserved >= total ? RpgUi.TEXT : RpgUi.GOLD);
+            y += 11;
         }
+    }
+
+    private void rightLine(PoseStack pose, String text, int y, int colour) {
+        drawString(pose, font, text, left() + panelWidth() - 12 - font.width(text), top() + y, colour);
     }
 
     private static String materialName(CompoundTag material) {
@@ -380,7 +504,8 @@ public final class KingdomScreen extends Screen {
     public void tick() {
         if (primary != null) primary.tick();
         if (secondary != null) secondary.tick();
-        if (!construction || !ongoing || selectedProject == null || !state.getBoolean("Started") || minecraft.player == null) return;
+        if (page != Page.CONSTRUCTION || !ongoing || selectedProject == null || !state.getBoolean("Started")
+                || minecraft.player == null) return;
         if (++statusTicks % 40 == 0 && (nearby(hall)
                 || (state.contains("ProjectOrigin") && nearby(NbtUtils.readBlockPos(state.getCompound("ProjectOrigin")))))) {
             send(Action.REFRESH, "", "");

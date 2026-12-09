@@ -9,7 +9,7 @@ final class KingdomBlueprintPreview extends Screen {
     private final KingdomScreen parent;
 
     KingdomBlueprintPreview(KingdomScreen parent) {
-        super(Component.literal("Granary Preview"));
+        super(Component.literal("Storage House Preview"));
         this.parent = parent;
     }
 

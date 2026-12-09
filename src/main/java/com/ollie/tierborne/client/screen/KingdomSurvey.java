@@ -24,6 +24,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.lwjgl.glfw.GLFW;
 
 @Mod.EventBusSubscriber(modid = Tierborne.MOD_ID, value = Dist.CLIENT)
 public final class KingdomSurvey {
@@ -49,7 +50,7 @@ public final class KingdomSurvey {
         responseTicks = 0;
         minecraft.setScreen(null);
         minecraft.player.displayClientMessage(
-                Component.literal("Aim at the ground to preview. Right-click to select. Sneak + right-click to cancel."), true);
+                Component.literal("R: Rotate  •  Right-click: Select plot  •  Sneak + right-click: Cancel"), true);
     }
 
     static boolean borderShown(CompoundTag territory) {
@@ -67,6 +68,16 @@ public final class KingdomSurvey {
         if (minecraft.player != null) {
             minecraft.player.displayClientMessage(Component.literal("Kingdom border shown. Walk toward the gold outline."), true);
         }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onKey(InputEvent.Key event) {
+        if (event.getKey() != GLFW.GLFW_KEY_R || event.getAction() != GLFW.GLFW_PRESS) return;
+        Minecraft minecraft = Minecraft.getInstance();
+        if (picker == null || world != minecraft.level || minecraft.screen != null || !holdingPlotTool(minecraft)) return;
+        int degrees = picker.rotateBlueprint();
+        minecraft.player.displayClientMessage(
+                Component.literal("Rotation: " + degrees + "°  •  R: Rotate  •  Right-click: Select plot"), true);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

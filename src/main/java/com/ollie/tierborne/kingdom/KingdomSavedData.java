@@ -147,6 +147,22 @@ final class KingdomSavedData extends SavedData {
         return villagerTasks.get(villager);
     }
 
+    boolean isResident(UUID villager) {
+        return settlements.values().stream().anyMatch(settlement -> settlement.residents.contains(villager));
+    }
+
+    boolean isOnDuty(UUID villager) {
+        VillagerTask task = villagerTasks.get(villager);
+        if (task == null) return false;
+        return switch (task.type) {
+            case VillagerTask.CONSTRUCTION -> settlements.values().stream().anyMatch(settlement -> {
+                Project project = settlement.projects.get(task.target);
+                return project != null && project.started && project.funded;
+            });
+            default -> false;
+        };
+    }
+
     boolean assignTask(UUID villager, VillagerTask task) {
         if (villagerTasks.putIfAbsent(villager, task) != null) return false;
         setDirty();
@@ -174,8 +190,10 @@ final class KingdomSavedData extends SavedData {
     }
 
     record VillagerTask(String type, UUID target) {
+        static final String CONSTRUCTION = "tierborne:construction";
+
         static VillagerTask construction(UUID project) {
-            return new VillagerTask("tierborne:construction", project);
+            return new VillagerTask(CONSTRUCTION, project);
         }
     }
 

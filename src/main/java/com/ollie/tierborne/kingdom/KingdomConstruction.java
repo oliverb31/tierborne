@@ -215,7 +215,8 @@ final class KingdomConstruction {
         for (int i = 0; i < Math.min(builders.size(), crewLimit(project)); i++) {
             UUID id = builders.get(i);
             if (!(level.getEntity(id) instanceof Villager worker) || !worker.isAlive()
-                    || worker.isSleeping() || worker.distanceToSqr(origin.getX(), origin.getY(), origin.getZ()) > 64 * 64) continue;
+                    || worker.isSleeping() || KingdomVillagerAi.respondingToDanger(worker)
+                    || worker.distanceToSqr(origin.getX(), origin.getY(), origin.getZ()) > 64 * 64) continue;
             for (int offset = 0; offset < staging.size(); offset++) {
                 BlockPos spot = staging.get((i + offset) % staging.size());
                 if (!level.hasChunkAt(spot) || !level.isEmptyBlock(spot) || !level.isEmptyBlock(spot.above())

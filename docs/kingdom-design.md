@@ -111,6 +111,8 @@ Replace vanilla villager breeding for kingdom residents with a controlled popula
 
 Let players right-click an NPC citizen to see their vanilla profession and current kingdom task, including the assigned project or workplace. Farming and fishing can use the same one-task-per-villager rule as construction.
 
+Dispatched villagers are on duty. While on duty they skip vanilla social routines, and other villagers do not select them for gossip or breeding. They can still respond to danger and resume normal social behavior when released. Apply this policy to future task types when their work starts. Kingdom residents keep existing professions and no longer learn jobs by claiming vanilla workstations. Their beds and meeting points still work outside duty.
+
 Add the shared kingdom stockpile shortly before or alongside trade. Support both manual deposits and NPCs contributing the output of their assigned work. Later, the stockpile can reserve materials for projects or transfer them between settlements. Keep each transfer independent of visible couriers so unloading a chunk or losing a path does not duplicate or delete its contents.
 
 ### Building images and material variants

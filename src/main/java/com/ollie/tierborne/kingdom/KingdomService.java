@@ -524,17 +524,13 @@ public final class KingdomService {
         if (level.getEntity(id) instanceof Villager villager) {
             return KingdomCitizenNames.name(villager).getString();
         }
-        if (isResident(KingdomSavedData.get(level.getServer()), id)) return KingdomCitizenNames.generatedName(id);
+        if (KingdomSavedData.get(level.getServer()).isResident(id)) return KingdomCitizenNames.generatedName(id);
         var profiles = level.getServer().getProfileCache();
         if (profiles != null) {
             var profile = profiles.get(id);
             if (profile.isPresent()) return profile.get().getName();
         }
         return "Citizen #" + id.toString().substring(0, 6);
-    }
-
-    private static boolean isResident(KingdomSavedData data, UUID id) {
-        return data.settlements.values().stream().anyMatch(settlement -> settlement.residents.contains(id));
     }
 
     private static void addCitizen(ListTag citizens, ServerLevel level, UUID id, boolean npc) {
@@ -553,7 +549,7 @@ public final class KingdomService {
     public static void onVillagerJoin(EntityJoinLevelEvent event) {
         if (!(event.getEntity() instanceof Villager villager) || villager.hasCustomName()
                 || !(event.getLevel() instanceof ServerLevel level) || level.getServer().overworld() == null) return;
-        if (isResident(KingdomSavedData.get(level.getServer()), villager.getUUID())) KingdomCitizenNames.name(villager);
+        if (KingdomSavedData.get(level.getServer()).isResident(villager.getUUID())) KingdomCitizenNames.name(villager);
     }
 
     @SubscribeEvent

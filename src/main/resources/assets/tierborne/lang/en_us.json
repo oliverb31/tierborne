@@ -1,4 +1,7 @@
 {
+  "block.tierborne.town_hall": "Town Hall",
+  "item.tierborne.rulers_staff": "Ruler's Staff",
+  "item.tierborne.kingdom_plot_tool": "Plot Survey Tool",
   "effect.tierborne.bleed": "Bleed",
   "key.tierborne.open_skills": "Open Skill Tree",
   "key.tierborne.open_player_menu": "Open Player Menu",

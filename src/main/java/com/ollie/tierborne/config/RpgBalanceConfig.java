@@ -12,6 +12,9 @@ public final class RpgBalanceConfig {
     }
 
     public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.IntValue KINGDOM_BLOCKS_PER_BUILDER_SECOND;
+    public static final ForgeConfigSpec.IntValue KINGDOM_BLOCKS_PER_CREW_SLOT;
+    public static final ForgeConfigSpec.IntValue KINGDOM_MAX_CREW;
     public static final ForgeConfigSpec.DoubleValue DUNGEON_HEALTH_PER_EXTRA_PLAYER;
     public static final ForgeConfigSpec.DoubleValue DUNGEON_DAMAGE_PER_EXTRA_PLAYER;
     public static final ForgeConfigSpec.DoubleValue DUNGEON_MOB_VISION_RANGE;
@@ -282,6 +285,11 @@ public final class RpgBalanceConfig {
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
+        b.push("kingdomConstruction");
+        KINGDOM_BLOCKS_PER_BUILDER_SECOND = b.defineInRange("blocksPerBuilderSecond", 1, 1, 8);
+        KINGDOM_BLOCKS_PER_CREW_SLOT = b.defineInRange("blocksPerCrewSlot", 24, 1, 1024);
+        KINGDOM_MAX_CREW = b.defineInRange("maxCrew", 6, 1, 8);
+        b.pop();
         b.push("dungeons");
         DUNGEON_HEALTH_PER_EXTRA_PLAYER = percent(b, "healthPerExtraPlayerPercent", 65.0);
         DUNGEON_DAMAGE_PER_EXTRA_PLAYER = percent(b, "damagePerExtraPlayerPercent", 35.0);

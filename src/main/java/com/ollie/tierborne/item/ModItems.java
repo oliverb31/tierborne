@@ -73,6 +73,17 @@ public final class ModItems {
     public static final RegistryObject<Item> ORCISH_ALTAR_CORE = ITEMS.register("orcish_altar_core",
             () -> new BlockItem(ModBlocks.ORCISH_ALTAR_CORE.get(),
                     new Item.Properties().tab(TIERBORNE_TAB)));
+    public static final RegistryObject<Item> TOWN_HALL = ITEMS.register("town_hall",
+            () -> new BlockItem(ModBlocks.TOWN_HALL.get(), new Item.Properties().tab(TIERBORNE_TAB)));
+    public static final RegistryObject<Item> RULERS_STAFF = ITEMS.register("rulers_staff",
+            () -> new Item(new Item.Properties().stacksTo(1)) {
+                @Override
+                public boolean isFoil(ItemStack stack) {
+                    return true;
+                }
+            });
+    public static final RegistryObject<Item> KINGDOM_PLOT_TOOL = ITEMS.register("kingdom_plot_tool",
+            () -> new KingdomPlotToolItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> DUNGEON_MARKER_WAND = ITEMS.register("dungeon_marker_wand",
             () -> new DungeonMarkerWandItem(new Item.Properties().tab(TIERBORNE_TAB).stacksTo(1)));
     public static final RegistryObject<Item> MAGE_STAFF = ITEMS.register("mage_staff",

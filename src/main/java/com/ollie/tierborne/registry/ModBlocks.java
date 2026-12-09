@@ -2,6 +2,7 @@ package com.ollie.tierborne.registry;
 
 import com.ollie.tierborne.Tierborne;
 import com.ollie.tierborne.block.OrcishAltarCoreBlock;
+import com.ollie.tierborne.block.TownHallBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -17,6 +18,9 @@ public final class ModBlocks {
             () -> new OrcishAltarCoreBlock(BlockBehaviour.Properties.copy(Blocks.MANGROVE_PLANKS)
                     .strength(4.0F, 8.0F)
                     .lightLevel(state -> state.getValue(OrcishAltarCoreBlock.ACTIVE) ? 14 : 4)));
+
+    public static final RegistryObject<Block> TOWN_HALL = BLOCKS.register("town_hall",
+            () -> new TownHallBlock(BlockBehaviour.Properties.copy(Blocks.CRAFTING_TABLE)));
 
     public static final RegistryObject<Block> SILVER_ORE = registerOre("silver_ore", false);
     public static final RegistryObject<Block> DEEPSLATE_SILVER_ORE = registerOre("deepslate_silver_ore", true);

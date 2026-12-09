@@ -1,0 +1,306 @@
+package com.ollie.tierborne.kingdom;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+final class KingdomSavedData extends SavedData {
+    private static final String NAME = "tierborne_kingdoms";
+    final Map<UUID, Kingdom> kingdoms = new HashMap<>();
+    final Map<UUID, Settlement> settlements = new HashMap<>();
+    private final Map<UUID, VillagerTask> villagerTasks = new HashMap<>();
+
+    static KingdomSavedData get(MinecraftServer server) {
+        return server.overworld().getDataStorage().computeIfAbsent(KingdomSavedData::load, KingdomSavedData::new, NAME);
+    }
+
+    private static KingdomSavedData load(CompoundTag tag) {
+        KingdomSavedData data = new KingdomSavedData();
+        for (Tag entry : tag.getList("VillagerTasks", Tag.TAG_COMPOUND)) {
+            CompoundTag saved = (CompoundTag) entry;
+            data.villagerTasks.put(saved.getUUID("Villager"),
+                    new VillagerTask(saved.getString("Type"), saved.getUUID("Target")));
+        }
+        for (Tag entry : tag.getList("Kingdoms", Tag.TAG_COMPOUND)) {
+            CompoundTag saved = (CompoundTag) entry;
+            Kingdom kingdom = new Kingdom(saved.getUUID("Id"), saved.getString("Name"),
+                    saved.getUUID("Ruler"), saved.getUUID("Capital"));
+            readIds(saved, "Citizens", kingdom.citizens);
+            readIds(saved, "Invitations", kingdom.invitations);
+            if (saved.hasUUID("ConstructionMinister")) kingdom.constructionMinister = saved.getUUID("ConstructionMinister");
+            else if (saved.hasUUID("Steward")) kingdom.constructionMinister = saved.getUUID("Steward");
+            data.kingdoms.put(kingdom.id, kingdom);
+        }
+        for (Tag entry : tag.getList("Settlements", Tag.TAG_COMPOUND)) {
+            CompoundTag saved = (CompoundTag) entry;
+            Settlement settlement = new Settlement(saved.getUUID("Id"), saved.getUUID("Kingdom"),
+                    saved.getString("Name"), saved.getString("Dimension"), saved.getString("Village"),
+                    Territory.load(saved.getCompound("Territory")), NbtUtils.readBlockPos(saved.getCompound("Hall")));
+            settlement.hallActive = !saved.contains("HallActive") || saved.getBoolean("HallActive");
+            readIds(saved, "Residents", settlement.residents);
+            if (saved.contains("Project", Tag.TAG_COMPOUND)) {
+                CompoundTag legacy = saved.getCompound("Project");
+                Project project = Project.load(legacy);
+                settlement.projects.put(project.id, project);
+                Set<UUID> builders = new HashSet<>();
+                readIds(legacy, "Builders", builders);
+                for (UUID villager : builders) {
+                    if (settlement.residents.contains(villager)) {
+                        data.villagerTasks.putIfAbsent(villager, VillagerTask.construction(project.id));
+                    }
+                }
+            }
+            for (Tag entryProject : saved.getList("Projects", Tag.TAG_COMPOUND)) {
+                Project project = Project.load((CompoundTag) entryProject);
+                settlement.projects.put(project.id, project);
+            }
+            for (Tag building : saved.getList("Buildings", Tag.TAG_COMPOUND)) {
+                settlement.buildings.add(Project.load((CompoundTag) building));
+            }
+            data.settlements.put(settlement.id, settlement);
+        }
+        return data;
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag) {
+        tag.putInt("Version", 2);
+        ListTag tasks = new ListTag();
+        villagerTasks.forEach((villager, task) -> {
+            CompoundTag saved = new CompoundTag();
+            saved.putUUID("Villager", villager);
+            saved.putString("Type", task.type);
+            saved.putUUID("Target", task.target);
+            tasks.add(saved);
+        });
+        tag.put("VillagerTasks", tasks);
+        ListTag savedKingdoms = new ListTag();
+        for (Kingdom kingdom : kingdoms.values()) {
+            CompoundTag saved = new CompoundTag();
+            saved.putUUID("Id", kingdom.id);
+            saved.putString("Name", kingdom.name);
+            saved.putUUID("Ruler", kingdom.ruler);
+            saved.putUUID("Capital", kingdom.capital);
+            if (kingdom.constructionMinister != null) saved.putUUID("ConstructionMinister", kingdom.constructionMinister);
+            saved.put("Citizens", writeIds(kingdom.citizens));
+            saved.put("Invitations", writeIds(kingdom.invitations));
+            savedKingdoms.add(saved);
+        }
+        tag.put("Kingdoms", savedKingdoms);
+        ListTag savedSettlements = new ListTag();
+        for (Settlement settlement : settlements.values()) {
+            CompoundTag saved = new CompoundTag();
+            saved.putUUID("Id", settlement.id);
+            saved.putUUID("Kingdom", settlement.kingdom);
+            saved.putString("Name", settlement.name);
+            saved.putString("Dimension", settlement.dimension);
+            saved.putString("Village", settlement.village);
+            saved.put("Territory", settlement.territory.save());
+            saved.put("Hall", NbtUtils.writeBlockPos(settlement.hall));
+            saved.putBoolean("HallActive", settlement.hallActive);
+            saved.put("Residents", writeIds(settlement.residents));
+            ListTag projects = new ListTag();
+            for (Project project : settlement.projects.values()) projects.add(project.save());
+            saved.put("Projects", projects);
+            ListTag buildings = new ListTag();
+            for (Project building : settlement.buildings) buildings.add(building.save());
+            saved.put("Buildings", buildings);
+            savedSettlements.add(saved);
+        }
+        tag.put("Settlements", savedSettlements);
+        return tag;
+    }
+
+    private static ListTag writeIds(Set<UUID> ids) {
+        ListTag list = new ListTag();
+        for (UUID id : ids) list.add(NbtUtils.createUUID(id));
+        return list;
+    }
+
+    private static void readIds(CompoundTag source, String key, Set<UUID> ids) {
+        for (Tag id : source.getList(key, Tag.TAG_INT_ARRAY)) ids.add(NbtUtils.loadUUID(id));
+    }
+
+    VillagerTask task(UUID villager) {
+        return villagerTasks.get(villager);
+    }
+
+    boolean assignTask(UUID villager, VillagerTask task) {
+        if (villagerTasks.putIfAbsent(villager, task) != null) return false;
+        setDirty();
+        return true;
+    }
+
+    boolean removeTask(UUID villager, VillagerTask task) {
+        if (!villagerTasks.remove(villager, task)) return false;
+        setDirty();
+        return true;
+    }
+
+    void removeTask(UUID villager) {
+        if (villagerTasks.remove(villager) != null) setDirty();
+    }
+
+    List<UUID> builders(Project project) {
+        VillagerTask task = VillagerTask.construction(project.id);
+        return villagerTasks.entrySet().stream().filter(entry -> entry.getValue().equals(task))
+                .map(Map.Entry::getKey).sorted().toList();
+    }
+
+    void releaseBuilders(Project project) {
+        if (villagerTasks.values().removeIf(VillagerTask.construction(project.id)::equals)) setDirty();
+    }
+
+    record VillagerTask(String type, UUID target) {
+        static VillagerTask construction(UUID project) {
+            return new VillagerTask("tierborne:construction", project);
+        }
+    }
+
+    static final class Kingdom {
+        final UUID id;
+        final String name;
+        final UUID ruler;
+        final UUID capital;
+        final Set<UUID> citizens = new HashSet<>();
+        final Set<UUID> invitations = new HashSet<>();
+        UUID constructionMinister;
+
+        Kingdom(UUID id, String name, UUID ruler, UUID capital) {
+            this.id = id;
+            this.name = name;
+            this.ruler = ruler;
+            this.capital = capital;
+        }
+
+        boolean canCommission(UUID player) {
+            return ruler.equals(player) || (player.equals(constructionMinister) && citizens.contains(player));
+        }
+    }
+
+    static final class Settlement {
+        final UUID id;
+        final UUID kingdom;
+        final String name;
+        final String dimension;
+        final String village;
+        final Territory territory;
+        final Set<UUID> residents = new HashSet<>();
+        final List<Project> buildings = new ArrayList<>();
+        final Map<UUID, Project> projects = new LinkedHashMap<>();
+        BlockPos hall;
+        boolean hallActive = true;
+
+        Settlement(UUID id, UUID kingdom, String name, String dimension, String village, Territory territory, BlockPos hall) {
+            this.id = id;
+            this.kingdom = kingdom;
+            this.name = name;
+            this.dimension = dimension;
+            this.village = village;
+            this.territory = territory;
+            this.hall = hall;
+        }
+    }
+
+    record Territory(int minX, int minZ, int side) {
+        static Territory enclosing(int minX, int minZ, int maxX, int maxZ) {
+            int width = maxX - minX + 1;
+            int depth = maxZ - minZ + 1;
+            int side = Math.max(width, depth);
+            return new Territory(minX - (side - width) / 2, minZ - (side - depth) / 2, side);
+        }
+
+        int maxX() {
+            return minX + side - 1;
+        }
+
+        int maxZ() {
+            return minZ + side - 1;
+        }
+
+        boolean contains(BlockPos position) {
+            return position.getX() >= minX && position.getX() <= maxX()
+                    && position.getZ() >= minZ && position.getZ() <= maxZ();
+        }
+
+        boolean overlaps(Territory other) {
+            return minX <= other.maxX() && maxX() >= other.minX
+                    && minZ <= other.maxZ() && maxZ() >= other.minZ;
+        }
+
+        CompoundTag save() {
+            CompoundTag tag = new CompoundTag();
+            tag.putInt("X", minX);
+            tag.putInt("Z", minZ);
+            tag.putInt("Side", side);
+            return tag;
+        }
+
+        static Territory load(CompoundTag tag) {
+            return new Territory(tag.getInt("X"), tag.getInt("Z"), tag.getInt("Side"));
+        }
+    }
+
+    static final class Project {
+        final UUID id;
+        final String blueprint;
+        final int version;
+        final BlockPos origin;
+        final int rotation;
+        final Map<String, Integer> fund = new HashMap<>();
+        int placed;
+        boolean funded;
+        boolean started;
+        boolean crewArrived;
+
+        Project(UUID id, String blueprint, int version, BlockPos origin, int rotation) {
+            this.id = id;
+            this.blueprint = blueprint;
+            this.version = version;
+            this.origin = origin;
+            this.rotation = rotation;
+        }
+
+        CompoundTag save() {
+            CompoundTag tag = new CompoundTag();
+            tag.putUUID("Id", id);
+            tag.putString("Blueprint", blueprint);
+            tag.putInt("Version", version);
+            tag.put("Origin", NbtUtils.writeBlockPos(origin));
+            tag.putInt("Rotation", rotation);
+            tag.putInt("Placed", placed);
+            tag.putBoolean("Funded", funded);
+            tag.putBoolean("Started", started);
+            tag.putBoolean("CrewArrived", crewArrived);
+            CompoundTag material = new CompoundTag();
+            fund.forEach(material::putInt);
+            tag.put("Fund", material);
+            return tag;
+        }
+
+        static Project load(CompoundTag tag) {
+            Project project = new Project(tag.getUUID("Id"), tag.getString("Blueprint"), tag.getInt("Version"),
+                    NbtUtils.readBlockPos(tag.getCompound("Origin")), tag.getInt("Rotation"));
+            project.placed = tag.getInt("Placed");
+            project.funded = tag.getBoolean("Funded");
+            project.started = tag.getBoolean("Started");
+            project.crewArrived = tag.getBoolean("CrewArrived");
+            CompoundTag material = tag.getCompound("Fund");
+            for (String item : material.getAllKeys()) project.fund.put(item, material.getInt(item));
+            return project;
+        }
+    }
+}

@@ -42,6 +42,10 @@ final class KingdomSavedData extends SavedData {
             readIds(saved, "Citizens", kingdom.citizens);
             readIds(saved, "Invitations", kingdom.invitations);
             CompoundTag ministers = saved.getCompound("Ministers");
+            kingdom.treasury = Math.max(0L, saved.getLong("Treasury"));
+            kingdom.orcExpeditionComplete = saved.getBoolean("OrcExpeditionComplete");
+            if (saved.hasUUID("OrcExpedition")) kingdom.orcExpedition = saved.getUUID("OrcExpedition");
+            kingdom.orcExpeditionDispatched = saved.getBoolean("OrcExpeditionDispatched");
             for (KingdomOffice office : KingdomOffice.values()) {
                 if (ministers.hasUUID(office.id())) kingdom.ministers.put(office, ministers.getUUID(office.id()));
             }
@@ -57,6 +61,8 @@ final class KingdomSavedData extends SavedData {
                     saved.getString("Name"), saved.getString("Dimension"), saved.getString("Village"),
                     Territory.load(saved.getCompound("Territory")), NbtUtils.readBlockPos(saved.getCompound("Hall")));
             settlement.hallActive = !saved.contains("HallActive") || saved.getBoolean("HallActive");
+            settlement.townHallLevel = Math.max(1, saved.getInt("TownHallLevel"));
+            settlement.firstExpansionUsed = saved.getBoolean("FirstExpansionUsed");
             readIds(saved, "Residents", settlement.residents);
             if (saved.contains("Project", Tag.TAG_COMPOUND)) {
                 CompoundTag legacy = saved.getCompound("Project");
@@ -84,7 +90,7 @@ final class KingdomSavedData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag) {
-        tag.putInt("Version", 3);
+        tag.putInt("Version", 4);
         ListTag tasks = new ListTag();
         villagerTasks.forEach((villager, task) -> {
             CompoundTag saved = new CompoundTag();
@@ -101,6 +107,10 @@ final class KingdomSavedData extends SavedData {
             saved.putString("Name", kingdom.name);
             saved.putUUID("Ruler", kingdom.ruler);
             saved.putUUID("Capital", kingdom.capital);
+            saved.putLong("Treasury", kingdom.treasury);
+            saved.putBoolean("OrcExpeditionComplete", kingdom.orcExpeditionComplete);
+            if (kingdom.orcExpedition != null) saved.putUUID("OrcExpedition", kingdom.orcExpedition);
+            saved.putBoolean("OrcExpeditionDispatched", kingdom.orcExpeditionDispatched);
             CompoundTag ministers = new CompoundTag();
             kingdom.ministers.forEach((office, minister) -> ministers.putUUID(office.id(), minister));
             saved.put("Ministers", ministers);
@@ -120,6 +130,8 @@ final class KingdomSavedData extends SavedData {
             saved.put("Territory", settlement.territory.save());
             saved.put("Hall", NbtUtils.writeBlockPos(settlement.hall));
             saved.putBoolean("HallActive", settlement.hallActive);
+            saved.putInt("TownHallLevel", settlement.townHallLevel);
+            saved.putBoolean("FirstExpansionUsed", settlement.firstExpansionUsed);
             saved.put("Residents", writeIds(settlement.residents));
             ListTag projects = new ListTag();
             for (Project project : settlement.projects.values()) projects.add(project.save());
@@ -205,6 +217,10 @@ final class KingdomSavedData extends SavedData {
         final Set<UUID> citizens = new HashSet<>();
         final Set<UUID> invitations = new HashSet<>();
         final Map<KingdomOffice, UUID> ministers = new EnumMap<>(KingdomOffice.class);
+        long treasury;
+        UUID orcExpedition;
+        boolean orcExpeditionDispatched;
+        boolean orcExpeditionComplete;
 
         Kingdom(UUID id, String name, UUID ruler, UUID capital) {
             this.id = id;
@@ -225,12 +241,14 @@ final class KingdomSavedData extends SavedData {
         final String name;
         final String dimension;
         final String village;
-        final Territory territory;
+        Territory territory;
         final Set<UUID> residents = new HashSet<>();
         final List<Project> buildings = new ArrayList<>();
         final Map<UUID, Project> projects = new LinkedHashMap<>();
         BlockPos hall;
         boolean hallActive = true;
+        int townHallLevel = 1;
+        boolean firstExpansionUsed;
 
         Settlement(UUID id, UUID kingdom, String name, String dimension, String village, Territory territory, BlockPos hall) {
             this.id = id;
@@ -243,7 +261,10 @@ final class KingdomSavedData extends SavedData {
         }
     }
 
-    record Territory(int minX, int minZ, int side) {
+    record Territory(int minX, int minZ, int width, int depth) {
+        Territory(int minX, int minZ, int side) {
+            this(minX, minZ, side, side);
+        }
         static Territory enclosing(int minX, int minZ, int maxX, int maxZ) {
             int width = maxX - minX + 1;
             int depth = maxZ - minZ + 1;
@@ -252,11 +273,11 @@ final class KingdomSavedData extends SavedData {
         }
 
         int maxX() {
-            return minX + side - 1;
+            return minX + width - 1;
         }
 
         int maxZ() {
-            return minZ + side - 1;
+            return minZ + depth - 1;
         }
 
         boolean contains(BlockPos position) {
@@ -273,12 +294,15 @@ final class KingdomSavedData extends SavedData {
             CompoundTag tag = new CompoundTag();
             tag.putInt("X", minX);
             tag.putInt("Z", minZ);
-            tag.putInt("Side", side);
+            tag.putInt("Width", width);
+            tag.putInt("Depth", depth);
             return tag;
         }
 
         static Territory load(CompoundTag tag) {
-            return new Territory(tag.getInt("X"), tag.getInt("Z"), tag.getInt("Side"));
+            int width = tag.contains("Width") ? tag.getInt("Width") : tag.getInt("Side");
+            int depth = tag.contains("Depth") ? tag.getInt("Depth") : tag.getInt("Side");
+            return new Territory(tag.getInt("X"), tag.getInt("Z"), width, depth);
         }
     }
 

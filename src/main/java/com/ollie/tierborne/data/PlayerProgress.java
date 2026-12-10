@@ -22,6 +22,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 public final class PlayerProgress {
+    public static final String ORC_DUNGEON_CLEAR = "dungeon:orc_lush";
     private String playerClassId = "";
     public static final int STARTING_SKILL_POINTS = 3;
     private int skillPoints = STARTING_SKILL_POINTS;
@@ -35,6 +36,7 @@ public final class PlayerProgress {
     private boolean receivedStartingArmor;
     private final Set<String> discoveredBiomes = new HashSet<>();
     private final Set<String> firstClearRewards = new HashSet<>();
+    private boolean rulerGranted;
     private final Set<String> firstTierCraftRewards = new HashSet<>();
 
     public String playerClassId() { return playerClassId; }
@@ -76,6 +78,16 @@ public final class PlayerProgress {
 
     public boolean claimFirstClearReward(String activityId) {
         return firstClearRewards.add(activityId);
+    }
+
+    public boolean canFoundKingdom() {
+        return rulerGranted || firstClearRewards.contains(ORC_DUNGEON_CLEAR);
+    }
+
+    public boolean grantRuler() {
+        if (canFoundKingdom()) return false;
+        rulerGranted = true;
+        return true;
     }
 
     public boolean claimFirstTierCraftReward(String category, int tier) {
@@ -120,6 +132,7 @@ public final class PlayerProgress {
         PlayerClass playerClass = PlayerClassRegistry.get(playerClassId);
         if (playerClass != null) effectiveSkills.addAll(playerClass.automaticSkillIds());
         effectiveSkills.addAll(GeneralSkillTree.INSTANCE.automaticSkillIds());
+        if (canFoundKingdom()) effectiveSkills.add(GeneralSkillTree.RULER);
         return Set.copyOf(effectiveSkills);
     }
 
@@ -145,6 +158,7 @@ public final class PlayerProgress {
     }
 
     public boolean unlock(String id) {
+        if (GeneralSkillTree.RULER.equals(id)) return false;
         PlayerClass playerClass = PlayerClassRegistry.get(playerClassId);
         SkillTreeDefinition tree = playerClass != null && playerClass.findSkill(id) != null
                 ? playerClass : GeneralSkillTree.INSTANCE.findSkill(id) != null ? GeneralSkillTree.INSTANCE : null;
@@ -217,6 +231,7 @@ public final class PlayerProgress {
         tag.putInt("MovementSpeedLimitPercent", movementSpeedLimitPercent);
         tag.putBoolean("ModdedMovementSpeedEnabled", moddedMovementSpeedEnabled);
         tag.putBoolean("ReceivedStartingArmor", receivedStartingArmor);
+        tag.putBoolean("RulerGranted", rulerGranted);
         ListTag skills = new ListTag();
         unlockedSkills.forEach(id -> skills.add(StringTag.valueOf(id)));
         tag.put("UnlockedSkills", skills);
@@ -242,6 +257,7 @@ public final class PlayerProgress {
         progress.selectedAlternateAttack = tag.getString("SelectedAlternateAttack");
         progress.selectedAlternateAttackSecond = tag.getString("SelectedAlternateAttackSecond");
         progress.receivedStartingArmor = tag.getBoolean("ReceivedStartingArmor");
+        progress.rulerGranted = tag.getBoolean("RulerGranted");
         if(tag.contains("MovementSpeedLimitPercent"))progress.movementSpeedLimitPercent=Math.max(10,Math.min(100,tag.getInt("MovementSpeedLimitPercent")));
         if(tag.contains("ModdedMovementSpeedEnabled"))progress.moddedMovementSpeedEnabled=tag.getBoolean("ModdedMovementSpeedEnabled");
         ListTag skills = tag.getList("UnlockedSkills", Tag.TAG_STRING);

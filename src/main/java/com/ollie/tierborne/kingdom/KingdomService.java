@@ -1,6 +1,8 @@
 package com.ollie.tierborne.kingdom;
 
 import com.ollie.tierborne.Tierborne;
+import com.ollie.tierborne.config.RpgBalanceConfig;
+import com.ollie.tierborne.data.PlayerProgressSavedData;
 import com.ollie.tierborne.item.ModItems;
 import com.ollie.tierborne.kingdom.KingdomSavedData.Kingdom;
 import com.ollie.tierborne.kingdom.KingdomSavedData.Project;
@@ -88,7 +90,14 @@ public final class KingdomService {
             message = settlement == null ? unboundAction(player, packet, data) : councilAction(player, packet, data, settlement);
             if (!message.isEmpty()) player.sendSystemMessage(Component.literal(message));
         }
-        send(player, hall, snapshot(player, hall, message, selectedProject), false);
+        CompoundTag state = snapshot(player, hall, message, selectedProject);
+        if (packet.action() == KingdomActionPacket.Action.PREVIEW_EXPANSION && settlement != null && message.isEmpty()) {
+            var proposed = proposedExpansion(settlement, packet.first());
+            state.put("ExpansionPreview", proposed.save());
+            state.putString("ExpansionDirection", packet.first());
+            state.putString("ExpansionKey", expansionKey(proposed));
+        }
+        send(player, hall, state, false);
     }
 
     private static boolean projectAccess(ServerPlayer player, KingdomActionPacket packet, Settlement settlement, UUID selected) {
@@ -239,10 +248,37 @@ public final class KingdomService {
             }
             case APPOINT_MINISTER, REMOVE_MINISTER -> appoint(player, packet, data, settlement, kingdom);
             case CLAIM_STAFF -> claimStaff(player, settlement, kingdom);
+            case COMMISSION_EXPEDITION -> kingdom.ruler.equals(actor) ? KingdomExpedition.commission(data, kingdom)
+                    : "Only the ruler can commission an expedition.";
+            case UPGRADE_TOWN_HALL -> kingdom.ruler.equals(actor) ? KingdomGrowth.upgrade(data, kingdom, settlement)
+                    : "Only the ruler can upgrade the Town Hall.";
+            case PREVIEW_EXPANSION, EXPAND -> expand(player, packet, data, settlement, kingdom);
             case ASSIGN_BUILDER, REMOVE_BUILDER, START -> manageConstruction(player, packet, data, settlement, kingdom);
             case DEPOSIT, CANCEL -> fundAction(player, packet, data, settlement, kingdom);
             default -> "";
         };
+    }
+
+    private static String expand(ServerPlayer player, KingdomActionPacket packet, KingdomSavedData data,
+                                 Settlement settlement, Kingdom kingdom) {
+        if (!kingdom.ruler.equals(player.getUUID())) return "Only the ruler can expand the settlement.";
+        var proposed = proposedExpansion(settlement, packet.first());
+        String blocker = KingdomGrowth.expansionBlocker(player.getLevel(), data, settlement, proposed);
+        if (!blocker.isEmpty()) return blocker;
+        if (packet.action() == KingdomActionPacket.Action.PREVIEW_EXPANSION) return "";
+        if (!packet.second().equals(expansionKey(proposed))) return "Preview this extension before confirming.";
+        settlement.territory = proposed;
+        settlement.firstExpansionUsed = true;
+        data.setDirty();
+        return "Kingdom border extended " + packet.first() + ".";
+    }
+
+    private static KingdomSavedData.Territory proposedExpansion(Settlement settlement, String direction) {
+        return KingdomGrowth.extension(settlement.territory, direction, RpgBalanceConfig.KINGDOM_FIRST_EXPANSION_BLOCKS.get());
+    }
+
+    private static String expansionKey(KingdomSavedData.Territory territory) {
+        return territory.minX() + "," + territory.minZ() + "," + territory.width() + "," + territory.depth();
     }
 
     private static String claimStaff(ServerPlayer player, Settlement settlement, Kingdom kingdom) {
@@ -385,6 +421,7 @@ public final class KingdomService {
         state.putInt("Residents", settlement.residents.size());
         state.putInt("PlayerCitizens", kingdom.citizens.size());
         state.putInt("Population", settlement.residents.size() + kingdom.citizens.size());
+        KingdomGrowth.snapshot(state, kingdom, settlement);
         state.putInt("Buildings", settlement.buildings.size());
         state.putBoolean("Ruler", kingdom.ruler.equals(actor));
         state.putBoolean("Citizen", kingdom.citizens.contains(actor));
@@ -472,7 +509,11 @@ public final class KingdomService {
                 && (existing.village.equals(village.id()) || existing.territory.overlaps(village.territory())))) {
             return "This village or territory is already registered.";
         }
-        return village.censusLoaded(level) ? "" : "The census area is still loading. Explore the village and refresh.";
+        if (!village.censusLoaded(level)) return "The census area is still loading. Explore the village and refresh.";
+        if (!PlayerProgressSavedData.get(level.getServer()).get(player.getUUID()).canFoundKingdom()) {
+            return "The villagers aren’t ready to follow your lead yet. Defeat the Orc Dungeon boss to earn their trust.";
+        }
+        return "";
     }
 
     private static Settlement atHall(KingdomSavedData data, ServerLevel level, BlockPos hall) {
@@ -556,6 +597,10 @@ public final class KingdomService {
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 20 != 0) return;
         KingdomSavedData data = KingdomSavedData.get(event.getServer());
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            refreshStaff(player.getMainHandItem(), player, data);
+            refreshStaff(player.getOffhandItem(), player, data);
+        }
         for (ServerLevel level : event.getServer().getAllLevels()) {
             for (Settlement settlement : data.settlements.values()) {
                 if (settlement.dimension.equals(dimension(level))) {
@@ -564,6 +609,21 @@ public final class KingdomService {
                     }
                 }
             }
+        }
+    }
+
+    private static void refreshStaff(ItemStack staff, ServerPlayer player, KingdomSavedData data) {
+        if (!staff.is(ModItems.RULERS_STAFF.get()) || staff.getTag() == null) return;
+        CompoundTag tag = staff.getTag();
+        if (!tag.hasUUID("Kingdom") || !tag.hasUUID("Ruler") || !tag.getUUID("Ruler").equals(player.getUUID())) return;
+        Kingdom kingdom = data.kingdoms.get(tag.getUUID("Kingdom"));
+        if (kingdom == null || !kingdom.ruler.equals(player.getUUID())) return;
+        Settlement capital = data.settlements.get(kingdom.capital);
+        if (capital == null) return;
+        CompoundTag territory = capital.territory.save();
+        if (!territory.equals(tag.getCompound("Territory"))) {
+            tag.put("Territory", territory);
+            player.inventoryMenu.broadcastChanges();
         }
     }
 

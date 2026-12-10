@@ -93,6 +93,7 @@ public final class ProgressionRuntime {
         PlayerProgressSavedData data = PlayerProgressSavedData.get(server);
         for (UUID participantId : participants) {
             PlayerProgress progress = data.get(participantId);
+            boolean hadRuler = progress.canFoundKingdom();
             if (!progress.claimFirstClearReward(activityId)) continue;
             progress.grantLevel();
             data.changed();
@@ -100,6 +101,9 @@ public final class ProgressionRuntime {
             if (participant == null) continue;
             TierborneEvents.applySkillEffects(participant, progress);
             ModNetwork.sync(participant);
+            if (!hadRuler && progress.canFoundKingdom()) {
+                participant.sendSystemMessage(Component.literal("You unlocked Ruler. You can now found a kingdom at a Town Hall."));
+            }
             participant.displayClientMessage(Component.translatable(
                     "message.tierborne.first_clear_level", source, progress.level(), progress.skillPoints()), true);
         }

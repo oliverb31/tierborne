@@ -11,6 +11,7 @@ import java.util.Set;
 public final class GeneralSkillTree implements SkillTreeDefinition {
     public static final GeneralSkillTree INSTANCE = new GeneralSkillTree();
     public static final String ROOT = "general_player_root";
+    public static final String RULER = "general_ruler";
     public static final String WORK_ETHIC = "general_work_ethic";
     public static final String EXTRA_ALTERNATE_SLOT = "general_extra_alternate_slot";
     public static final String AXE_HANDLING_I = "general_axe_handling_1";
@@ -41,6 +42,8 @@ public final class GeneralSkillTree implements SkillTreeDefinition {
     private static final List<Skill> SKILLS = List.of(
             skill(ROOT, "Player", "P", "The root of general progression.", 0, Items.PLAYER_HEAD, 0, 0,
                     List.of(), List.of(), true, null, SkillEffect.NONE),
+            skill(RULER, "Ruler", "RULE", "Earned by defeating the Orc Dungeon boss. Allows you to found a kingdom.",
+                    0, Items.GOLDEN_HELMET, -4, 0, List.of(ROOT), List.of(), false, null, SkillEffect.NONE),
             upgrade(WORK_ETHIC, "Work Ethic", "Move " + GeneralSkillBalance.MINOR_MOVEMENT_SPEED_PERCENT
                             + "% faster while travelling between jobs.", Items.LEATHER_BOOTS, 0, 1, ROOT,
                     SkillBonusType.MOVEMENT_SPEED, GeneralSkillBalance.MINOR_MOVEMENT_SPEED_PERCENT),

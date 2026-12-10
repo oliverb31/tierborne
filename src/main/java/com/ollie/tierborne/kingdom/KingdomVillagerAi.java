@@ -157,9 +157,9 @@ public final class KingdomVillagerAi {
         protected void doTick(ServerLevel level, Villager villager) {
             super.doTick(level, villager);
             var brain = villager.getBrain();
-            var nearby = brain.getMemory(MemoryModuleType.NEAREST_LIVING_ENTITIES).orElseThrow();
-            brain.setMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
-                    new DutyAwareVisibleEntities(villager, nearby, data));
+            brain.getMemory(MemoryModuleType.NEAREST_LIVING_ENTITIES).ifPresent(nearby ->
+                    brain.setMemory(MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
+                            new DutyAwareVisibleEntities(villager, nearby, data)));
         }
     }
 

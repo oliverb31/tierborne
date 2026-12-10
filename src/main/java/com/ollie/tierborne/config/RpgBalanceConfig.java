@@ -15,6 +15,10 @@ public final class RpgBalanceConfig {
     public static final ForgeConfigSpec.IntValue KINGDOM_BLOCKS_PER_BUILDER_SECOND;
     public static final ForgeConfigSpec.IntValue KINGDOM_BLOCKS_PER_CREW_SLOT;
     public static final ForgeConfigSpec.IntValue KINGDOM_MAX_CREW;
+    public static final ForgeConfigSpec.IntValue KINGDOM_ORC_EXPEDITION_REWARD;
+    public static final ForgeConfigSpec.IntValue KINGDOM_TOWN_UPGRADE_COST;
+    public static final ForgeConfigSpec.IntValue KINGDOM_TOWN_MINIMUM_RESIDENTS;
+    public static final ForgeConfigSpec.IntValue KINGDOM_FIRST_EXPANSION_BLOCKS;
     public static final ForgeConfigSpec.DoubleValue DUNGEON_HEALTH_PER_EXTRA_PLAYER;
     public static final ForgeConfigSpec.DoubleValue DUNGEON_DAMAGE_PER_EXTRA_PLAYER;
     public static final ForgeConfigSpec.DoubleValue DUNGEON_MOB_VISION_RANGE;
@@ -289,6 +293,12 @@ public final class RpgBalanceConfig {
         KINGDOM_BLOCKS_PER_BUILDER_SECOND = b.defineInRange("blocksPerBuilderSecond", 1, 1, 8);
         KINGDOM_BLOCKS_PER_CREW_SLOT = b.defineInRange("blocksPerCrewSlot", 24, 1, 1024);
         KINGDOM_MAX_CREW = b.defineInRange("maxCrew", 6, 1, 8);
+        b.pop();
+        b.push("kingdomProgression");
+        KINGDOM_ORC_EXPEDITION_REWARD = b.defineInRange("orcExpeditionCoinReward", 100, 1, 1_000_000);
+        KINGDOM_TOWN_UPGRADE_COST = b.defineInRange("townUpgradeCoinCost", 100, 1, 1_000_000);
+        KINGDOM_TOWN_MINIMUM_RESIDENTS = b.defineInRange("townMinimumResidents", 3, 2, 1000);
+        KINGDOM_FIRST_EXPANSION_BLOCKS = b.defineInRange("firstExpansionBlocks", 16, 1, 128);
         b.pop();
         b.push("dungeons");
         DUNGEON_HEALTH_PER_EXTRA_PLAYER = percent(b, "healthPerExtraPlayerPercent", 65.0);

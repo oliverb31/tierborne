@@ -447,6 +447,9 @@ public final class OrcMob extends Raider implements AnimatedBlockbenchMob {
         super.die(source);
         boolean wasInDungeon = this.level instanceof ServerLevel serverLevel
                 && DungeonManager.isActiveDungeonPosition(serverLevel, blockPosition());
+        if (wasInDungeon && kind() == Kind.BOSS && this.level instanceof ServerLevel serverLevel) {
+            DungeonManager.completeFromOrcBoss(serverLevel, getX(), getZ());
+        }
         if (!this.level.isClientSide && !wasInRaid && !wasCaptain && !wasInDungeon
                 && (kind() == Kind.WARRIOR || kind() == Kind.SPEARTHROWER || kind() == Kind.SHAMAN)) {
             Player player = killingPlayer(source);

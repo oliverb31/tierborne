@@ -59,8 +59,10 @@ public final class DungeonSavedData extends SavedData {
         public long placedBlocks;
         public long seed;
         public long lastOccupiedTick;
+        public long completionTick;
         public int partySizeSnapshot;
         public boolean authoring;
+        public UUID kingdomExpedition;
         public final List<UUID> party = new ArrayList<>();
         public final Map<UUID, Checkpoint> checkpoints = new HashMap<>();
         public final List<Long> firePositions = new ArrayList<>();
@@ -93,8 +95,10 @@ public final class DungeonSavedData extends SavedData {
             tag.putLong("PlacedBlocks", placedBlocks);
             tag.putLong("Seed", seed);
             tag.putLong("LastOccupiedTick", lastOccupiedTick);
+            tag.putLong("CompletionTick", completionTick);
             tag.putInt("PartySizeSnapshot", partySizeSnapshot);
             tag.putBoolean("Authoring", authoring);
+            if (kingdomExpedition != null) tag.putUUID("KingdomExpedition", kingdomExpedition);
             ListTag members = new ListTag();
             for (UUID member : party) {
                 CompoundTag memberTag = new CompoundTag();
@@ -138,8 +142,10 @@ public final class DungeonSavedData extends SavedData {
             instance.placedBlocks = tag.getLong("PlacedBlocks");
             instance.seed = tag.getLong("Seed");
             instance.lastOccupiedTick = tag.getLong("LastOccupiedTick");
+            instance.completionTick = tag.getLong("CompletionTick");
             instance.partySizeSnapshot = Math.max(1, tag.getInt("PartySizeSnapshot"));
             instance.authoring = tag.getBoolean("Authoring");
+            if (tag.hasUUID("KingdomExpedition")) instance.kingdomExpedition = tag.getUUID("KingdomExpedition");
             ListTag members = tag.getList("Party", Tag.TAG_COMPOUND);
             for (int i = 0; i < members.size(); i++) instance.party.add(members.getCompound(i).getUUID("Id"));
             ListTag checkpoints = tag.getList("Checkpoints", Tag.TAG_COMPOUND);

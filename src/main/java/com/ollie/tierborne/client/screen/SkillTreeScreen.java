@@ -112,6 +112,7 @@ public final class SkillTreeScreen extends Screen {
         Skill hoveredSkill = null;
         try {
         for (Skill child : skillTree.skills()) {
+            if (!isVisible(child)) continue;
             NodePosition childPosition = nodePosition(skillTree, child);
             for (String prerequisiteId : child.prerequisites()) {
                 Skill prerequisite = skillTree.findSkill(prerequisiteId);
@@ -127,12 +128,14 @@ public final class SkillTreeScreen extends Screen {
 
         if (pendingSkill == null && RpgUi.inside(mouseX, mouseY, left + 3, viewportTop, right - 3, viewportBottom)) {
             for (Skill skill : skillTree.skills()) {
+                if (!isVisible(skill)) continue;
                 NodePosition position = nodePosition(skillTree, skill);
                 if (position.contains(mouseX, mouseY)) hoveredSkill = skill;
             }
         }
         Set<String> previewLockouts = previewLockouts(skillTree, hoveredSkill);
         for (Skill skill : skillTree.skills()) {
+            if (!isVisible(skill)) continue;
             NodePosition position = nodePosition(skillTree, skill);
             renderNode(poseStack, skill, position, skill == hoveredSkill,
                     previewLockouts.contains(skill.id()), pendingSkill == null);
@@ -407,6 +410,7 @@ public final class SkillTreeScreen extends Screen {
             SkillTreeDefinition skillTree = currentTree();
             if (skillTree != null) {
                 for (Skill skill : skillTree.skills()) {
+                    if (!isVisible(skill)) continue;
                     if (!nodePosition(skillTree, skill).contains(mouseX, mouseY)) continue;
                     if (stateOf(skill) == NodeState.AVAILABLE) {
                         pendingSkill = skill;
@@ -519,6 +523,10 @@ public final class SkillTreeScreen extends Screen {
             if (prerequisite != null && isPermanentlyUnavailable(tree, prerequisite, visited)) return true;
         }
         return false;
+    }
+
+    private static boolean isVisible(Skill skill) {
+        return !GeneralSkillTree.RULER.equals(skill.id()) || ClientProgress.hasSkill(skill.id());
     }
 
     private SkillTreeDefinition currentTree() {

@@ -10,7 +10,8 @@ import java.util.function.Supplier;
 public record KingdomActionPacket(BlockPos hall, Action action, String first, String second, BlockPos plot, int rotation) {
     public enum Action {
         REFRESH, FOUND, REBIND, INVITE, ACCEPT, APPOINT_MINISTER, REMOVE_MINISTER, COMMISSION, DEPOSIT, CANCEL,
-        CLAIM_STAFF, SURVEY, CLEAR_SURVEY, ASSIGN_BUILDER, REMOVE_BUILDER, START, OPEN_PROJECT
+        CLAIM_STAFF, SURVEY, CLEAR_SURVEY, ASSIGN_BUILDER, REMOVE_BUILDER, START, OPEN_PROJECT,
+        COMMISSION_EXPEDITION, UPGRADE_TOWN_HALL, PREVIEW_EXPANSION, EXPAND
     }
 
     public static void encode(KingdomActionPacket packet, FriendlyByteBuf buffer) {

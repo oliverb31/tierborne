@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.UUID;
 
 public final class KingdomScreen extends Screen {
-    private enum Page { DASHBOARD, GOVERNMENT, CONSTRUCTION, RESOURCES }
+    private enum Page { DASHBOARD, GOVERNMENT, CONSTRUCTION, RESOURCES, PROGRESSION }
 
     private final BlockPos hall;
     private CompoundTag state;
@@ -43,6 +43,8 @@ public final class KingdomScreen extends Screen {
     private int statusTicks;
     private int projectPage;
     private UUID selectedProject;
+    private String expansionDirection = "";
+    private String expansionKey = "";
     private EditBox primary;
     private EditBox secondary;
 
@@ -65,12 +67,19 @@ public final class KingdomScreen extends Screen {
     }
 
     private void apply(CompoundTag update) {
+        if (state.contains("Territory") && update.contains("Territory")) {
+            KingdomSurvey.refreshBorder(state.getCompound("Territory"), update.getCompound("Territory"));
+        }
         state = update;
         if (state.contains("SurveySlot", Tag.TAG_INT)) {
             KingdomSurvey.pick(this, state.getInt("SurveySlot"));
             return;
         }
         selectedProject = state.hasUUID("Project") ? state.getUUID("Project") : null;
+        expansionDirection = state.getString("ExpansionDirection");
+        expansionKey = state.getString("ExpansionKey");
+        if (state.contains("ExpansionPreview")) KingdomSurvey.previewBorder(state.getCompound("ExpansionPreview"));
+        else if (state.getBoolean("ExpansionUsed")) KingdomSurvey.clearPreview();
         if (fillingOffice != null && !minister(fillingOffice).isEmpty()) {
             fillingOffice = null;
             npcCandidates = null;
@@ -116,6 +125,7 @@ public final class KingdomScreen extends Screen {
                 case CONSTRUCTION -> constructionWidgets(left, top, inner);
                 case GOVERNMENT -> governmentWidgets(left, top, inner);
                 case DASHBOARD -> dashboardWidgets(left, top, inner);
+                case PROGRESSION -> progressionWidgets(left, top, inner);
                 case RESOURCES -> { }
             }
         }
@@ -129,9 +139,38 @@ public final class KingdomScreen extends Screen {
         if (state.getBoolean("Invited")) {
             button(left + 12, top + 108, inner, "Accept citizenship", () -> send(Action.ACCEPT, "", ""));
         }
+        if (state.getBoolean("Citizen")) {
+            button(left + 12, top + 137, inner, "Town Progression", () -> switchPage(Page.PROGRESSION));
+        }
         if (!state.getBoolean("Ruler")) return;
         primary = input(left + 12, top + 109, inner - 74, 16, "Online player's name", inviteName, value -> inviteName = value);
         button(left + 14 + inner - 74, top + 109, 72, "Invite", () -> send(Action.INVITE, inviteName, ""));
+    }
+
+    private void progressionWidgets(int left, int top, int inner) {
+        if (!state.getBoolean("Ruler")) return;
+        if ("Available".equals(state.getString("ExpeditionStatus"))) {
+            button(left + 12, top + 103, inner, "Commission Orc Expedition", () -> send(Action.COMMISSION_EXPEDITION, "", ""));
+        }
+        if (state.getInt("TownHallLevel") < 2) {
+            button(left + 12, top + 158, inner, "Upgrade Town Hall", () -> send(Action.UPGRADE_TOWN_HALL, "", ""))
+                    .active = state.getBoolean("HasStorageHouse")
+                    && state.getInt("Population") >= state.getInt("TownMinimumResidents")
+                    && state.getLong("Treasury") >= state.getInt("TownUpgradeCost");
+        } else if (!state.getBoolean("ExpansionUsed")) {
+            String[] directions = {"north", "east", "south", "west"};
+            int width = (inner - 12) / directions.length;
+            for (int index = 0; index < directions.length; index++) {
+                String direction = directions[index];
+                String label = Character.toUpperCase(direction.charAt(0)) + direction.substring(1);
+                button(left + 12 + index * (width + 4), top + 126, width, label, () -> {
+                    KingdomSurvey.clearPreview();
+                    send(Action.PREVIEW_EXPANSION, direction, "");
+                });
+            }
+            button(left + 12, top + 160, inner, "Confirm Border Extension",
+                    () -> send(Action.EXPAND, expansionDirection, expansionKey)).active = !expansionKey.isEmpty();
+        }
     }
 
     private void governmentWidgets(int left, int top, int inner) {
@@ -352,6 +391,9 @@ public final class KingdomScreen extends Screen {
         materialsView = false;
         fillingOffice = null;
         npcCandidates = null;
+        expansionDirection = "";
+        expansionKey = "";
+        KingdomSurvey.clearPreview();
         localMessage = "";
         rebuildWidgets();
     }
@@ -390,7 +432,7 @@ public final class KingdomScreen extends Screen {
         if (state.contains("Territory")) {
             var territory = state.getCompound("Territory");
             line(pose, (state.getBoolean("Founded") ? state.getString("Capital") + "  •  " : "")
-                    + territory.getInt("Side") + " × " + territory.getInt("Side") + " blocks"
+                    + territory.getInt("Width") + " × " + territory.getInt("Depth") + " blocks"
                     + "  •  NW " + territory.getInt("X") + ", " + territory.getInt("Z"), 26, RpgUi.TEXT);
         }
         if (state.getBoolean("Recover")) {
@@ -405,9 +447,11 @@ public final class KingdomScreen extends Screen {
             renderConstruction(pose);
         } else if (page == Page.GOVERNMENT) {
             renderGovernment(pose);
+        } else if (page == Page.PROGRESSION) {
+            renderProgression(pose);
         } else if (page == Page.RESOURCES) {
             line(pose, "Kingdom Resources", 77, RpgUi.GOLD);
-            line(pose, "Shared stockpile deposits are planned.", 96, RpgUi.TEXT);
+            line(pose, "Treasury: " + state.getLong("Treasury") + " coin", 96, RpgUi.TEXT);
             var reserved = state.getList("ReservedResources", Tag.TAG_COMPOUND);
             line(pose, reserved.isEmpty() ? "No materials are currently reserved." : "Reserved in project funds", 113, RpgUi.MUTED);
             for (int index = 0; index < reserved.size() && index < 5; index++) {
@@ -430,6 +474,33 @@ public final class KingdomScreen extends Screen {
             }
         }
         super.render(pose, mouseX, mouseY, partialTick);
+    }
+
+    private void renderProgression(PoseStack pose) {
+        int hallLevel = state.getInt("TownHallLevel");
+        line(pose, "Town Hall Level " + hallLevel + "  •  Treasury: " + state.getLong("Treasury") + " coin", 76, RpgUi.GOLD);
+        String status = state.getString("ExpeditionStatus");
+        line(pose, "Orc expedition: " + status + "  •  " + state.getInt("ExpeditionReward") + " coin", 91, RpgUi.TEXT);
+        if (!"Available".equals(status)) {
+            String detail = switch (status) {
+                case "Commissioned" -> "The ruler can launch from an Orcish Altar.";
+                case "Underway" -> "Defeat the boss in the commissioned dungeon run.";
+                default -> "The expedition reward is in the treasury.";
+            };
+            line(pose, detail, 104, RpgUi.MUTED);
+        }
+        if (hallLevel < 2) {
+            line(pose, "Level 2: " + state.getInt("Population") + "/" + state.getInt("TownMinimumResidents")
+                    + " residents  •  " + state.getInt("TownUpgradeCost") + " coin", 129, RpgUi.TEXT);
+            line(pose, "Storage House: " + (state.getBoolean("HasStorageHouse") ? "Complete" : "Required"), 141, RpgUi.MUTED);
+        } else if (state.getBoolean("ExpansionUsed")) {
+            line(pose, "The Level 2 border extension has been used.", 135, RpgUi.TEXT);
+        } else if (!expansionKey.isEmpty()) {
+            var preview = state.getCompound("ExpansionPreview");
+            line(pose, "Preview: " + preview.getInt("Width") + " × " + preview.getInt("Depth") + " blocks (cyan outline)", 149, RpgUi.MUTED);
+        } else if (state.getBoolean("Ruler")) {
+            line(pose, "Pick a direction to preview a " + state.getInt("ExpansionBlocks") + "-block extension.", 149, RpgUi.MUTED);
+        }
     }
 
     private void renderGovernment(PoseStack pose) {

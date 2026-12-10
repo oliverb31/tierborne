@@ -4,19 +4,25 @@ This is the design and implementation plan for Tierborne's kingdom system on Min
 
 Increment the patch version in `gradle.properties` for each subsequent kingdom release.
 
-## First release at a glance
+## Kingdom features in 1.2.6
 
-| Area | First release |
+| Area | Available in 1.2.6 |
 | --- | --- |
-| Founding | A player places a Town Hall block at a generated vanilla village and explicitly confirms founding. |
+| Founding | Earn Ruler from a first credited Orc Dungeon boss clear, then place a Town Hall in a generated vanilla village and confirm founding. |
 | Ownership | Only a player can rule. A player can rule one kingdom at a time. Each kingdom has exactly one settlement, which is its capital. |
 | Territory | Save the smallest north-aligned square that encloses the village's generated footprint. It limits kingdom construction projects and grants no block protection. Toggle a tall border outline at the Town Hall or show it by holding the ruler-bound staff. |
 | Citizens and offices | Founding requires at least one villager with a claimed bed inside the square. The population includes registered NPC residents and player citizens, including the ruler. The Minister of Construction and Housing can be a player or NPC citizen. |
 | Commissioning | The ruler or a player Minister of Construction and Housing chooses an approved schematic and its site. The ruler can perform every action available to a minister. |
 | Construction | Pick a building and choose a plot with the temporary survey tool. Assign NPC residents, fund the project with actual Minecraft items, and explicitly start construction. |
 | First playable objective | Complete a Storage House and use its communal storage. |
+| Expedition and growth | A ruler can commission one Orc expedition, earn treasury coin, upgrade the Town Hall to Level 2, and extend the border once. |
 
-NPC-run kingdoms, diplomacy, war, trade, and interactions between kingdoms are future work. Extra settlements, deliberate border expansion, and the economy beyond project materials are also outside the first release.
+NPC-run kingdoms, diplomacy, war, trade, extra settlements, repeatable expeditions, and Town Hall tiers above Level 2 are future work.
+
+### Recent kingdom releases
+
+- **1.2.5** added the Ruler unlock and operator grant command, the one-time Orc expedition, treasury coin, and the Level 2 Town Hall upgrade with a directional border extension.
+- **1.2.6** fixed a server crash when a villager's nearby-entity sensor found no living entities. The Forge regression test passed with an isolated villager, and the original spectator-mode village teleport passed on retest.
 
 ## Founding a kingdom
 
@@ -51,6 +57,8 @@ Store the office assignment separately from the permission to act. If an NPC is 
 
 The Town Hall's Government tab lists Construction and Housing, Foreign Affairs, Defence, and Agriculture. The ruler fills a vacancy from a separate list of player citizens or resident NPCs. A citizen can hold multiple offices at once. Only Construction and Housing has gameplay permissions at present.
 
+Villager citizens get generated names when they join if they do not already have a custom name. The Dashboard has **Show Border** and **Hide Border**, plus **Reclaim Ruler's Staff** for the ruler. The staff uses a glowing blaze rod icon and shows the kingdom border while held.
+
 ## Construction and building funds
 
 1. **Pick a building and plot.** Choose its type and rotation, or clear the selection to return to the catalog. The temporary Plot Survey Tool shows a live footprint while held. Press R to rotate 90 degrees and right-click to confirm the plot. If the server rejects it for terrain, an obstruction, a border crossing, or overlap with another plot, the tool stays active so the player can try again.
@@ -68,8 +76,8 @@ Define cancellation and restart behavior before taking survival materials. A wor
 
 | Record | Owns |
 | --- | --- |
-| Kingdom | Stable ID, display name, player ruler ID, citizenship, offices, and capital settlement ID |
-| Settlement | Stable ID, owning kingdom ID, name, dimension, source village identity, territory, Town Hall position, and residents |
+| Kingdom | Stable ID, display name, player ruler ID, citizenship, offices, capital settlement ID, treasury, and Orc expedition status |
+| Settlement | Stable ID, owning kingdom ID, name, dimension, source village identity, territory, Town Hall position and level, residents, and used border expansion |
 | Blueprint | Stable resource ID and version, footprint, ordered placement plan, and material bill |
 | Project | Stable ID, settlement ID, blueprint reference, site, deposits, phase, and progress |
 | Completed building | Settlement ID, building type, plot, and the state needed to expose its gameplay benefit |
@@ -89,19 +97,67 @@ Check that founding fails with no eligible resident and succeeds with one villag
 
 Run `./gradlew.bat build` after implementation. Use `./gradlew.bat runClient` for the border preview, council, and worker presentation, and test multiplayer permissions on a dedicated server. If a Blockbench mob is added or changed, follow the repository's [animation guidelines](blockbench-mob-animation-guidelines.md).
 
-## Future expansion
+## Kingdom progression
+
+### Earning the right to rule
+
+**Ruler** is a hidden General skill. A player's first credited Orc Dungeon boss clear unlocks it automatically, reveals it in the tree, and costs no skill points. Every class can earn it. The existing first-clear record also unlocks it for players who have already beaten the dungeon. Existing kingdoms retain their current rulers. Operators can use `/tierborne ruler grant` on themselves or `/tierborne ruler grant <player>` on an online player. That command grants the skill without recording a dungeon clear or rewarding a kingdom.
+
+Check for Ruler when the player confirms **Found Kingdom**. Before earning it, players can still place a Town Hall and preview the proposed border. If they try to found the kingdom, show this message.
+
+> The villagers aren’t ready to follow your lead yet. Defeat the Orc Dungeon boss to earn their trust.
+
+### Town Hall expeditions and treasury coin
+
+At **Town Hall → Town Progression**, the ruler can commission an Orc expedition. The ruler then launches the Orc Dungeon normally from an Orcish Altar, solo or with a party. Players earn their usual XP and loot. A successful sponsored run with at least one participating citizen pays the sponsoring kingdom's treasury. Each kingdom can earn this first expedition reward once. If the run ends without a qualifying clear, the expedition becomes available to launch again. Independent dungeons remain available to players without a kingdom.
+
+First-time commissions can unlock settlement blueprints. Repeatable commissions can earn coin without issuing the unlock again. For example, an expedition report could unlock a Watchpost that reveals a nearby threat or offers a follow-up defense mission. Credit a commission and pay its treasury reward once per completion. Keep personal rewards separate from the kingdom's payout.
+
+Use treasury coin for settlement upgrades and border expansion. Later, let kingdoms use coin to buy from and sell to NPC kingdoms through the Trading Desk. Player kingdoms can still barter directly.
 
 ### More territory and settlements
+
+Town Hall level is the main progression gate for border expansion. The level belongs to the settlement and survives relocation or replacement of the Town Hall block. Character level remains personal progression. The Ruler skill qualifies a player to found a kingdom, and the Town Hall level determines how much territory the settlement can claim.
+
+| Town Hall level | Proposed milestone | Expansion available |
+| --- | --- | --- |
+| 1. Village | Found a kingdom and start basic projects | The initial square covering the vanilla village |
+| 2. Town | Meet a population threshold, finish a Storage House, and pay a treasury cost | A first extension in a chosen direction |
+| 3. City | Grow the population, complete civic buildings, and finish a major expedition milestone | A larger territory allowance and eventually an outpost charter |
 
 Border expansion is a deliberate Town Hall action. The ruler or an authorized minister previews the proposed extension and sees which requirements are met. The server checks adjacency and overlap before confirming the new boundary or charging any cost. Keep a settlement's territory separate from its Town Hall so moving the hall does not shift the border. A later map should show settlement borders, construction plots, and kingdom affiliation as different information.
 
 - **Population.** Require a minimum number of registered residents, including players. Use saved membership so offline players and unloaded villagers still count, while visitors do not. Once kingdoms can have multiple settlements, give each player citizen a home settlement so they count only once toward local expansion.
 - **Buildings.** Require completed buildings, with specific types where they fit the expansion tier. A finished Storage House could qualify for the first expansion, while a blueprint or an unfinished shell does not.
-- **Cost.** Consider requiring a materials payment, a treasury payment once a kingdom economy exists, or both. Show the cost before confirmation and keep the payment and boundary update together so a failed expansion does not consume supplies.
+- **Cost.** Use a treasury payment once the coin economy exists. Decide whether materials are also required. Show each cost at the point it applies, and keep payment and the associated change together so a failed upgrade or expansion does not consume supplies.
 
-Population and buildings unlock the option to expand. The boundary changes only after an authorized player confirms it. Set exact thresholds, building requirements, prices, and expansion sizes through playtesting.
+Upgrading the Town Hall unlocks more land. The ruler chooses the direction, previews the territory, and confirms the extension. The default Level 2 requirements are three residents, a completed Storage House, and 100 treasury coin. The expedition pays 100 coin and the one-time extension adds a 16-block strip along a chosen side. These defaults are configurable. Test the full loop by founding a village, commissioning an expedition, earning treasury coin, finishing a Storage House, upgrading the Town Hall, and extending toward a planned build.
 
 An outpost charter can reuse the construction system. The player selects a site, funds a starter camp, and upgrades it to a second settlement when it can support residents. Incorporating another existing village can reuse the founding checks but attach a settlement to an existing kingdom. Each settlement should manage its own projects, local stock, and resident list. The capital remains a kingdom-level designation, so moving it can be a council action.
+
+## Future expansion
+
+### Command naming
+
+Use `/tierborne` as the root for every Tierborne command in a future release. Move the three standalone progression commands under it while preserving their arguments, permissions, and behavior.
+
+| Current command | Proposed command |
+| --- | --- |
+| `/rpgxp <amount>` | `/tierborne xp <amount>` |
+| `/rpgprogress` | `/tierborne progress` |
+| `/rpgreset` | `/tierborne respec` |
+
+Use `respec` for the skill-point refund so it reads distinctly from a full progression reset. Update command references and document the migration in the release notes.
+
+### Village rarity and Town Hall ownership
+
+This is a proposal for a later release. Make generated vanilla villages substantially rarer across all village types, with configurable spacing. Apply the spacing changes to new terrain and keep existing villages and kingdoms usable. Playtest village spacing and Town Hall loot odds together on fresh worlds, including whether multiple players can find viable founding sites.
+
+In the proposed survival rules, replace the Town Hall recipe with an independent 5% chance to find one Town Hall block in each naturally generated village loot chest. Roll once per chest, including once across both halves of a double chest. Player-placed chests and reopening or refilling chests never grant additional rolls. A village with five eligible chests has about a 23% chance to contain at least one Town Hall. With ten chests the chance is about 40%. Let players take the block to any eligible village. Finding it still leaves the Ruler skill and inhabited-village requirements in place. If playtests show too many players getting stuck after nearby villages are looted, consider a guaranteed discovery after clearing a milestone or exploring several villages.
+
+- **Idle Town Hall.** Persist the placer’s player ID when the block is placed. Only that player can break it or use it to confirm founding. The block claims no territory and gives the placer no priority over other founding attempts in the village. A permitted break drops one reusable Town Hall item. Its next placement records the new placer.
+- **Founded Town Hall.** Once the block is bound to a settlement, only the settlement’s current ruler can break it. Ministers and previous rulers have no removal permission. Return one reusable Town Hall item and preserve the settlement, territory, citizens, treasury, and projects. The ruler can rebind a replacement inside the existing border without another loot roll. If a ruler is unavailable or a legacy hall has no placer recorded, use explicit administrator recovery.
+- **Block protection.** Enforce these permissions on the server and explain a denied break to the player. Protect the hall from indirect removal or movement by explosions and pistons. Apply this protection only to the Town Hall block.
 
 ### Population, ministers, and logistics
 
@@ -110,6 +166,8 @@ Set rules for villagers born in the settlement, recruited settlers, deaths, and 
 Replace vanilla villager breeding for kingdom residents with a controlled population system and persistent villager genders. Set eligibility, household or housing capacity, and a settlement-wide birth rate so stockpiling food and beds cannot be used to rapidly inflate population or skip expansion requirements. Define how existing villagers receive genders when an old save loads and when children become registered residents. This is planned work. The current release keeps vanilla breeding behavior.
 
 Let players right-click an NPC citizen to see their vanilla profession and current kingdom task, including the assigned project or workplace. Farming and fishing can use the same one-task-per-villager rule as construction.
+
+Give villager citizens a simple cosmetic outfit based on the founder’s player class at the time of founding. Save the theme with the kingdom so it applies to future citizens and survives a class change. Start with a recolor or trim on existing villager textures, keeping profession details recognizable.
 
 Dispatched villagers are on duty. While on duty they skip vanilla social routines, and other villagers do not select them for gossip or breeding. They can still respond to danger and resume normal social behavior when released. Apply this policy to future task types when their work starts. Kingdom residents keep existing professions and no longer learn jobs by claiming vanilla workstations. Their beds and meeting points still work outside duty.
 
@@ -135,7 +193,7 @@ Save the player IDs of the initiator and accepter. Notify both on every trade st
 
 ### Diplomacy, wars, and NPC kingdoms
 
-Unlock the **Guard** role by completing a barracks. A **Minister of War** can appoint and manage guards, potentially through a dedicated block such as a barracks desk. The ruler retains those powers. Guard duty should use the same villager task system, so a guard on duty cannot also be assigned to a construction, farming, or fishing task. Decide later how guard patrols and combat behavior work.
+Unlock the **Guard** role by completing a barracks. The **Minister of Defence** can appoint and manage guards, potentially through a dedicated block such as a barracks desk. The ruler retains those powers. Guard duty should use the same villager task system, so a guard on duty cannot also be assigned to a construction, farming, or fishing task. Decide later how guard patrols and combat behavior work.
 
 Add diplomacy once settlements have enough value to defend or bargain over. Relations and agreements should reference stable kingdom IDs and have their own history and state. A later player war can focus on objectives such as a banner or outpost. Define when defenders can participate, what an attacker can change, what victory transfers, and how recovery works before allowing a loss to affect a capital. Plan for griefing and players being offline.
 

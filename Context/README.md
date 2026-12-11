@@ -4,6 +4,8 @@ Start with the [development handoff](tierborne-development-handoff.pdf) for the 
 
 ## Plans and handoffs
 
+- [Implementation audit, editable Markdown](audit.md)
+- [Development roadmap, editable Markdown](roadmap.md)
 - [Kingdom design and future plans](kingdom-design.md)
 - [Implementation handoff and release history](change-report.md)
 - [Explorer and Shieldbearer handoff](explorer-tank-implementation.md)

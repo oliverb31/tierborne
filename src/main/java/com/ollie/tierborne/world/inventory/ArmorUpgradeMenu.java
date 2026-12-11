@@ -3,6 +3,7 @@ package com.ollie.tierborne.world.inventory;
 import com.ollie.tierborne.crafting.ArmorUpgradeRecipe;
 import com.ollie.tierborne.registry.ModMenus;
 import com.ollie.tierborne.registry.ModRecipes;
+import com.ollie.tierborne.progression.ProgressionRuntime;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -124,7 +125,13 @@ public final class ArmorUpgradeMenu extends AbstractContainerMenu {
     }
 
     private void takeResult(Player player, ItemStack stack) {
+        ItemStack crafted = selectedArmorRecipe == null
+                ? selectedVanillaRecipe == null ? stack.copy() : selectedVanillaRecipe.getResultItem()
+                : selectedArmorRecipe.getResultItem();
         stack.onCraftedBy(player.level, player, stack.getCount());
+        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            ProgressionRuntime.rewardFirstTierCraft(serverPlayer, crafted);
+        }
         resultSlots.awardUsedRecipes(player);
         consumingInputs = true;
         resultSlots.setItem(0, ItemStack.EMPTY);
@@ -174,7 +181,9 @@ public final class ArmorUpgradeMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(access, player, Blocks.SMITHING_TABLE);
+        return player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+                && com.ollie.tierborne.dungeon.DungeonManager.isInsideActiveDungeon(serverPlayer)
+                || stillValid(access, player, Blocks.SMITHING_TABLE);
     }
 
     @Override

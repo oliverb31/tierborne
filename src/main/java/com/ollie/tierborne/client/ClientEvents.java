@@ -2,6 +2,7 @@ package com.ollie.tierborne.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
 import com.ollie.tierborne.Tierborne;
 import com.ollie.tierborne.client.screen.SkillTreeScreen;
@@ -16,6 +17,7 @@ import com.ollie.tierborne.combat.AbilityAction;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiComponent;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -23,11 +25,16 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.item.TieredItem;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
@@ -37,7 +44,15 @@ import com.ollie.tierborne.playerclass.SwordsmanPlayerClass;
 import com.ollie.tierborne.playerclass.FighterPlayerClass;
 import com.ollie.tierborne.playerclass.BarbarianPlayerClass;
 import com.ollie.tierborne.config.RpgBalanceConfig;
+import com.ollie.tierborne.config.ClientVisualConfig;
+import com.ollie.tierborne.item.ModToolMaterial;
+import com.ollie.tierborne.item.ModItems;
+import com.ollie.tierborne.item.TierborneArmorItem;
+import com.ollie.tierborne.item.MageStaffItem;
+import com.ollie.tierborne.world.inventory.MagicItemInventory;
+import net.minecraft.ChatFormatting;
 import net.minecraft.tags.BlockTags;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ComputeFovModifierEvent;
@@ -47,17 +62,35 @@ import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.ContainerScreenEvent;
+import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.OptionsScreen;
+import net.minecraft.client.gui.components.Button;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
+
 @Mod.EventBusSubscriber(modid = Tierborne.MOD_ID, value = Dist.CLIENT)
 public final class ClientEvents {
     private static boolean utilityHeld;
     private static boolean alternateHeld;
+    private static boolean alternateSecondHeld;
     private static boolean offhandUseHeld;
+    private static final String MOB_FINDER_TEAM_NAME = "zz_tb_mobfinder";
+    private static final Map<Integer, MobFinderGlowState> MOB_FINDER_GLOW_STATES = new HashMap<>();
+    private static net.minecraft.world.scores.Scoreboard mobFinderScoreboard;
+    private static net.minecraft.world.scores.PlayerTeam mobFinderTeam;
+    private static Component mobFinderHoveredName;
     private static final int COOLDOWN_BAR_WIDTH=92;
     private static final int COOLDOWN_ENTRY_HEIGHT=34;
     private static final int COOLDOWN_ENTRY_GAP=5;
@@ -86,6 +119,48 @@ public final class ClientEvents {
                     modelArm.zRot = right ? 0.18F : -0.18F;
                 }
             });
+    private static final HumanoidModel.ArmPose MAGE_CAST_POSE = HumanoidModel.ArmPose.create(
+            "TIERBORNE_MAGE_CAST", false, (model, entity, arm) -> {
+                float progress = ClientMageCastState.progress(
+                        entity.getId(), Minecraft.getInstance().getFrameTime());
+                float pulse = Mth.sin(progress * (float) Math.PI);
+                int style = ClientMageCastState.style(entity.getId());
+                boolean right = arm == HumanoidArm.RIGHT;
+                var modelArm = right ? model.rightArm : model.leftArm;
+                if (style == 1) {
+                    modelArm.xRot = -1.55F - pulse * 0.35F;
+                    modelArm.yRot = right ? -0.55F : 0.55F;
+                    modelArm.zRot = right ? 0.35F : -0.35F;
+                } else if (style == 2) {
+                    modelArm.xRot = -1.15F - pulse * 0.55F;
+                    modelArm.yRot = right ? -0.95F : 0.95F;
+                    modelArm.zRot = right ? 0.65F : -0.65F;
+                } else {
+                    modelArm.xRot = right ? -1.75F - pulse * 0.25F : -0.85F;
+                    modelArm.yRot = right ? -0.15F : 0.55F;
+                    modelArm.zRot = right ? 0.08F : -0.32F;
+                }
+            });
+
+    @SubscribeEvent
+    public static void onInventoryBackground(ContainerScreenEvent.Render.Background event) {
+        if (!(event.getContainerScreen() instanceof InventoryScreen inventoryScreen)
+                || inventoryScreen.getMenu().slots.stream()
+                .noneMatch(MagicItemInventory.MagicItemSlot.class::isInstance)) return;
+
+        int left = inventoryScreen.getGuiLeft() + MagicItemInventory.SLOT_X - 1;
+        int top = inventoryScreen.getGuiTop() + MagicItemInventory.SLOT_Y - 1;
+        PoseStack poseStack = event.getPoseStack();
+        GuiComponent.fill(poseStack, left, top, left + 18, top + 18, 0xFF373737);
+        GuiComponent.fill(poseStack, left + 1, top + 1, left + 17, top + 17, 0xFF8B8B8B);
+
+        boolean empty = inventoryScreen.getMenu().slots.stream()
+                .filter(MagicItemInventory.MagicItemSlot.class::isInstance)
+                .findFirst().map(slot -> !slot.hasItem()).orElse(false);
+        if (empty) {
+            Minecraft.getInstance().font.drawShadow(poseStack, "M", left + 6, top + 5, 0xFF593E73);
+        }
+    }
     private static final KeyMapping OPEN_SKILLS = new KeyMapping(
             "key.tierborne.open_skills",
             InputConstants.Type.KEYSYM,
@@ -97,12 +172,104 @@ public final class ClientEvents {
             GLFW.GLFW_KEY_P,
             "key.categories.tierborne");
     private static final KeyMapping ALTERNATE_ATTACK = new KeyMapping("key.tierborne.alternate_attack", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, "key.categories.tierborne");
+    private static final KeyMapping ALTERNATE_ATTACK_SECOND = new KeyMapping("key.tierborne.alternate_attack_second", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, "key.categories.tierborne");
     private static final KeyMapping SUBCLASS_UTILITY = new KeyMapping("key.tierborne.subclass_utility", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, "key.categories.tierborne");
     private static final KeyMapping TOGGLE_MOVEMENT_SPEED = new KeyMapping(
             "key.tierborne.toggle_movement_speed", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_V, "key.categories.tierborne");
 
     private ClientEvents() {}
+
+    @SubscribeEvent
+    public static void onItemTooltip(ItemTooltipEvent event) {
+        addEquipmentTooltip(event.getItemStack().getItem(), event.getToolTip(), Screen.hasShiftDown());
+    }
+
+    static void addEquipmentTooltip(Item item, List<Component> tooltip, boolean shiftDown) {
+        int tier = progressionTier(item);
+        if (tier == 0) return;
+        String key = item instanceof ArmorItem ? "tooltip.tierborne.armor_tier"
+                : isUpgradeTemplate(item) ? "tooltip.tierborne.template_tier"
+                : "tooltip.tierborne.tool_tier";
+        tooltip.add(Math.min(1, tooltip.size()),
+                Component.translatable(key, tier).withStyle(ChatFormatting.GRAY));
+        if (tier < 4 || !(item instanceof TierborneArmorItem || item instanceof TieredItem)) return;
+        if (!shiftDown) {
+            tooltip.add(Component.translatable("tooltip.tierborne.hold_shift").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        if (item instanceof TierborneArmorItem armor) {
+            String bonus = switch (armor.armorPath()) {
+                case SPEED -> "speed";
+                case MAGIC -> "magic";
+                case STRENGTH -> "attack";
+                case DAMAGE_REDUCTION -> "defence";
+                case NONE -> null;
+            };
+            if (bonus == null) return;
+            addMaterialBonus(tooltip, Component.translatable("tooltip.tierborne.material." + bonus));
+            var levelRequirement = tier >= 5 ? RpgBalanceConfig.TIER_5_ARMOR_EFFECT_LEVEL
+                    : RpgBalanceConfig.TIER_4_ARMOR_EFFECT_LEVEL;
+            int requiredLevel = RpgBalanceConfig.SPEC.isLoaded() ? levelRequirement.get() : levelRequirement.getDefault();
+            tooltip.add(Component.translatable(
+                    "tooltip.tierborne.armor_effect_level", requiredLevel)
+                    .withStyle(ClientProgress.level() >= requiredLevel
+                            ? ChatFormatting.GREEN : ChatFormatting.RED));
+        } else if (item instanceof TieredItem tool && tool.getTier() instanceof ModToolMaterial material) {
+            switch (material) {
+                case SILVER, MITHRIL -> {
+                    if (item instanceof SwordItem) {
+                        tooltip.add(Component.translatable("tooltip.tierborne.material.mining_only")
+                                .withStyle(ChatFormatting.GRAY));
+                    } else {
+                        addMaterialBonus(tooltip, Component.translatable("tooltip.tierborne.material.mining_speed"));
+                    }
+                }
+                case URU, RUNIC -> addMaterialBonus(tooltip,
+                        Component.translatable("tooltip.tierborne.innate_looting", material.innateLootingLevel()));
+                case STEEL, ORICHALCUM -> addMaterialBonus(tooltip,
+                        Component.translatable("tooltip.tierborne.material.attack"));
+                case TUNGSTEN, ADAMANTITE -> addMaterialBonus(tooltip,
+                        Component.translatable("tooltip.tierborne.material.durability"));
+                case COPPER -> { }
+            }
+        }
+    }
+
+    private static void addMaterialBonus(List<Component> tooltip, Component bonus) {
+        tooltip.add(Component.translatable("tooltip.tierborne.stat_bonus", bonus).withStyle(ChatFormatting.AQUA));
+    }
+
+    private static int progressionTier(Item item) {
+        if (item instanceof TieredItem tieredItem) return ModToolMaterial.progressionTier(tieredItem.getTier());
+        if (item instanceof MageStaffItem staff) return staff.progressionTier();
+        if (item instanceof com.ollie.tierborne.item.UpgradeableWeapon weapon) return weapon.progressionTier();
+        if (item instanceof TierborneArmorItem armorItem) return armorItem.progressionTier();
+        if (item instanceof ArmorItem) {
+            if (item == Items.LEATHER_HELMET || item == Items.LEATHER_CHESTPLATE
+                    || item == Items.LEATHER_LEGGINGS || item == Items.LEATHER_BOOTS) return 1;
+            if (item == Items.IRON_HELMET || item == Items.IRON_CHESTPLATE
+                    || item == Items.IRON_LEGGINGS || item == Items.IRON_BOOTS) return 3;
+        }
+        if (item == ModItems.COPPER_UPGRADE_TEMPLATE.get()) return 2;
+        if (item == ModItems.IRON_UPGRADE_TEMPLATE.get()) return 3;
+        if (item == ModItems.SILVER_UPGRADE_TEMPLATE.get() || item == ModItems.URU_UPGRADE_TEMPLATE.get()
+                || item == ModItems.STEEL_UPGRADE_TEMPLATE.get()
+                || item == ModItems.TUNGSTEN_UPGRADE_TEMPLATE.get()) return 4;
+        if (item == ModItems.MITHRIL_UPGRADE_TEMPLATE.get() || item == ModItems.RUNIC_UPGRADE_TEMPLATE.get()
+                || item == ModItems.ORICHALCUM_UPGRADE_TEMPLATE.get()
+                || item == ModItems.ADAMANTITE_UPGRADE_TEMPLATE.get()) return 5;
+        return 0;
+    }
+
+    private static boolean isUpgradeTemplate(Item item) {
+        return item == ModItems.COPPER_UPGRADE_TEMPLATE.get()
+                || item == ModItems.IRON_UPGRADE_TEMPLATE.get() || item == ModItems.SILVER_UPGRADE_TEMPLATE.get() || item == ModItems.URU_UPGRADE_TEMPLATE.get()
+                || item == ModItems.STEEL_UPGRADE_TEMPLATE.get() || item == ModItems.TUNGSTEN_UPGRADE_TEMPLATE.get()
+                || item == ModItems.MITHRIL_UPGRADE_TEMPLATE.get() || item == ModItems.RUNIC_UPGRADE_TEMPLATE.get()
+                || item == ModItems.ORICHALCUM_UPGRADE_TEMPLATE.get()
+                || item == ModItems.ADAMANTITE_UPGRADE_TEMPLATE.get();
+    }
 
     @SubscribeEvent
     public static void onKey(InputEvent.Key event) {
@@ -137,13 +304,17 @@ public final class ClientEvents {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         ClientUppercutState.tick();
+        ClientMageCastState.tick();
         ClientProgress.tryOpenSelectionScreen();
         ClientPartyState.tryOpenDungeonInvitation();
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null) {offhandUseHeld=false;alternateHeld=false;return;}
-        if(minecraft.screen!=null){if(alternateHeld){alternateHeld=false;ModNetwork.CHANNEL.sendToServer(new AbilityActionPacket(AbilityAction.ALTERNATE_RELEASE));}offhandUseHeld=false;return;}
+        updateExplorerZoomOutlines(minecraft);
+        if (minecraft.player == null) {offhandUseHeld=false;alternateHeld=false;alternateSecondHeld=false;return;}
+        if(minecraft.screen!=null){if(alternateHeld){alternateHeld=false;ModNetwork.CHANNEL.sendToServer(new AbilityActionPacket(AbilityAction.ALTERNATE_RELEASE));}if(alternateSecondHeld){alternateSecondHeld=false;ModNetwork.CHANNEL.sendToServer(new AbilityActionPacket(AbilityAction.ALTERNATE_RELEASE_SECOND));}offhandUseHeld=false;return;}
         boolean alternateDown=ALTERNATE_ATTACK.isDown();
         if(alternateDown!=alternateHeld){alternateHeld=alternateDown;ModNetwork.CHANNEL.sendToServer(new AbilityActionPacket(alternateDown?AbilityAction.ALTERNATE_ATTACK:AbilityAction.ALTERNATE_RELEASE));}
+        boolean alternateSecondDown=ALTERNATE_ATTACK_SECOND.isDown();
+        if(alternateSecondDown!=alternateSecondHeld){alternateSecondHeld=alternateSecondDown;ModNetwork.CHANNEL.sendToServer(new AbilityActionPacket(alternateSecondDown?AbilityAction.ALTERNATE_ATTACK_SECOND:AbilityAction.ALTERNATE_RELEASE_SECOND));}
         boolean down = SUBCLASS_UTILITY.isDown();
         if (down != utilityHeld) {
             utilityHeld = down;
@@ -186,8 +357,11 @@ public final class ClientEvents {
         if(event.getOverlay()!=VanillaGuiOverlay.HOTBAR.type())return;
         Minecraft minecraft=Minecraft.getInstance();
         if(minecraft.player==null||minecraft.options.hideGui)return;
+        renderLowHealthGlow(event, minecraft);
         renderTargetHealth(event,minecraft);
+        renderPlayerHealth(event,minecraft);
         renderProgressionBar(event, minecraft);
+        if(mobFinderHoveredName!=null){int centerX=event.getWindow().getGuiScaledWidth()/2;int y=event.getWindow().getGuiScaledHeight()/2+14;int textWidth=minecraft.font.width(mobFinderHoveredName);GuiComponent.fill(event.getPoseStack(),centerX-textWidth/2-3,y-2,centerX+textWidth/2+3,y+10,0xB0101319);minecraft.font.drawShadow(event.getPoseStack(),mobFinderHoveredName,centerX-textWidth/2.0F,y,0xFFE9E2D0);}
         if(ClientAbilityState.comboBonus()>0)minecraft.font.drawShadow(event.getPoseStack(),"COMBO +"+ClientAbilityState.comboBonus()+"%",8,event.getWindow().getGuiScaledHeight()-58,0xFFFFD46A);
         java.util.List<com.ollie.tierborne.combat.AbilityStatus> statuses=ClientAbilityState.statuses();
         int width=COOLDOWN_BAR_WIDTH,x=event.getWindow().getGuiScaledWidth()-width-8;
@@ -208,7 +382,7 @@ public final class ClientEvents {
         int width = 182;
         int left = (screenWidth - width) / 2;
         int top = screenHeight - 29;
-        int required = ClientProgress.experienceToNextLevel();
+        long required = ClientProgress.experienceToNextLevel();
         float progress = required <= 0 ? 1.0F
                 : Mth.clamp(ClientProgress.progressionExperience() / (float) required, 0.0F, 1.0F);
         GuiComponent.fill(event.getPoseStack(), left, top, left + width, top + 5, 0xD0000000);
@@ -217,6 +391,68 @@ public final class ClientEvents {
         String text = Integer.toString(ClientProgress.level());
         minecraft.font.drawShadow(event.getPoseStack(), text,
                 (screenWidth - minecraft.font.width(text)) / 2.0F, top - 6, 0xFFE9E2D0);
+    }
+
+    private static void renderPlayerHealth(RenderGuiOverlayEvent.Post event, Minecraft minecraft) {
+        int width = 120;
+        int left = (event.getWindow().getGuiScaledWidth() - width) / 2;
+        int top = event.getWindow().getGuiScaledHeight() - 59;
+        float current = minecraft.player.getHealth();
+        float maximum = Math.max(0.001F, minecraft.player.getMaxHealth());
+        float ratio = Mth.clamp(current / maximum, 0.0F, 1.0F);
+        GuiComponent.fill(event.getPoseStack(), left, top, left + width, top + 11, 0xD0000000);
+        GuiComponent.fill(event.getPoseStack(), left + 1, top + 1, left + width - 1, top + 10, 0xFF35191C);
+        GuiComponent.fill(event.getPoseStack(), left + 1, top + 1,
+                left + 1 + Math.round((width - 2) * ratio), top + 10, 0xFF9E343C);
+        String health = formatHealth(current) + "/" + formatHealth(maximum);
+        GuiComponent.drawCenteredString(event.getPoseStack(), minecraft.font, Component.literal(health),
+                event.getWindow().getGuiScaledWidth() / 2, top + 2, 0xFFFFFFFF);
+    }
+
+    private static void renderLowHealthGlow(RenderGuiOverlayEvent.Post event, Minecraft minecraft) {
+        if (!ClientVisualConfig.LOW_HEALTH_GLOW_ENABLED.get()) return;
+        float current = minecraft.player.getHealth();
+        float maximum = Math.max(0.001F, minecraft.player.getMaxHealth());
+        float healthRatio = current / maximum;
+        if (current <= 0.0F || healthRatio > 0.20F) return;
+
+        int screenWidth = event.getWindow().getGuiScaledWidth();
+        int screenHeight = event.getWindow().getGuiScaledHeight();
+        float severity = Mth.clamp((0.20F - healthRatio) / 0.20F, 0.0F, 1.0F);
+        int maximumWidth = 10 + Math.round(10.0F * severity);
+        int maximumAlpha = 14 + Math.round(20.0F * severity);
+        int bands = 4;
+        int outer = 0;
+        for (int index = 0; index < bands; index++) {
+            int inner = Math.round(maximumWidth * (index + 1) / (float)bands);
+            int alpha = Math.max(2, Math.round(maximumAlpha * (bands - index) / (float)bands));
+            int color = alpha << 24 | 0x00B00000;
+            GuiComponent.fill(event.getPoseStack(), outer, outer, screenWidth - outer, inner, color);
+            GuiComponent.fill(event.getPoseStack(), outer, screenHeight - inner,
+                    screenWidth - outer, screenHeight - outer, color);
+            GuiComponent.fill(event.getPoseStack(), outer, inner, inner, screenHeight - inner, color);
+            GuiComponent.fill(event.getPoseStack(), screenWidth - inner, inner,
+                    screenWidth - outer, screenHeight - inner, color);
+            outer = inner;
+        }
+    }
+
+    @SubscribeEvent
+    public static void onSettingsScreenInitialised(ScreenEvent.Init.Post event) {
+        if (!(event.getScreen() instanceof OptionsScreen screen)) return;
+        Button glowButton = new Button(screen.width / 2 - 155, screen.height / 6 + 138,
+                310, 20, lowHealthGlowLabel(), button -> {
+                    ClientVisualConfig.LOW_HEALTH_GLOW_ENABLED.set(
+                            !ClientVisualConfig.LOW_HEALTH_GLOW_ENABLED.get());
+                    ClientVisualConfig.LOW_HEALTH_GLOW_ENABLED.save();
+                    button.setMessage(lowHealthGlowLabel());
+                });
+        event.addListener(glowButton);
+    }
+
+    private static Component lowHealthGlowLabel() {
+        return Component.literal("Low Health Edge Glow: "
+                + (ClientVisualConfig.LOW_HEALTH_GLOW_ENABLED.get() ? "ON" : "OFF"));
     }
 
     private static void renderTargetHealth(RenderGuiOverlayEvent.Post event,Minecraft minecraft){
@@ -261,7 +497,28 @@ public final class ClientEvents {
     }
 
     @SubscribeEvent
+    public static void moveBottomHudTextAboveHealth(RenderGuiOverlayEvent.Pre event) {
+        if (!isBottomHudText(event)) return;
+        event.getPoseStack().pushPose();
+        event.getPoseStack().translate(0.0D, -18.0D, 0.0D);
+    }
+
+    @SubscribeEvent
+    public static void restoreBottomHudTextPose(RenderGuiOverlayEvent.Post event) {
+        if (isBottomHudText(event)) event.getPoseStack().popPose();
+    }
+
+    private static boolean isBottomHudText(RenderGuiOverlayEvent event) {
+        return event.getOverlay() == VanillaGuiOverlay.ITEM_NAME.type()
+                || event.getOverlay() == VanillaGuiOverlay.RECORD_OVERLAY.type();
+    }
+
+    @SubscribeEvent
     public static void onRenderCrosshair(RenderGuiOverlayEvent.Pre event) {
+        if (event.getOverlay() == VanillaGuiOverlay.PLAYER_HEALTH.type()) {
+            event.setCanceled(true);
+            return;
+        }
         if (event.getOverlay() == VanillaGuiOverlay.EXPERIENCE_BAR.type()) {
             event.setCanceled(true);
             return;
@@ -303,6 +560,9 @@ public final class ClientEvents {
         if(ClientUppercutState.isActive(event.getEntity().getId())){
             event.getRenderer().getModel().rightArmPose=UPPERCUT_POSE;
             event.getRenderer().getModel().leftArmPose=UPPERCUT_POSE;
+        }else if(ClientMageCastState.isActive(event.getEntity().getId())){
+            event.getRenderer().getModel().rightArmPose=MAGE_CAST_POSE;
+            event.getRenderer().getModel().leftArmPose=MAGE_CAST_POSE;
         }else if(event.getEntity()==Minecraft.getInstance().player&&ClientProgress.hasSkill(FighterPlayerClass.MONK)&&event.getEntity().getMainHandItem().isEmpty()&&event.getEntity().getOffhandItem().isEmpty()){event.getRenderer().getModel().rightArmPose=HumanoidModel.ArmPose.BLOCK;event.getRenderer().getModel().leftArmPose=HumanoidModel.ArmPose.BLOCK;}
     }
 
@@ -310,6 +570,15 @@ public final class ClientEvents {
     public static void onRenderCloakedHand(RenderHandEvent event) {
         Minecraft minecraft=Minecraft.getInstance();
         if(minecraft.player!=null&&ClientCloakState.isCloaked(minecraft.player.getId())){event.setCanceled(true);return;}
+        if(minecraft.player!=null&&ClientMageCastState.isActive(minecraft.player.getId())){
+            float progress=ClientMageCastState.progress(minecraft.player.getId(),event.getPartialTick());
+            float pulse=Mth.sin(progress*(float)Math.PI);
+            int style=ClientMageCastState.style(minecraft.player.getId());
+            float side=event.getHand()==InteractionHand.MAIN_HAND?1.0F:-1.0F;
+            event.getPoseStack().translate(-0.12F*side*pulse,-0.10F*pulse,-0.20F*pulse);
+            event.getPoseStack().mulPose(Vector3f.XP.rotationDegrees(-(style==1?32.0F:18.0F)*pulse));
+            event.getPoseStack().mulPose(Vector3f.ZP.rotationDegrees(side*(style==2?28.0F:12.0F)*pulse));
+        }
         if(minecraft.player!=null&&ClientBlockState.isBlocking(minecraft.player.getId())&&event.getItemStack().getItem() instanceof SwordItem){
             boolean right=event.getHand()==InteractionHand.MAIN_HAND
                     ?minecraft.player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT
@@ -422,13 +691,107 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        clearExplorerZoomOutlines(Minecraft.getInstance());
+        ClientProgress.clear();
         ClientCloakState.clear();
         ClientBlockState.clear();
         ClientUppercutState.clear();
+        ClientMageCastState.clear();
         ClientAbilityState.clear();
         ClientPartyState.clear();
         offhandUseHeld=false;
         alternateHeld=false;
+        alternateSecondHeld=false;
+    }
+
+    private static void updateExplorerZoomOutlines(Minecraft minecraft) {
+        if (minecraft.player == null || minecraft.level == null || !isMobFinderActive()) {
+            clearExplorerZoomOutlines(minecraft);
+            return;
+        }
+
+        net.minecraft.world.scores.Scoreboard scoreboard = minecraft.level.getScoreboard();
+        if (mobFinderScoreboard != scoreboard) {
+            MOB_FINDER_GLOW_STATES.clear();
+            mobFinderScoreboard = scoreboard;
+            mobFinderTeam = scoreboard.getPlayerTeam(MOB_FINDER_TEAM_NAME);
+            if (mobFinderTeam == null) {
+                mobFinderTeam = scoreboard.addPlayerTeam(MOB_FINDER_TEAM_NAME);
+            }
+            mobFinderTeam.setColor(ChatFormatting.AQUA);
+        }
+
+        double range = RpgBalanceConfig.EXPLORER_ZOOM_OUTLINE_RANGE.get();
+        double rangeSquared = range * range;
+        Set<Integer> mobsInRange = new HashSet<>();
+        Vec3 eyePosition=minecraft.player.getEyePosition(1.0F);
+        Vec3 look=minecraft.player.getViewVector(1.0F).normalize();
+        double bestAim=0.995D;
+        Component hoveredName=null;
+        for (Mob mob : minecraft.level.getEntitiesOfClass(Mob.class,
+                minecraft.player.getBoundingBox().inflate(range),
+                mob -> mob.isAlive() && mob.distanceToSqr(minecraft.player) <= rangeSquared)) {
+            mobsInRange.add(mob.getId());
+            MobFinderGlowState glowState = MOB_FINDER_GLOW_STATES.computeIfAbsent(mob.getId(), ignored ->
+                    new MobFinderGlowState(mob.isCurrentlyGlowing(), scoreboard.getPlayersTeam(mob.getScoreboardName()),
+                            mob.getScoreboardName()));
+
+            // Normal entity-data synchronization can clear a client-only glowing flag. Reapply it each tick
+            // so Mob Finder's outline stays visible through walls for the full active duration.
+            mob.setGlowingTag(true);
+            if (scoreboard.getPlayersTeam(glowState.scoreboardName()) != mobFinderTeam) {
+                scoreboard.addPlayerToTeam(glowState.scoreboardName(), mobFinderTeam);
+            }
+            Vec3 toward=mob.getBoundingBox().getCenter().subtract(eyePosition);
+            if(toward.lengthSqr()>0.0001D){double aim=look.dot(toward.normalize());if(aim>bestAim){bestAim=aim;hoveredName=mob.getDisplayName();}}
+        }
+        mobFinderHoveredName=hoveredName;
+
+        Iterator<Map.Entry<Integer, MobFinderGlowState>> outlined = MOB_FINDER_GLOW_STATES.entrySet().iterator();
+        while (outlined.hasNext()) {
+            Map.Entry<Integer, MobFinderGlowState> entry = outlined.next();
+            int entityId = entry.getKey();
+            if (mobsInRange.contains(entityId)) continue;
+            Entity entity = minecraft.level.getEntity(entityId);
+            restoreMobFinderGlow(scoreboard, entity, entry.getValue());
+            outlined.remove();
+        }
+    }
+
+    private static void clearExplorerZoomOutlines(Minecraft minecraft) {
+        if (minecraft.level != null && mobFinderScoreboard == minecraft.level.getScoreboard()) {
+            for (Map.Entry<Integer, MobFinderGlowState> entry : MOB_FINDER_GLOW_STATES.entrySet()) {
+                restoreMobFinderGlow(mobFinderScoreboard, minecraft.level.getEntity(entry.getKey()), entry.getValue());
+            }
+        }
+        MOB_FINDER_GLOW_STATES.clear();
+        mobFinderScoreboard = null;
+        mobFinderTeam = null;
+        mobFinderHoveredName=null;
+    }
+
+    private static void restoreMobFinderGlow(net.minecraft.world.scores.Scoreboard scoreboard, Entity entity,
+                                              MobFinderGlowState glowState) {
+        if (entity != null) {
+            entity.setGlowingTag(glowState.originallyGlowing());
+        }
+        if (mobFinderTeam != null && scoreboard.getPlayersTeam(glowState.scoreboardName()) == mobFinderTeam) {
+            scoreboard.removePlayerFromTeam(glowState.scoreboardName(), mobFinderTeam);
+            net.minecraft.world.scores.PlayerTeam originalTeam = glowState.originalTeam();
+            if (originalTeam != null && scoreboard.getPlayerTeam(originalTeam.getName()) == originalTeam) {
+                scoreboard.addPlayerToTeam(glowState.scoreboardName(), originalTeam);
+            }
+        }
+    }
+
+    private record MobFinderGlowState(boolean originallyGlowing,
+                                      net.minecraft.world.scores.PlayerTeam originalTeam,
+                                      String scoreboardName) {
+    }
+
+    private static boolean isMobFinderActive() {
+        return ClientAbilityState.statuses().stream()
+                .anyMatch(status -> status.name().equals("Mob Finder") && status.active());
     }
 
     @SubscribeEvent
@@ -446,7 +809,10 @@ public final class ClientEvents {
     /** Removes only Tierborne's intrinsic speed contribution from the vanilla FOV calculation. */
     @SubscribeEvent
     public static void onComputeFov(ComputeFovModifierEvent event) {
-        if (!ClientProgress.moddedMovementSpeedEnabled()) return;
+        float result = event.getFovModifier();
+        if (!ClientProgress.moddedMovementSpeedEnabled()) {
+            return;
+        }
         double bonus = ClientProgress.totalBonus(SkillBonusType.MOVEMENT_SPEED);
         if(ClientProgress.hasSkill(SwordsmanPlayerClass.SWORDMASTER))bonus+=RpgBalanceConfig.SWORDMASTER_SPEED.get();
         if(ClientProgress.hasSkill(SwordsmanPlayerClass.SM_SPEED))bonus+=RpgBalanceConfig.SWORDMASTER_UPGRADE_SPEED.get();
@@ -454,7 +820,9 @@ public final class ClientEvents {
         if(ClientProgress.hasSkill(FighterPlayerClass.MONK_MOVE))bonus+=RpgBalanceConfig.FIGHTER_MONK_PATH_MOVE.get();
         if(ClientProgress.hasSkill(FighterPlayerClass.MONK))bonus+=RpgBalanceConfig.MONK_MOVE.get();
         double voluntaryLimit = ClientProgress.movementSpeedLimitPercent() / 100.0;
-        if (bonus == 0 && voluntaryLimit == 1.0) return;
+        if (bonus == 0 && voluntaryLimit == 1.0) {
+            return;
+        }
         float walkingSpeed = event.getPlayer().getAbilities().getWalkingSpeed();
         if (walkingSpeed == 0.0F) return;
 
@@ -467,7 +835,8 @@ public final class ClientEvents {
         float compensatedRawFov = (float) (event.getFovModifier()
                 / currentSpeedFactor * compensatedSpeedFactor);
         double effectScale = Minecraft.getInstance().options.fovEffectScale().get();
-        event.setNewFovModifier((float) Mth.lerp(effectScale, 1.0F, compensatedRawFov));
+        result = (float) Mth.lerp(effectScale, 1.0F, compensatedRawFov);
+        event.setNewFovModifier(result);
     }
 
     @Mod.EventBusSubscriber(modid = Tierborne.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -479,6 +848,7 @@ public final class ClientEvents {
             event.register(OPEN_SKILLS);
             event.register(OPEN_PLAYER_MENU);
             event.register(ALTERNATE_ATTACK);
+            event.register(ALTERNATE_ATTACK_SECOND);
             event.register(SUBCLASS_UTILITY);
             event.register(TOGGLE_MOVEMENT_SPEED);
         }

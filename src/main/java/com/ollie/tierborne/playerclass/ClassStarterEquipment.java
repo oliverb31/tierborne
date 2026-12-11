@@ -11,7 +11,7 @@ public final class ClassStarterEquipment {
     public static void grant(ServerPlayer player, String playerClassId) {
         switch (playerClassId) {
             case SwordsmanPlayerClass.ID -> {
-                giveOrDrop(player, new ItemStack(Items.WOODEN_SWORD));
+                giveOrDrop(player, new ItemStack(Items.STONE_SWORD));
                 player.displayClientMessage(Component.translatable(
                         "message.tierborne.class_starter.swordsman"), true);
             }
@@ -24,9 +24,19 @@ public final class ClassStarterEquipment {
             case FighterPlayerClass.ID -> player.displayClientMessage(Component.translatable(
                     "message.tierborne.class_starter.fighter"), true);
             case BarbarianPlayerClass.ID -> {
-                giveOrDrop(player, new ItemStack(Items.WOODEN_AXE));
+                giveOrDrop(player, new ItemStack(Items.STONE_AXE));
                 player.displayClientMessage(Component.translatable(
                         "message.tierborne.class_starter.barbarian"), true);
+            }
+            case MagePlayerClass.ID -> {
+                giveOrDrop(player, new ItemStack(com.ollie.tierborne.item.ModItems.MAGE_STAFF.get()));
+                player.displayClientMessage(Component.translatable(
+                        "message.tierborne.class_starter.mage"), true);
+            }
+            case ShieldbearerPlayerClass.ID -> {
+                giveOrDrop(player, new ItemStack(Items.SHIELD));
+                player.displayClientMessage(Component.translatable(
+                        "message.tierborne.class_starter.shieldbearer"), true);
             }
             default -> {
             }

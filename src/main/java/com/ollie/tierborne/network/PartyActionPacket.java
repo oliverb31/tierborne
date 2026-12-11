@@ -29,6 +29,7 @@ public record PartyActionPacket(String action, String value) {
                     else DungeonPartyManager.invite(player, target);
                 }
                 case "accept" -> DungeonPartyManager.acceptLatest(player);
+                case "decline" -> DungeonPartyManager.declineLatest(player);
                 case "leave" -> DungeonPartyManager.leave(player);
                 case "join" -> DungeonPartyManager.joinDungeon(player);
                 case "begin" -> DungeonPartyManager.beginDungeon(player);

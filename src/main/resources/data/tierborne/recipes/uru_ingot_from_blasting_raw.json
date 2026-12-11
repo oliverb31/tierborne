@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:blasting",
+  "group": "uru_ingot",
+  "ingredient": {
+    "item": "tierborne:raw_uru"
+  },
+  "result": "tierborne:uru_ingot",
+  "experience": 1.0,
+  "cookingtime": 100
+}

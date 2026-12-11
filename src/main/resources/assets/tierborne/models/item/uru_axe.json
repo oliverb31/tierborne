@@ -1,0 +1,6 @@
+{
+  "parent": "tierborne:item/tool_axe",
+  "textures": {
+    "mineral": "tierborne:item/uru_ingot"
+  }
+}

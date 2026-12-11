@@ -1,0 +1,7 @@
+{
+  "parent": "tierborne:block/tier_5_ore",
+  "textures": {
+    "stone": "minecraft:block/stone",
+    "mineral": "tierborne:item/mithril_ingot"
+  }
+}

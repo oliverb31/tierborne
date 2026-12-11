@@ -25,7 +25,9 @@ operations per server tick and resume from saved progress after a restart.
 - `/tierborne dungeon finish` ends the run for the party and starts cleanup.
 - `/tierborne dungeon reload` reloads manifests and requires operator permission.
 
-Each instance owns a 2,048 by 2,048 cell. The map is centered using its complete
+Each instance owns a 2,048 by 2,048 cell. Each dungeon type has a permanent,
+separate lane of cells, so a later Orc Lush instance never reuses a Tartarus cell
+or any other dungeon type's physical position. The map is centered using its complete
 source dimensions, with a separate padded barrier floor and perimeter. Players
 are placed in Adventure mode and server events prevent block changes, buckets,
 fire spread, explosions, pistons, mob griefing, portals, pearls, chorus fruit,
@@ -34,8 +36,9 @@ mount escapes, boundary crossing, and falls below the safety floor.
 Encounter mobs spawned inside an active cell receive a persistent health and
 damage multiplier based on the party size captured at activation. The per-player
 percentages are configurable under the `dungeons` section of
-`tierborne-balance.toml`. Marker mobs remain unspawned until a participant is
-within 40 blocks or has an unobstructed line to the marker position. Spawned
+`tierborne-balance.toml`. In every dungeon, marker mobs remain locked to their
+authored positions by staying unspawned until a participant is within 30 blocks
+or has an unobstructed line to the marker position. Spawned
 dungeon mobs use 360-degree, block-respecting line-of-sight acquisition at the
 configured dungeon vision range and begin pursuing as soon as they first spot a
 player. The default vision range is 48 blocks. Normal dungeon orcs begin choosing
@@ -49,6 +52,14 @@ through a dungeon.
 One tick after any encounter mob spawns, the server applies a zero-damage wake-up
 hit and a very small knockback pulse so its movement and collision state begin
 immediately.
+
+Hostile orc and Tartarus attacks collide with an explicit standard standing
+player box (0.6 blocks wide and 1.8 blocks tall), rather than testing only the
+point at the player's feet. Melee cones, area attacks, shockwaves, charges, and
+projectiles can therefore connect with any occupied portion of the visible
+player model while still requiring block-respecting line of sight. Full collision
+and imported-animation details are recorded in
+[`combat-hitboxes-and-animation-runtime.md`](combat-hitboxes-and-animation-runtime.md).
 
 ## Orcish Altar Core
 
@@ -96,13 +107,31 @@ dungeon's markers, its editable saved copy takes precedence and is not duplicate
 Run `/tierborne dungeon finish` to leave editing mode and return to the position
 and game mode used before editing.
 
+Marker files are isolated by filename and dungeon ID. `orc_lush.json` may only
+declare `orc_lush` and Orc mob types; `tartarus.json` may only declare `tartarus`
+and Tartarus mob types. Invalid cross-dungeon entries are rejected when resources
+reload and removed from existing world marker data before that dungeon spawns.
+Active instances also audit loaded marker mobs once per second and immediately
+discard a mob whose registered type does not belong to that dungeon, so an
+already-contaminated run repairs itself.
+
+Finishing a dungeon immediately discards every currently loaded non-player entity
+in its cell before block cleanup begins. Every entity entering a dungeon cell is
+also tagged with its owning instance. If an unloaded entity is encountered later
+after its instance ended, or in a cell with no live instance, it is discarded on
+load. This prevents mobs, projectiles, drops, and other entities surviving into a
+future run.
+Immediately before a newly prepared dungeon becomes active, its cell is cleared
+of loaded non-player entities left by older builds; only that dungeon's validated
+marker list can then populate the run.
+
 ## New-world defaults
 
 Every world created with the current Tierborne build receives and enables the
 bundled dungeon-map datapack while its spawn is created. Bundled mob-marker
 positions are copied into that world's saved data at the same time rather than
 waiting for the first dungeon run. The world starts with marker activation at
-40 blocks and dungeon mob vision at 48 blocks. Collision-safe marker placement,
+30 blocks and dungeon mob vision at 48 blocks. Collision-safe marker placement,
 immediate normal-orc wandering, the Orc Boss at 1.44 times its original size,
 crop removal, and the
 incomplete-altar schematic are mod behavior and therefore apply to every new

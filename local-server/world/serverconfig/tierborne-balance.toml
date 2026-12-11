@@ -1,0 +1,1129 @@
+
+[dungeons]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	healthPerExtraPlayerPercent = 65.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	damagePerExtraPlayerPercent = 35.0
+	#How far dungeon mobs can acquire players when line of sight is unobstructed.
+	#Range: 16.0 ~ 256.0
+	mobVisionRangeBlocks = 48.0
+	#Marker mobs spawn inside this distance even when a wall blocks line of sight. Maximum: 30 blocks.
+	#Range: 1.0 ~ 30.0
+	markerActivationRangeBlocks = 30.0
+	#Maximum attack range for Orc Spearthrowers.
+	#Range: 1.0 ~ 64.0
+	orcSpearthrowerAttackRangeBlocks = 28.0
+
+	[dungeons.orcLoot]
+		#Percentage chance from 0 to 100.
+		#Range: 0.0 ~ 100.0
+		bossHammerDropChancePercent = 20.0
+		#Percentage chance from 0 to 100.
+		#Range: 0.0 ~ 100.0
+		eliteAxeDropChancePercent = 20.0
+		#Percentage chance from 0 to 100.
+		#Range: 0.0 ~ 100.0
+		shamanicRobeDropChancePercent = 15.0
+		#Percentage chance from 0 to 100.
+		#Range: 0.0 ~ 100.0
+		shamanTier2TemplateDropChancePercent = 20.0
+		#Percentage chance from 0 to 100.
+		#Range: 0.0 ~ 100.0
+		archerBowDropChancePercent = 15.0
+		#Percentage chance from 0 to 100.
+		#Range: 0.0 ~ 100.0
+		archerTier2TemplateDropChancePercent = 15.0
+		#Percentage chance from 0 to 100.
+		#Range: 0.0 ~ 100.0
+		warriorAxeDropChancePercent = 12.0
+		#Percentage chance from 0 to 100.
+		#Range: 0.0 ~ 100.0
+		warriorTier2TemplateDropChancePercent = 10.0
+		#Percentage chance from 0 to 100.
+		#Range: 0.0 ~ 100.0
+		chestArrowChancePercent = 90.0
+		#Percentage chance from 0 to 100.
+		#Range: 0.0 ~ 100.0
+		chestBreadChancePercent = 70.0
+		#Percentage chance from 0 to 100.
+		#Range: 0.0 ~ 100.0
+		chestTier2TemplateChancePercent = 32.0
+		#Percentage chance from 0 to 100.
+		#Range: 0.0 ~ 100.0
+		chestOrcMobDropChancePercent = 18.0
+		#Percentage chance from 0 to 100.
+		#Range: 0.0 ~ 100.0
+		chestDiamondChancePercent = 12.0
+		#Percentage chance from 0 to 100.
+		#Range: 0.0 ~ 100.0
+		chestTier3TemplateChancePercent = 8.0
+		#Percentage chance from 0 to 100.
+		#Range: 0.0 ~ 100.0
+		chestGoldenAppleChancePercent = 5.0
+		#Percentage value.
+		#Range: -100.0 ~ 1000.0
+		orcBowDamageBonusPercent = 15.0
+		#Percentage value.
+		#Range: -100.0 ~ 1000.0
+		shamanicRobeMagicDamageBonusPercent = 15.0
+
+[progression]
+	#Range: 1.0 ~ 512.0
+	orcRaidRewardRadiusBlocks = 128.0
+
+	[progression.experience]
+		#Tierborne XP awarded the first time a player discovers a biome.
+		#Range: 0 ~ 100000
+		biomeDiscovery = 20
+		#Tierborne XP awarded whenever a player kills a vanilla Minecraft mob.
+		#Range: 0 ~ 100000
+		vanillaMobKill = 5
+		#Tierborne XP awarded for killing an Orc Warrior.
+		#Range: 0 ~ 100000
+		orcWarriorKill = 25
+		#Tierborne XP awarded for killing an Orc Spearthrower.
+		#Range: 0 ~ 100000
+		orcSpearthrowerKill = 25
+		#Tierborne XP awarded for killing an Orc Shaman.
+		#Range: 0 ~ 100000
+		orcShamanKill = 30
+		#Tierborne XP awarded to nearby players whenever an Orc raid wave is defeated.
+		#Range: 0 ~ 100000
+		orcRaidWave = 20
+		#Tierborne XP shared by a party whenever an Orc raid is completed.
+		#Range: 0 ~ 100000
+		orcRaidCompletion = 100
+		#Tierborne XP shared by a party whenever a dungeon is completed.
+		#Range: 0 ~ 100000
+		dungeonCompletion = 100
+		#XP multiplier for the initial levels. At the default, level N requires 100 * N XP.
+		#Range: 1 ~ 1000000
+		linearPerLevel = 100
+		#Number of initial levels that use linearPerLevel * level.
+		#Range: 1 ~ 100000
+		linearLevelCount = 10
+		#Percentage added to the previous level's XP requirement after the linear levels.
+		#Range: 0.0 ~ 1000.0
+		growthPercentAfterLinearLevels = 15.0
+		#Tierborne XP awarded the first time a player crafts a tool from each progression tier.
+		#Range: 0 ~ 1000000
+		firstToolTierCraftExperience = 100
+		#Tierborne XP awarded the first time a player crafts armour from each progression tier.
+		#Range: 0 ~ 1000000
+		firstArmorTierCraftExperience = 100
+
+[enemyScaling]
+	#Multiplier where 1.0 keeps the current value.
+	#Range: 0.0 ~ 100.0
+	healthMultiplier = 1.0
+	#Multiplier where 1.0 keeps the current value.
+	#Range: 0.0 ~ 100.0
+	damageMultiplier = 1.0
+
+[armorScaling]
+	#Multiplier where 1.0 keeps the current value.
+	#Range: 0.0 ~ 100.0
+	defenseMultiplier = 1.0
+	#Multiplier where 1.0 keeps the current value.
+	#Range: 0.0 ~ 100.0
+	pathBuffMultiplier = 1.0
+
+[weaponScaling]
+	#Multiplier where 1.0 keeps the current value.
+	#Range: 0.0 ~ 100.0
+	swordDamageMultiplier = 1.0
+	#Multiplier where 1.0 keeps the current value.
+	#Range: 0.0 ~ 100.0
+	axeDamageMultiplier = 1.0
+	#Multiplier where 1.0 keeps the current value.
+	#Range: 0.0 ~ 100.0
+	bowDamageMultiplier = 1.0
+	#Multiplier where 1.0 keeps the current value.
+	#Range: 0.0 ~ 100.0
+	crossbowDamageMultiplier = 1.0
+	#Multiplier where 1.0 keeps the current value.
+	#Range: 0.0 ~ 100.0
+	fistDamageMultiplier = 1.0
+
+[skillNodes]
+	#Multiplier where 1.0 keeps the current value.
+	#Range: 0.0 ~ 100.0
+	numericalBuffMultiplier = 1.0
+
+[swordmaster]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	subclassSwordDamagePercent = 20.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	subclassMovementSpeedPercent = 10.0
+	#Range: 0.0 ~ 5.0
+	dashVelocity = 1.35
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	dashCooldownSeconds = 4.0
+	#Range: 0.0 ~ 5.0
+	upgradedDashVelocity = 1.75
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	upgradedDashCooldownSeconds = 2.5
+	#Range: 1.0 ~ 16.0
+	dashStrikeDistanceBlocks = 5.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	dashStrikeExtraDamagePercent = 30.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	dashStrikeCooldownSeconds = 5.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	upgradedDashStrikeExtraDamagePercent = 55.0
+	#Range: 1.0 ~ 24.0
+	upgradedDashStrikeDistanceBlocks = 7.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	upgradedDashStrikeCooldownSeconds = 4.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	swordDamageUpgradePercent = 20.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	movementSpeedUpgradePercent = 10.0
+
+[dualSwordsman]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	damagePerSwordPercent = -30.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	attackSpeedPercent = 0.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	upgradedDamagePerSwordPercent = -15.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	upgradedAttackSpeedPercent = 25.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	dualSwordsmanBaseBlockPercent = 100.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	shieldBlockPercent = 40.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	parryCooldownSeconds = 3.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	multislashDurationSeconds = 1.2
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	multislashCooldownSeconds = 6.0
+	#Range: 0.0 ~ 8.0
+	multislashBonusRangeBlocks = 1.0
+	#Range: 0.5 ~ 10.0
+	multislashSweepWidthBlocks = 3.0
+	#Range: 0.5 ~ 8.0
+	multislashSweepHeightBlocks = 2.5
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	multislashOffhandSwingISeconds = 0.35
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	multislashMainSwingIISeconds = 0.7
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	multislashOffhandSwingIISeconds = 1.05
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	dualSwordsmanMaxBlockDurationSeconds = 5.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	dualSwordsmanBlockCooldownSeconds = 5.0
+
+[magicSwordsman]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	fireballSwordDamagePercent = 100.0
+	#Range: 0.0 ~ 5.0
+	fireballKnockbackStrength = 1.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	fireballIgnitionSeconds = 4.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	fireballCastTimeSeconds = 1.5
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	fireballCooldownSeconds = 6.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	upgradedFireballCooldownSeconds = 4.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	intrinsicSwordFireSeconds = 4.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	elementalVulnerabilityDurationSeconds = 6.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	elementalVulnerabilityDamageBonusPercent = 25.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	fireballMaximumChargeSeconds = 1.5
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	fireballMinimumUsableChargePercent = 10.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	fireballMinimumDamageMultiplierPercent = 30.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	fireballMaximumDamageMultiplierPercent = 100.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	tripleFireballRecastWindowSeconds = 1.0
+	#Range: 0.5 ~ 8.0
+	flameSlashWidthBlocks = 2.0
+	#Range: 0.5 ~ 8.0
+	flameSlashHeightBlocks = 2.0
+	#Range: 1.0 ~ 64.0
+	flameSlashMaxRangeBlocks = 15.0
+	#Range: 0.1 ~ 3.0
+	flameSlashSpeedBlocksPerTick = 0.8
+	#Range: 0.0 ~ 100.0
+	flameSlashMaximumBlockBlastResistance = 2.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	flameSlashCooldownSeconds = 8.0
+	#Range: 1.0 ~ 80.0
+	fireballSpeedBlocksPerSecond = 23.0
+	#Range: 1.0 ~ 80.0
+	fireballSpeedAfterUpgradeI = 27.0
+	#Range: 1.0 ~ 80.0
+	fireballSpeedAfterUpgradeII = 31.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	fireballDamageAfterUpgradeIPercent = 125.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	fireballDamageAfterUpgradeIIPercent = 150.0
+	#Range: 0 ~ 64
+	fireballMinimumCoreParticles = 4
+	#Range: 0 ~ 96
+	fireballMaximumCoreParticles = 18
+	#Range: 0 ~ 32
+	fireballMinimumTrailParticles = 1
+	#Range: 0 ~ 48
+	fireballMaximumTrailParticles = 6
+	#Range: 0.0 ~ 1.0
+	fireballMinimumParticleRadius = 0.06
+	#Range: 0.0 ~ 1.5
+	fireballMaximumParticleRadius = 0.28
+
+[heavySwordsman]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	subclassSwordDamagePercent = 75.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	attackSpeedPercent = -40.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	swordMovementSpeedPercent = -15.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	movementPenaltyLingerSeconds = 1.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	swordDrawDelaySeconds = 1.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	heavyAttackExtraDamagePercent = 100.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	upgradedHeavyAttackExtraDamagePercent = 150.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	heavyAttackCooldownSeconds = 5.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	upgradedHeavyAttackCooldownSeconds = 4.0
+	#Range: 0.0 ~ 8.0
+	meleeRangeBonusBlocks = 1.5
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	swordDamageUpgradePercent = 35.0
+	#Range: 0.1 ~ 3.0
+	leapLaunchVelocity = 0.85
+	#Range: 0.5 ~ 12.0
+	leapImpactRadiusBlocks = 2.0
+	#Range: 0.0 ~ 8.0
+	leapKnockbackStrength = 1.6
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	leapCooldownSeconds = 8.0
+
+[rogue]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	movementSpeedPercent = 20.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	cloakDurationSeconds = 5.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	cloakCooldownSeconds = 12.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	baseBackstabExtraDamagePercent = 50.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	additionalBackstabExtraDamagePercent = 50.0
+	#Range: -1.0 ~ 1.0
+	backstabFacingDotThreshold = 0.5
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	firstHitExtraDamagePercent = 35.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	firstHitResetSeconds = 10.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	nonAggroExtraDamagePercent = 25.0
+	#Range: 1.0 ~ 64.0
+	alternativePlayerTargetRadiusBlocks = 16.0
+
+[archer]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	rootBowDamagePercent = 15.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	rootCrossbowDamagePercent = 15.0
+	#Range: 0.0 ~ 5.0
+	dashVelocity = 1.35
+	#Range: 0.0 ~ 20.0
+	dashDistanceBlocks = 5.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	dashCooldownSeconds = 4.0
+
+[crossbowman]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	preSubclassDamagePercent = 15.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	preSubclassChargeSpeedPercent = 20.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	multishotSecondShotDelaySeconds = 0.5
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	multishotCooldownSeconds = 7.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	subclassDamagePercent = 35.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	exclusiveDamagePercent = 25.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	exclusiveChargeSpeedPercent = 25.0
+
+[longbowman]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	preSubclassDamagePercent = 15.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	preSubclassChargeSpeedPercent = 10.0
+	#Range: 1.0 ~ 20.0
+	fullyChargedMaximumDamageMultiplier = 4.0
+	#Range: 1.0 ~ 10.0
+	fullyChargedDrawTimeMultiplier = 2.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	fullyChargedReadyWindowSeconds = 3.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	fullyChargedMovementPercent = -50.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	improvedFullyChargedMovementPercent = -25.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	fullyChargedCooldownSeconds = 10.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	subclassBowDamagePercent = 75.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	normalBowChargeSpeedPercent = -50.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	movementWhileDrawingPercent = -50.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	exclusiveBowDamagePercent = 35.0
+
+[elementalArcher]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	preSubclassRangedDamageIPercent = 10.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	preSubclassRangedDamageIIPercent = 10.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	elementalShotCooldownSeconds = 10.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	elementalShotFireSeconds = 5.0
+	#Range: 1 ~ 10
+	elementalShotSlownessLevel = 5
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	elementalShotSlownessSeconds = 2.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	fireArrowBurnSeconds = 5.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	upgradedFireArrowBurnSeconds = 8.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	fireArrowBonusDamagePercent = 20.0
+	#Range: 1 ~ 10
+	iceArrowSlownessLevel = 3
+	#Range: 1 ~ 10
+	upgradedIceArrowSlownessLevel = 5
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	iceArrowSlownessSeconds = 0.5
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	upgradedIceArrowSlownessSeconds = 1.5
+
+[ranger]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	preSubclassRangedDamagePercent = 5.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	preSubclassMovementSpeedPercent = 5.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	subclassMovementSpeedPercent = 5.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	bowFireSpeedPerNodePercent = 10.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	backstepDamagePerNodePercent = 10.0
+	#Range: 0.0 ~ 20.0
+	backstepDistanceBlocks = 5.0
+	#Range: 0.0 ~ 10.0
+	backstepDistancePerNodeBlocks = 1.0
+	#Range: 0.0 ~ 30.0
+	upgradedBackstepDistanceBlocks = 7.0
+	#Range: 0.1 ~ 5.0
+	backstepUpdraftVelocity = 1.15
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	backstepCooldownSeconds = 6.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	backstepRecastWindowSeconds = 1.0
+	#Range: 1.0 ~ 64.0
+	naturesRootsRangeBlocks = 16.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	naturesRootsMaximumChannelSeconds = 5.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	naturesRootsTargetTailSeconds = 0.5
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	naturesRootsCooldownSeconds = 15.0
+
+[fighterPreNodes]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	rootGeneralDamagePercent = 10.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	rootAdditionalFistDamagePercent = 25.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	monkPathMovementPercent = 10.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	monkPathFistDamagePercent = 50.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	championPathGeneralDamagePercent = 5.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	championPathMeleeChargeSpeedPercent = 10.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	duelistPathGeneralDamagePercent = 5.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	duelistPathMeleeChargeSpeedPercent = 10.0
+
+[monk]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	movementSpeedPercent = 20.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	fistDamagePercent = 900.0
+	#Range: 1.0 ~ 32.0
+	pullRangeBlocks = 6.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	pullCooldownSeconds = 5.0
+	#Range: 0.1 ~ 5.0
+	pullStrength = 1.15
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	pullMaximumDurationSeconds = 1.5
+	#Range: 0.0 ~ 100.0
+	pullFistDamageMultiplier = 2.0
+	#Range: 1.0 ~ 48.0
+	upgradedPullRangeBlocks = 9.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	upgradedPullCooldownSeconds = 3.5
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	fistDamageUpgradePercent = 150.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	uppercutExtraDamagePercent = 50.0
+	#Range: 1.0 ~ 8.0
+	uppercutRangeBlocks = 3.25
+	#Range: 0.0 ~ 5.0
+	uppercutHorizontalKnockback = 0.65
+	#Range: 0.0 ~ 5.0
+	uppercutVerticalKnockback = 0.9
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	uppercutWindupSeconds = 0.2
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	uppercutAnimationSeconds = 0.6
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	uppercutCooldownSeconds = 6.0
+
+[champion]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	comboCompoundPercent = 10.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	comboWindowSeconds = 1.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	comboWindowISeconds = 1.1
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	comboWindowIISeconds = 1.2
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	chainReadySeconds = 5.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	chainOpeningBonusPercent = 50.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	upgradedChainOpeningBonusPercent = 60.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	chainWindowSeconds = 1.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	upgradedChainWindowSeconds = 1.4
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	chainCooldownSeconds = 10.0
+
+[duelist]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	generalDamagePercent = 10.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	generalDamageUpgradePercent = 10.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	counterChancePercent = 10.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	upgradedCounterChancePercent = 15.0
+	#Range: 1.0 ~ 32.0
+	disarmRangeBlocks = 6.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	disarmDurationSeconds = 2.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	upgradedDisarmDurationSeconds = 2.5
+	#Range: 0.1 ~ 20.0
+	disarmCurrentHealthRatio = 1.5
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	disarmCooldownSeconds = 10.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	upgradedDisarmCooldownSeconds = 7.0
+
+[barbarian]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	rootAxeDamagePercent = 25.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	rootAxeChargeSpeedPercent = 20.0
+
+[berserker]
+	#Range: 0.0 ~ 100.0
+	maximumHealthBonus = 4.0
+	#Range: 0.0 ~ 100.0
+	healthBonusAfterIronBloodI = 6.0
+	#Range: 0.0 ~ 100.0
+	healthBonusAfterIronBloodII = 8.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	berserkAxeDamagePercent = 15.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	berserkAxeDamageAfterFrenzyI = 25.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	berserkAxeDamageAfterFrenzyII = 35.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	berserkMovementSpeedPercent = 10.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	berserkMovementSpeedAfterRushI = 15.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	berserkMovementSpeedAfterRushII = 20.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	berserkAxeChargeSpeedPercent = 15.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	berserkAxeChargeSpeedAfterUpgradePercent = 25.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	toggleCooldownSeconds = 5.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	maximumDurationSeconds = 20.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	maximumDurationAfterEnduringRageISeconds = 25.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	maximumDurationAfterEnduringRageIISeconds = 30.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	lifestealPercent = 5.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	lifestealAfterBloodFeastIPercent = 7.5
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	lifestealAfterBloodFeastIIPercent = 10.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	damageAddedToBleedPercent = 50.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	damageAddedToBleedAfterControlIPercent = 42.5
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	reducedDamageAddedToBleedPercent = 35.0
+	#Range: 0.0 ~ 1000.0
+	highBleedThreshold = 10.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	highBleedDrainPercent = 10.0
+	#Range: 0.0 ~ 100.0
+	lowBleedDrainHealth = 1.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	bleedIntervalSeconds = 0.25
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	combatLockSeconds = 10.0
+
+[executioner]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	subclassAxeDamagePercent = 35.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	lowerHealthTargetDamagePercent = 20.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	upgradedLowerHealthTargetDamagePercent = 30.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	axeAttackSpeedPercent = -10.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	executeChargeSeconds = 3.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	upgradedExecuteChargeSeconds = 2.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	executeMovementPercent = -50.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	upgradedExecuteMovementPercent = -30.0
+	#Range: 1.0 ~ 100.0
+	executeMaximumDamageMultiplier = 6.0
+	#Range: 1.0 ~ 100.0
+	upgradedExecuteMaximumDamageMultiplier = 8.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	executeInstantKillHealthPercent = 10.0
+	#Range: 1.0 ~ 16.0
+	executeRangeBlocks = 4.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	executeCooldownSeconds = 12.0
+
+[explorer]
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	wallClimbDurationSeconds = 2.5
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	upgradedWallClimbDurationSeconds = 4.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	wallClimbCooldownSeconds = 5.0
+	#Range: 0.05 ~ 1.0
+	wallClimbSpeedBlocksPerTick = 0.22
+	#Range: 0.05 ~ 1.0
+	ladderClimbSpeedBlocksPerTick = 0.32
+	#Maximum distance at which Mob Finder outlines mobs through walls.
+	#Range: 1 ~ 128
+	mobFinderRangeBlocks = 30
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	mobFinderMaximumDurationSeconds = 30.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	mobFinderCooldownSeconds = 60.0
+	#Range: 1 ~ 100
+	structureSearchRadiusChunks = 32
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	structureFindCooldownSeconds = 60.0
+
+[shieldbearer]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	shieldBlockPercent = 55.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	baseDamageReductionPercent = 5.0
+	#Range: 0.0 ~ 100.0
+	maximumHealthBonus = 15.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	blockingKnockbackReductionPercent = 50.0
+
+	[shieldbearer.tank]
+		#Range: 0.0 ~ 100.0
+		maximumHealthBonus = 10.0
+		#Range: 0.0 ~ 100.0
+		upgradedMaximumHealthBonus = 8.0
+		#Percentage value.
+		#Range: -100.0 ~ 1000.0
+		damageReductionPercent = 5.0
+		#Percentage value.
+		#Range: -100.0 ~ 1000.0
+		upgradedDamageReductionPercent = 8.0
+		#Percentage value.
+		#Range: -100.0 ~ 1000.0
+		upgradedShieldBlockPercent = 60.0
+		#Range: 0.0 ~ 1000.0
+		shatterDamage = 8.0
+		#Range: 0.0 ~ 1000.0
+		upgradedShatterDamage = 12.0
+		#Range: 1.0 ~ 32.0
+		shatterRangeBlocks = 5.0
+		#Range: 1.0 ~ 32.0
+		upgradedShatterRangeBlocks = 7.0
+		#Duration in seconds.
+		#Range: 0.0 ~ 3600.0
+		shatterStunSeconds = 2.0
+		#Duration in seconds.
+		#Range: 0.0 ~ 3600.0
+		upgradedShatterStunSeconds = 3.5
+		#Duration in seconds.
+		#Range: 0.0 ~ 3600.0
+		shatterCooldownSeconds = 12.0
+		#Range: 1.0 ~ 64.0
+		tauntRangeBlocks = 24.0
+		#Range: 1.0 ~ 64.0
+		upgradedTauntRangeBlocks = 32.0
+		#Duration in seconds.
+		#Range: 0.0 ~ 3600.0
+		tauntDurationSeconds = 15.0
+		#Duration in seconds.
+		#Range: 0.0 ~ 3600.0
+		upgradedTauntDurationSeconds = 20.0
+		#Duration in seconds.
+		#Range: 0.0 ~ 3600.0
+		tauntCooldownSeconds = 25.0
+
+	[shieldbearer.paladin]
+		#Range: 0.0 ~ 100.0
+		maximumHealthBonus = 14.0
+		#Range: 0.0 ~ 100.0
+		upgradedMaximumHealthBonus = 10.0
+		#Percentage value.
+		#Range: -100.0 ~ 1000.0
+		damageReductionPercent = 10.0
+		#Percentage value.
+		#Range: -100.0 ~ 1000.0
+		upgradedDamageReductionPercent = 10.0
+		#Percentage value.
+		#Range: -100.0 ~ 1000.0
+		unholyDamageBonusPercent = 25.0
+		#Range: 0.0 ~ 100.0
+		restorativeStrikeHealing = 0.5
+		#Range: 0.0 ~ 100.0
+		upgradedRestorativeStrikeHealing = 1.0
+		#Range: 0.0 ~ 64.0
+		restorativeStrikeRadiusBlocks = 6.0
+		#Range: 0.0 ~ 64.0
+		upgradedRestorativeStrikeRadiusBlocks = 10.0
+		#Range: 1.0 ~ 32.0
+		shieldbashDistanceBlocks = 5.0
+		#Range: 1.0 ~ 32.0
+		upgradedShieldbashDistanceBlocks = 8.0
+		#Duration in seconds.
+		#Range: 0.0 ~ 3600.0
+		shieldbashDurationSeconds = 0.5
+		#Percentage value.
+		#Range: -100.0 ~ 1000.0
+		shieldbashNormalHitDamagePercent = 100.0
+		#Percentage value.
+		#Range: -100.0 ~ 1000.0
+		upgradedShieldbashNormalHitDamagePercent = 140.0
+		#Duration in seconds.
+		#Range: 0.0 ~ 3600.0
+		shieldbashStunSeconds = 1.0
+		#Duration in seconds.
+		#Range: 0.0 ~ 3600.0
+		upgradedShieldbashStunSeconds = 1.75
+		#Duration in seconds.
+		#Range: 0.0 ~ 3600.0
+		shieldbashCooldownSeconds = 8.0
+
+[mage]
+	#Range: 0.0 ~ 1000.0
+	staffArcaneBoltDamage = 6.0
+	#Range: 1.0 ~ 128.0
+	staffArcaneBoltRangeBlocks = 18.0
+	#Range: 1.0 ~ 128.0
+	arcaneReachStaffRangeBlocks = 24.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	staffArcaneBoltCooldownSeconds = 1.2
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	quickFocusStaffCooldownSeconds = 0.8
+	#Range: 0.0 ~ 100.0
+	arcaneBoltDamagePerNode = 1.0
+	#Range: 0.0 ~ 32.0
+	arcaneBoltRangePerNodeBlocks = 2.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	arcaneBoltCooldownReductionPerNodeSeconds = 0.1
+
+[fireMage]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	subclassMagicDamagePercent = 15.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	arcaneBoltBurnSeconds = 4.0
+	#Range: 0.0 ~ 1000.0
+	fireballVolleyDamagePerBolt = 5.0
+	#Range: 0.5 ~ 12.0
+	fireballVolleyExplosionRadiusBlocks = 2.75
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	fireballVolleyCooldownSeconds = 7.0
+	#Range: 0.0 ~ 1000.0
+	flameRingDamage = 10.0
+	#Range: 1.0 ~ 32.0
+	flameRingRadiusBlocks = 6.0
+	#Range: 2.0 ~ 64.0
+	meteorTargetRangeBlocks = 18.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	flameRingCooldownSeconds = 10.0
+
+[iceMage]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	subclassMagicDamagePercent = 10.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	arcaneBoltSlowSeconds = 2.0
+	#Range: 0.0 ~ 1000.0
+	iceLanceDamage = 12.0
+	#Range: 3.0 ~ 64.0
+	hailpiercerRangeBlocks = 18.0
+	#Range: 2.0 ~ 16.0
+	hailpiercerTriangleDepthBlocks = 5.0
+	#Range: 1.0 ~ 12.0
+	hailpiercerTriangleHalfWidthBlocks = 3.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	hailpiercerSlowFieldSeconds = 4.0
+	#Range: 0 ~ 10
+	hailpiercerSlowAmplifier = 0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	hailpiercerSizePerNodePercent = 12.5
+	#Range: 0 ~ 10
+	hailpiercerSlowAmplifierPerNode = 1
+	#Range: 0.0 ~ 1000.0
+	hailpiercerHailstormDamagePerSecond = 2.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	iceLanceCooldownSeconds = 6.0
+	#Range: 0.0 ~ 1000.0
+	frostNovaDamage = 8.0
+	#Range: 1.0 ~ 64.0
+	cryoPrisonRangeBlocks = 18.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	frostNovaDurationSeconds = 2.0
+	#Range: 0.0 ~ 1000.0
+	frostNovaShardDamage = 6.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	cryoPrisonDurationPerNodeSeconds = 0.5
+	#Range: 0.0 ~ 100.0
+	cryoPrisonShardDamagePerNode = 1.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	frostNovaCooldownSeconds = 11.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	shatterDamageBonusPercent = 35.0
+
+[poisonMage]
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	arcaneBoltPoisonSeconds = 4.0
+	#Range: 0.0 ~ 1000.0
+	venomBoltDamage = 8.0
+	#Range: 1.0 ~ 128.0
+	venomBoltRangeBlocks = 28.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	venomBoltCooldownSeconds = 5.0
+	#Range: 0.0 ~ 1000.0
+	toxicCloudDamagePerSecond = 3.0
+	#Range: 1.0 ~ 32.0
+	toxicCloudRadiusBlocks = 5.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	toxicCloudDurationSeconds = 8.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	toxicCloudCooldownSeconds = 14.0
+
+[lightningMage]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	subclassMagicDamagePercent = 20.0
+	#Range: 0.0 ~ 1000.0
+	chainLightningDamagePerTarget = 9.0
+	#Range: 1.0 ~ 32.0
+	chainLightningJumpRangeBlocks = 7.0
+	#Range: 1.0 ~ 128.0
+	chainLightningProjectileRangeBlocks = 24.0
+	#Range: 0.1 ~ 4.0
+	chainLightningProjectileSpeedBlocksPerTick = 1.2
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	chainLightningCooldownSeconds = 9.0
+	#Range: 0.0 ~ 1000.0
+	thunderstepImpactDamage = 8.0
+	#Range: 1.0 ~ 64.0
+	thunderstepRangeBlocks = 10.0
+	#Range: 1.0 ~ 32.0
+	thunderstepImpactRadiusBlocks = 4.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	thunderstepCooldownSeconds = 10.0
+
+[doctor]
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	subclassHealingBonusPercent = 25.0
+	#Range: 0.0 ~ 1000.0
+	healingPulseHealth = 8.0
+	#Range: 1.0 ~ 64.0
+	healingPulseRadiusBlocks = 7.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	healingPulseCooldownSeconds = 8.0
+	#Range: 0.0 ~ 1000.0
+	purgeUndeadDamage = 12.0
+	#Range: 1.0 ~ 64.0
+	purgeRadiusBlocks = 7.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	purgeCooldownSeconds = 12.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	adrenalineDurationSeconds = 8.0
+	#Duration in seconds.
+	#Range: 0.0 ~ 3600.0
+	adrenalineCooldownSeconds = 18.0
+	#Range: 0.0 ~ 32.0
+	fieldMedicRadiusBonusBlocks = 3.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	fieldMedicCooldownReductionPercent = 25.0
+
+[elementalInteractions]
+	#Range: 0.0 ~ 1000.0
+	thermalShockDamage = 4.0
+	#Range: 0.0 ~ 1000.0
+	poisonCombustionDamage = 3.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	conductiveLightningBonusPercent = 25.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	iceMobFireVulnerabilityPercent = 25.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	iceMobIceResistancePercent = 50.0
+	#Percentage value.
+	#Range: -100.0 ~ 1000.0
+	undeadPoisonResistancePercent = 100.0
+

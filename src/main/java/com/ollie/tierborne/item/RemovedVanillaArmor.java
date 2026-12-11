@@ -9,10 +9,10 @@ import java.util.Set;
 /** Vanilla armor sets that are intentionally absent from Tierborne's armor progression. */
 public final class RemovedVanillaArmor {
     private static final Set<Item> ITEMS = Set.of(
-            Items.IRON_HELMET,
-            Items.IRON_CHESTPLATE,
-            Items.IRON_LEGGINGS,
-            Items.IRON_BOOTS,
+            Items.CHAINMAIL_HELMET,
+            Items.CHAINMAIL_CHESTPLATE,
+            Items.CHAINMAIL_LEGGINGS,
+            Items.CHAINMAIL_BOOTS,
             Items.GOLDEN_HELMET,
             Items.GOLDEN_CHESTPLATE,
             Items.GOLDEN_LEGGINGS,

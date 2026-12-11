@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "tierborne_template_duplication",
+  "pattern": [" I ", "ITI", " I "],
+  "key": {
+    "I": { "item": "tierborne:steel_ingot" },
+    "T": { "item": "tierborne:steel_upgrade_template" }
+  },
+  "result": { "item": "tierborne:steel_upgrade_template", "count": 2 }
+}

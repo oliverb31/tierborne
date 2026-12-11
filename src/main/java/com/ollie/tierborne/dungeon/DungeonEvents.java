@@ -65,10 +65,10 @@ public final class DungeonEvents {
                                             EntityArgument.getPlayer(context, "player"));
                                     return 1;
                                 })))
-                        .then(Commands.literal("accept").then(Commands.argument("leader", EntityArgument.player())
+                        .then(Commands.literal("accept").then(Commands.argument("inviter", EntityArgument.player())
                                 .executes(context -> {
                                     DungeonPartyManager.accept(context.getSource().getPlayerOrException(),
-                                            EntityArgument.getPlayer(context, "leader"));
+                                            EntityArgument.getPlayer(context, "inviter"));
                                     return 1;
                                 })))
                         .then(Commands.literal("leave").executes(context -> {
@@ -256,6 +256,11 @@ public final class DungeonEvents {
     @SubscribeEvent
     public void onEntityJoin(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
+
+        if (DungeonManager.removeInvalidDungeonEntity(level, event.getEntity())) {
+            event.setCanceled(true);
+            return;
+        }
 
         if (level.dimension().equals(DungeonManager.DUNGEON_LEVEL)
                 && event.getEntity() instanceof FallingBlockEntity fallingBlock

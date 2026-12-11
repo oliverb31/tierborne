@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "#forge:raw_materials/silver",
+    "#forge:raw_materials/uru",
+    "#forge:raw_materials/steel",
+    "#forge:raw_materials/tungsten",
+    "#forge:raw_materials/mithril",
+    "#forge:raw_materials/runic",
+    "#forge:raw_materials/orichalcum",
+    "#forge:raw_materials/adamantite"
+  ]
+}

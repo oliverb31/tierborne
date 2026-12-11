@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "group": "orichalcum_ingot",
+  "ingredient": {
+    "tag": "forge:ores/orichalcum"
+  },
+  "result": "tierborne:orichalcum_ingot",
+  "experience": 1.0,
+  "cookingtime": 200
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "group": "adamantite_ingot",
+  "ingredient": {
+    "tag": "forge:ores/adamantite"
+  },
+  "result": "tierborne:adamantite_ingot",
+  "experience": 1.0,
+  "cookingtime": 200
+}

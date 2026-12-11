@@ -25,6 +25,11 @@ Write all code with commonly accepted good coding practices. Including correct w
 
 All failed moves or successful moves that are effects and not clear from the player's perspective should have corresponding error and success messages.
 
+## Animated mob regression checks
+
+When adding or changing a Blockbench mob, follow `docs/blockbench-mob-animation-guidelines.md`.
+Verify the idle, walk, and every attack animation in-game from the target's viewpoint. Confirm the whole model faces its movement and attack direction, nested torso rotations do not produce an unintended lean, and idle leg rotations do not cross the feet. Keep attack body-facing driven by the real target for the complete attack animation.
+
 ## Validation
 
 After making code changes, run:

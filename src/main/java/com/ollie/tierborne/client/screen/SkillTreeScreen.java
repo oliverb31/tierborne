@@ -9,8 +9,10 @@ import com.ollie.tierborne.network.UnlockSkillPacket;
 import com.ollie.tierborne.playerclass.PlayerClass;
 import com.ollie.tierborne.playerclass.PlayerClassRegistry;
 import com.ollie.tierborne.playerclass.GeneralSkillTree;
+import com.ollie.tierborne.playerclass.MagePlayerClass;
 import com.ollie.tierborne.playerclass.Skill;
 import com.ollie.tierborne.playerclass.SkillTreeDefinition;
+import com.ollie.tierborne.playerclass.SkillTreeLayout;
 import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -26,9 +28,7 @@ public final class SkillTreeScreen extends Screen {
     private static final double MODAL_Z = 800.0D;
     private static final int MODAL_HEIGHT = 205;
     private static final double KEYBOARD_PAN_SPEED = 6.0D;
-    private static final int NODE_HORIZONTAL_SPACING = 90;
-    private static final int NODE_VERTICAL_SPACING = 70;
-    private static final double MIN_ZOOM = 0.6D;
+    private static final double MIN_ZOOM = 0.35D;
     private static final double MAX_ZOOM = 1.8D;
     private static final double ZOOM_STEP = 0.1D;
     private static final double DRAG_THRESHOLD = 4.0D;
@@ -112,6 +112,7 @@ public final class SkillTreeScreen extends Screen {
         Skill hoveredSkill = null;
         try {
         for (Skill child : skillTree.skills()) {
+            if (!isVisible(child)) continue;
             NodePosition childPosition = nodePosition(skillTree, child);
             for (String prerequisiteId : child.prerequisites()) {
                 Skill prerequisite = skillTree.findSkill(prerequisiteId);
@@ -127,12 +128,14 @@ public final class SkillTreeScreen extends Screen {
 
         if (pendingSkill == null && RpgUi.inside(mouseX, mouseY, left + 3, viewportTop, right - 3, viewportBottom)) {
             for (Skill skill : skillTree.skills()) {
+                if (!isVisible(skill)) continue;
                 NodePosition position = nodePosition(skillTree, skill);
                 if (position.contains(mouseX, mouseY)) hoveredSkill = skill;
             }
         }
         Set<String> previewLockouts = previewLockouts(skillTree, hoveredSkill);
         for (Skill skill : skillTree.skills()) {
+            if (!isVisible(skill)) continue;
             NodePosition position = nodePosition(skillTree, skill);
             renderNode(poseStack, skill, position, skill == hoveredSkill,
                     previewLockouts.contains(skill.id()), pendingSkill == null);
@@ -215,10 +218,13 @@ public final class SkillTreeScreen extends Screen {
             int pulse = purchaseFlashTicks % 6 < 3 ? 4 : 2;
             RpgUi.node(poseStack, position.x, position.y, position.radius + pulse, RpgUi.GOLD, true);
         }
-        boolean ownedClassNode=state==NodeState.UNLOCKED&&(skill.automaticallyUnlocked()
-                ||skill.effect()==com.ollie.tierborne.playerclass.SkillEffect.CLASS_SUBCLASS
-                ||skill.effect()==com.ollie.tierborne.playerclass.SkillEffect.GENERAL_SUBCLASS);
-        if(ownedClassNode)RpgUi.node(poseStack,position.x,position.y,position.radius+3,OWNED_CLASS_BORDER,false);
+        boolean classNode = skill.automaticallyUnlocked()
+                || skill.effect() == com.ollie.tierborne.playerclass.SkillEffect.CLASS_SUBCLASS
+                || skill.effect() == com.ollie.tierborne.playerclass.SkillEffect.GENERAL_SUBCLASS;
+        if (classNode) {
+            RpgUi.node(poseStack, position.x, position.y, position.radius + 3,
+                    OWNED_CLASS_BORDER, false);
+        }
         RpgUi.node(poseStack, position.x, position.y, position.radius, stateColor, hovered);
         if (renderIcon) {
             RpgUi.skillIcon(poseStack, minecraft, skill.nodeIcon(), position.x, position.y,
@@ -407,6 +413,7 @@ public final class SkillTreeScreen extends Screen {
             SkillTreeDefinition skillTree = currentTree();
             if (skillTree != null) {
                 for (Skill skill : skillTree.skills()) {
+                    if (!isVisible(skill)) continue;
                     if (!nodePosition(skillTree, skill).contains(mouseX, mouseY)) continue;
                     if (stateOf(skill) == NodeState.AVAILABLE) {
                         pendingSkill = skill;
@@ -427,7 +434,7 @@ public final class SkillTreeScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (pendingSkill != null || !RpgUi.inside(mouseX,mouseY,13,69,width-13,height-18)) return true;
         double oldZoom=zoom;
-        zoom=Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,zoom+Math.signum(delta)*ZOOM_STEP));
+        zoom=Math.max(minimumZoom(),Math.min(MAX_ZOOM,zoom+Math.signum(delta)*ZOOM_STEP));
         if(zoom==oldZoom)return true;
         int centerX=viewportCenterX(),centerY=viewportCenterY();
         double treeX=(mouseX-centerX)/oldZoom-horizontalOffset;
@@ -447,6 +454,10 @@ public final class SkillTreeScreen extends Screen {
         return super.mouseDragged(mouseX,mouseY,button,dragX,dragY);
     }
 
+    private double minimumZoom() {
+        return MIN_ZOOM;
+    }
+
     @Override
     public boolean mouseReleased(double mouseX,double mouseY,int button){
         if(button==0&&emptySpaceDragCandidate){emptySpaceDragCandidate=false;draggingTree=false;return true;}
@@ -455,13 +466,15 @@ public final class SkillTreeScreen extends Screen {
 
     private void clampPan(){
         SkillTreeDefinition tree=currentTree();if(tree==null||tree.skills().isEmpty())return;
-        int minColumn=tree.skills().stream().mapToInt(Skill::treeColumn).min().orElse(0),maxColumn=tree.skills().stream().mapToInt(Skill::treeColumn).max().orElse(0);
-        int minRow=tree.skills().stream().mapToInt(Skill::treeRow).min().orElse(0),maxRow=tree.skills().stream().mapToInt(Skill::treeRow).max().orElse(0);
+        double minX = tree.skills().stream().mapToDouble(skill -> SkillTreeLayout.position(skill).x()).min().orElse(0);
+        double maxX = tree.skills().stream().mapToDouble(skill -> SkillTreeLayout.position(skill).x()).max().orElse(0);
+        double minY = tree.skills().stream().mapToDouble(skill -> SkillTreeLayout.position(skill).y()).min().orElse(0);
+        double maxY = tree.skills().stream().mapToDouble(skill -> SkillTreeLayout.position(skill).y()).max().orElse(0);
         int centerX=viewportCenterX(),centerY=viewportCenterY(),padding=32;
-        double minimumX=(13+padding-centerX)/zoom-maxColumn*NODE_HORIZONTAL_SPACING;
-        double maximumX=(width-13-padding-centerX)/zoom-minColumn*NODE_HORIZONTAL_SPACING;
-        double minimumY=(69+padding-centerY)/zoom-maxRow*NODE_VERTICAL_SPACING;
-        double maximumY=(height-18-padding-centerY)/zoom-minRow*NODE_VERTICAL_SPACING;
+        double minimumX=(13+padding-centerX)/zoom-maxX;
+        double maximumX=(width-13-padding-centerX)/zoom-minX;
+        double minimumY=(69+padding-centerY)/zoom-maxY;
+        double maximumY=(height-18-padding-centerY)/zoom-minY;
         horizontalOffset=Math.max(minimumX,Math.min(maximumX,horizontalOffset));
         scrollOffset=Math.max(minimumY,Math.min(maximumY,scrollOffset));
     }
@@ -472,8 +485,8 @@ public final class SkillTreeScreen extends Screen {
         Skill root = tree.skills().stream().filter(Skill::automaticallyUnlocked).findFirst().orElse(null);
         if (root == null) return;
         zoom=1.0D;
-        horizontalOffset = -root.treeColumn() * NODE_HORIZONTAL_SPACING;
-        scrollOffset = -root.treeRow() * NODE_VERTICAL_SPACING;
+        horizontalOffset = -SkillTreeLayout.position(root).x();
+        scrollOffset = -SkillTreeLayout.position(root).y();
         clampPan();
     }
 
@@ -521,13 +534,18 @@ public final class SkillTreeScreen extends Screen {
         return false;
     }
 
+    private static boolean isVisible(Skill skill) {
+        return !GeneralSkillTree.RULER.equals(skill.id()) || ClientProgress.hasSkill(skill.id());
+    }
+
     private SkillTreeDefinition currentTree() {
         return generalTree ? GeneralSkillTree.INSTANCE : PlayerClassRegistry.get(ClientProgress.playerClassId());
     }
 
     private NodePosition nodePosition(SkillTreeDefinition playerClass, Skill skill) {
-        int x = (int)Math.round(viewportCenterX()+(skill.treeColumn()*NODE_HORIZONTAL_SPACING+horizontalOffset)*zoom);
-        int y = (int)Math.round(viewportCenterY()+(skill.treeRow()*NODE_VERTICAL_SPACING+scrollOffset)*zoom);
+        SkillTreeLayout.Position position = SkillTreeLayout.position(skill);
+        int x = (int)Math.round(viewportCenterX()+(position.x()+horizontalOffset)*zoom);
+        int y = (int)Math.round(viewportCenterY()+(position.y()+scrollOffset)*zoom);
         int baseRadius=skill.automaticallyUnlocked()?ROOT_NODE_RADIUS:NODE_RADIUS;
         return new NodePosition(x,y,Math.max(10,(int)Math.round(baseRadius*zoom)));
     }

@@ -1,0 +1,23 @@
+// Isolated, opt-in client checks; never included in a release jar.
+gradle.beforeProject { project ->
+    project.afterEvaluate {
+        project.sourceSets.main.java.srcDir project.file('tools/skill-layout/validation')
+    }
+}
+
+gradle.taskGraph.whenReady { graph ->
+    graph.allTasks.findAll { it.name == 'runClient' }.each { task ->
+        def directory = task.project.file('build/skill-layout-preview')
+        task.runConfig.get().workingDirectory(directory)
+        task.doFirst {
+            directory.mkdirs()
+            new File(directory, 'result.txt').delete()
+        }
+        task.doLast {
+            def report = new File(directory, 'result.txt')
+            if (!report.isFile() || !report.text.startsWith('PASS:')) {
+                throw new GradleException('Skill tree client preview failed; inspect the isolated client log.')
+            }
+        }
+    }
+}

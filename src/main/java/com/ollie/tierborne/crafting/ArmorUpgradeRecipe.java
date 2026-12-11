@@ -34,6 +34,18 @@ public final class ArmorUpgradeRecipe implements Recipe<Container> {
         this.result = result;
     }
 
+    public Ingredient template() {
+        return template;
+    }
+
+    public Ingredient base() {
+        return base;
+    }
+
+    public Ingredient material() {
+        return material;
+    }
+
     @Override
     public boolean matches(Container container, Level level) {
         return template.test(container.getItem(0))

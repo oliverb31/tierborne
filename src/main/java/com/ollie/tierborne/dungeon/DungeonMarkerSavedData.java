@@ -22,10 +22,15 @@ public final class DungeonMarkerSavedData extends SavedData {
     }
 
     public List<MobMarker> markers(String dungeon) {
-        return markers.stream().filter(marker -> marker.dungeon().equals(dungeon)).toList();
+        return markers.stream().filter(marker -> marker.dungeon().equals(dungeon)
+                && DungeonMarkerManager.isAllowedMob(dungeon, marker.mob())).toList();
     }
 
     public void ensureDefaults(String dungeon, List<MobMarker> defaults) {
+        int before = markers.size();
+        markers.removeIf(marker -> marker.dungeon().equals(dungeon)
+                && !DungeonMarkerManager.isAllowedMob(dungeon, marker.mob()));
+        if (markers.size() != before) setDirty();
         if (!initializedDungeons.add(dungeon)) return;
         if (markers(dungeon).isEmpty()) markers.addAll(defaults);
         setDirty();

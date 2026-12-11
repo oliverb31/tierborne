@@ -1,0 +1,26 @@
+// Opt-in regression checks; excluded from normal builds and release jars.
+gradle.beforeProject { project ->
+    project.afterEvaluate {
+        if (gradle.startParameter.taskNames.any { it in ['runServer', 'runClient'] }) {
+            project.sourceSets.main.java.srcDir project.file('tools/audit-validation')
+        }
+    }
+}
+
+gradle.taskGraph.whenReady { graph ->
+    graph.allTasks.findAll { it.name in ['runServer', 'runClient'] }.each { task ->
+        def directory = task.project.file('build/audit-validation-runtime')
+        task.runConfig.get().workingDirectory(directory)
+        task.doFirst {
+            def reportName = task.name == 'runServer' ? 'audit-validation.txt' : 'client-audit-validation.txt'
+            new File(directory, reportName).delete()
+        }
+        task.doLast {
+            def reportName = task.name == 'runServer' ? 'audit-validation.txt' : 'client-audit-validation.txt'
+            def report = new File(directory, reportName)
+            if (!report.isFile() || !report.text.startsWith('PASS:')) {
+                throw new GradleException('Audit regression checks failed; inspect the isolated runtime log.')
+            }
+        }
+    }
+}

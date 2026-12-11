@@ -17,7 +17,7 @@ final class PartySavedData extends SavedData {
     private static final String NAME = "tierborne_parties";
 
     final Map<UUID, LinkedHashSet<UUID>> parties = new HashMap<>();
-    final Map<UUID, UUID> memberLeaders = new HashMap<>();
+    final Map<UUID, UUID> memberParties = new HashMap<>();
     final Map<UUID, UUID> invites = new HashMap<>();
     final Map<UUID, String> names = new HashMap<>();
     final Map<UUID, PendingDungeon> pendingDungeons = new HashMap<>();
@@ -27,18 +27,18 @@ final class PartySavedData extends SavedData {
                 PartySavedData::load, PartySavedData::new, NAME);
     }
 
-    UUID leaderOf(UUID playerId) {
-        return memberLeaders.get(playerId);
+    UUID partyOf(UUID playerId) {
+        return memberParties.get(playerId);
     }
 
     Set<UUID> membersOf(UUID playerId) {
-        UUID leader = memberLeaders.get(playerId);
-        return leader == null ? Set.of(playerId) : Set.copyOf(parties.getOrDefault(leader, new LinkedHashSet<>()));
+        UUID partyId = memberParties.get(playerId);
+        return partyId == null ? Set.of(playerId) : Set.copyOf(parties.getOrDefault(partyId, new LinkedHashSet<>()));
     }
 
     PendingDungeon pendingFor(UUID playerId) {
-        UUID leader = memberLeaders.getOrDefault(playerId, playerId);
-        return pendingDungeons.get(leader);
+        UUID partyId = memberParties.getOrDefault(playerId, playerId);
+        return pendingDungeons.get(partyId);
     }
 
     void remember(UUID playerId, String name) {
@@ -46,16 +46,16 @@ final class PartySavedData extends SavedData {
     }
 
     void rebuildMemberIndex() {
-        memberLeaders.clear();
-        parties.forEach((leader, members) -> members.forEach(member -> memberLeaders.put(member, leader)));
+        memberParties.clear();
+        parties.forEach((partyId, members) -> members.forEach(member -> memberParties.put(member, partyId)));
     }
 
     @Override
     public CompoundTag save(CompoundTag tag) {
         ListTag savedParties = new ListTag();
-        parties.forEach((leader, members) -> {
+        parties.forEach((partyId, members) -> {
             CompoundTag partyTag = new CompoundTag();
-            partyTag.putUUID("Leader", leader);
+            partyTag.putUUID("PartyId", partyId);
             ListTag savedMembers = new ListTag();
             members.forEach(member -> {
                 CompoundTag memberTag = new CompoundTag();
@@ -68,10 +68,10 @@ final class PartySavedData extends SavedData {
         tag.put("Parties", savedParties);
 
         ListTag savedInvites = new ListTag();
-        invites.forEach((player, leader) -> {
+        invites.forEach((player, inviter) -> {
             CompoundTag inviteTag = new CompoundTag();
             inviteTag.putUUID("Player", player);
-            inviteTag.putUUID("Leader", leader);
+            inviteTag.putUUID("Inviter", inviter);
             savedInvites.add(inviteTag);
         });
         tag.put("Invites", savedInvites);
@@ -91,21 +91,22 @@ final class PartySavedData extends SavedData {
         ListTag savedParties = tag.getList("Parties", Tag.TAG_COMPOUND);
         for (int index = 0; index < savedParties.size(); index++) {
             CompoundTag partyTag = savedParties.getCompound(index);
-            UUID leader = partyTag.getUUID("Leader");
+            UUID partyId = partyTag.hasUUID("PartyId") ? partyTag.getUUID("PartyId") : partyTag.getUUID("Leader");
             LinkedHashSet<UUID> members = new LinkedHashSet<>();
             ListTag savedMembers = partyTag.getList("Members", Tag.TAG_COMPOUND);
             for (int memberIndex = 0; memberIndex < savedMembers.size(); memberIndex++) {
                 members.add(savedMembers.getCompound(memberIndex).getUUID("Id"));
             }
-            members.add(leader);
-            data.parties.put(leader, members);
+            members.add(partyId);
+            data.parties.put(partyId, members);
         }
         data.rebuildMemberIndex();
 
         ListTag savedInvites = tag.getList("Invites", Tag.TAG_COMPOUND);
         for (int index = 0; index < savedInvites.size(); index++) {
             CompoundTag inviteTag = savedInvites.getCompound(index);
-            data.invites.put(inviteTag.getUUID("Player"), inviteTag.getUUID("Leader"));
+            UUID inviter = inviteTag.hasUUID("Inviter") ? inviteTag.getUUID("Inviter") : inviteTag.getUUID("Leader");
+            data.invites.put(inviteTag.getUUID("Player"), inviter);
         }
         CompoundTag savedNames = tag.getCompound("Names");
         savedNames.getAllKeys().forEach(id -> {
@@ -117,25 +118,26 @@ final class PartySavedData extends SavedData {
         ListTag savedPending = tag.getList("PendingDungeons", Tag.TAG_COMPOUND);
         for (int index = 0; index < savedPending.size(); index++) {
             PendingDungeon pending = PendingDungeon.load(savedPending.getCompound(index));
-            data.pendingDungeons.put(pending.leader, pending);
+            UUID partyRoot = data.memberParties.getOrDefault(pending.initiator, pending.initiator);
+            data.pendingDungeons.put(partyRoot, pending);
         }
         return data;
     }
 
     static final class PendingDungeon {
-        final UUID leader;
+        final UUID initiator;
         final String dungeon;
         final LinkedHashSet<UUID> accepted = new LinkedHashSet<>();
 
-        PendingDungeon(UUID leader, String dungeon) {
-            this.leader = leader;
+        PendingDungeon(UUID initiator, String dungeon) {
+            this.initiator = initiator;
             this.dungeon = dungeon;
-            this.accepted.add(leader);
+            this.accepted.add(initiator);
         }
 
         private CompoundTag save() {
             CompoundTag tag = new CompoundTag();
-            tag.putUUID("Leader", leader);
+            tag.putUUID("Initiator", initiator);
             tag.putString("Dungeon", dungeon);
             ListTag acceptedPlayers = new ListTag();
             accepted.forEach(player -> acceptedPlayers.add(StringTag.valueOf(player.toString())));
@@ -144,7 +146,8 @@ final class PartySavedData extends SavedData {
         }
 
         private static PendingDungeon load(CompoundTag tag) {
-            PendingDungeon pending = new PendingDungeon(tag.getUUID("Leader"), tag.getString("Dungeon"));
+            UUID initiator = tag.hasUUID("Initiator") ? tag.getUUID("Initiator") : tag.getUUID("Leader");
+            PendingDungeon pending = new PendingDungeon(initiator, tag.getString("Dungeon"));
             ListTag acceptedPlayers = tag.getList("Accepted", Tag.TAG_STRING);
             for (int index = 0; index < acceptedPlayers.size(); index++) {
                 try {

@@ -7,10 +7,12 @@ import net.minecraft.client.Minecraft;
 import java.util.List;
 
 public final class ClientPartyState {
-    private static String leader = "";
     private static List<String> members = List.of();
+    private static List<String> memberDetails = List.of();
     private static String invitedBy = "";
     private static String pendingDungeon = "";
+    private static String dungeonInitiator = "";
+    private static List<String> joinedMembers = List.of();
     private static boolean canJoin;
     private static boolean canBegin;
     private static boolean invitationPromptShown;
@@ -20,19 +22,23 @@ public final class ClientPartyState {
     public static void receive(SyncPartyPacket packet) {
         boolean newInvitation = packet.canJoin()
                 && (!canJoin || !packet.pendingDungeon().equals(pendingDungeon));
-        leader = packet.leader();
         members = List.copyOf(packet.members());
+        memberDetails = List.copyOf(packet.memberDetails());
         invitedBy = packet.invitedBy();
         pendingDungeon = packet.pendingDungeon();
+        dungeonInitiator = packet.dungeonInitiator();
+        joinedMembers = List.copyOf(packet.joinedMembers());
         canJoin = packet.canJoin();
         canBegin = packet.canBegin();
         if (newInvitation || !canJoin) invitationPromptShown = false;
     }
 
-    public static String leader() { return leader; }
     public static List<String> members() { return members; }
+    public static List<String> memberDetails() { return memberDetails; }
     public static String invitedBy() { return invitedBy; }
     public static String pendingDungeon() { return pendingDungeon; }
+    public static String dungeonInitiator() { return dungeonInitiator; }
+    public static List<String> joinedMembers() { return joinedMembers; }
     public static boolean canJoin() { return canJoin; }
     public static boolean canBegin() { return canBegin; }
 
@@ -44,10 +50,12 @@ public final class ClientPartyState {
     }
 
     public static void clear() {
-        leader = "";
         members = List.of();
+        memberDetails = List.of();
         invitedBy = "";
         pendingDungeon = "";
+        dungeonInitiator = "";
+        joinedMembers = List.of();
         canJoin = false;
         canBegin = false;
         invitationPromptShown = false;

@@ -1,0 +1,27 @@
+{
+  "parent": "minecraft:recipes/root",
+  "rewards": {
+    "recipes": [
+      "tierborne:orichalcum_ingot_from_blasting_raw"
+    ]
+  },
+  "criteria": {
+    "has_raw_material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "tierborne:raw_orichalcum"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_raw_material"
+    ]
+  ]
+}

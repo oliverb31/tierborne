@@ -1,0 +1,17 @@
+{
+  "structures": [
+    {
+      "structure": "minecraft:pillager_outpost",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "tierborne:distant_random_spread",
+    "other_set": "minecraft:villages",
+    "exclusion_chunks": 19,
+    "maximum_distance_chunks": 37,
+    "salt": 165745296,
+    "spacing": 32,
+    "separation": 8
+  }
+}

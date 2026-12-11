@@ -11,7 +11,7 @@ public final class ClassStarterEquipment {
     public static void grant(ServerPlayer player, String playerClassId) {
         switch (playerClassId) {
             case SwordsmanPlayerClass.ID -> {
-                giveOrDrop(player, new ItemStack(Items.WOODEN_SWORD));
+                giveOrDrop(player, new ItemStack(Items.STONE_SWORD));
                 player.displayClientMessage(Component.translatable(
                         "message.tierborne.class_starter.swordsman"), true);
             }
@@ -24,7 +24,7 @@ public final class ClassStarterEquipment {
             case FighterPlayerClass.ID -> player.displayClientMessage(Component.translatable(
                     "message.tierborne.class_starter.fighter"), true);
             case BarbarianPlayerClass.ID -> {
-                giveOrDrop(player, new ItemStack(Items.WOODEN_AXE));
+                giveOrDrop(player, new ItemStack(Items.STONE_AXE));
                 player.displayClientMessage(Component.translatable(
                         "message.tierborne.class_starter.barbarian"), true);
             }

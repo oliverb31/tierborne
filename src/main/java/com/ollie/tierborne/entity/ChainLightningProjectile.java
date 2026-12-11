@@ -53,7 +53,8 @@ public final class ChainLightningProjectile extends Projectile implements ItemSu
     @Override
     public void tick() {
         super.tick();
-        if (tickCount > 200 || launchPosition.distanceToSqr(position()) >= maximumTravelDistance * maximumTravelDistance) {
+        if (!level.isClientSide && (tickCount > 200
+                || launchPosition.distanceToSqr(position()) >= maximumTravelDistance * maximumTravelDistance)) {
             discard();
             return;
         }
@@ -102,6 +103,7 @@ public final class ChainLightningProjectile extends Projectile implements ItemSu
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
         maximumTravelDistance = tag.getDouble("MaximumTravelDistance");
         jumpRange = tag.getDouble("JumpRange");
         maximumTargets = tag.getInt("MaximumTargets");
@@ -111,6 +113,7 @@ public final class ChainLightningProjectile extends Projectile implements ItemSu
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
         tag.putDouble("MaximumTravelDistance", maximumTravelDistance);
         tag.putDouble("JumpRange", jumpRange);
         tag.putInt("MaximumTargets", maximumTargets);

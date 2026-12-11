@@ -5,8 +5,8 @@ import net.minecraftforge.common.ForgeConfigSpec;
 public final class RpgBalanceConfig {
     // Item construction caches these base stats, so keep them independent of server config loading.
     public static final ToolStats COPPER_TOOL_STATS = new ToolStats(190, 5.0F, 1.5F);
-    public static final ToolStats TIER_5_TOOL_STATS = new ToolStats(1561, 8.0F, 3.0F);
-    public static final ToolStats TIER_6_TOOL_STATS = new ToolStats(2300, 10.0F, 4.5F);
+    public static final ToolStats TIER_4_TOOL_STATS = new ToolStats(1561, 8.0F, 3.0F);
+    public static final ToolStats TIER_5_TOOL_STATS = new ToolStats(2300, 10.0F, 4.5F);
 
     public record ToolStats(int durability, float miningSpeed, float attackDamageBonus) {
     }
@@ -23,22 +23,19 @@ public final class RpgBalanceConfig {
     public static final ForgeConfigSpec.DoubleValue DUNGEON_DAMAGE_PER_EXTRA_PLAYER;
     public static final ForgeConfigSpec.DoubleValue DUNGEON_MOB_VISION_RANGE;
     public static final ForgeConfigSpec.DoubleValue DUNGEON_MARKER_ACTIVATION_RANGE;
+    public static final ForgeConfigSpec.DoubleValue DUNGEON_EXHAUSTION_PERCENT;
     public static final ForgeConfigSpec.DoubleValue ORC_SPEARTHROWER_ATTACK_RANGE;
     public static final ForgeConfigSpec.DoubleValue ORC_TIER_3_TEMPLATE_DROP_CHANCE;
     public static final ForgeConfigSpec.DoubleValue ORC_BOSS_HAMMER_DROP_CHANCE;
     public static final ForgeConfigSpec.DoubleValue ORC_ELITE_AXE_DROP_CHANCE;
     public static final ForgeConfigSpec.DoubleValue SHAMANIC_ROBE_DROP_CHANCE;
-    public static final ForgeConfigSpec.DoubleValue ORC_SHAMAN_TIER_2_DROP_CHANCE;
     public static final ForgeConfigSpec.DoubleValue ORC_BOW_DROP_CHANCE;
-    public static final ForgeConfigSpec.DoubleValue ORC_ARCHER_TIER_2_DROP_CHANCE;
     public static final ForgeConfigSpec.DoubleValue ORC_AXE_DROP_CHANCE;
-    public static final ForgeConfigSpec.DoubleValue ORC_WARRIOR_TIER_2_DROP_CHANCE;
     public static final ForgeConfigSpec.DoubleValue ORC_CHEST_ARROW_CHANCE;
     public static final ForgeConfigSpec.DoubleValue ORC_CHEST_BREAD_CHANCE;
-    public static final ForgeConfigSpec.DoubleValue ORC_CHEST_TIER_2_CHANCE;
     public static final ForgeConfigSpec.DoubleValue ORC_CHEST_MOB_DROP_CHANCE;
     public static final ForgeConfigSpec.DoubleValue ORC_CHEST_DIAMOND_CHANCE;
-    public static final ForgeConfigSpec.DoubleValue ORC_CHEST_TIER_3_CHANCE;
+    public static final ForgeConfigSpec.DoubleValue ORC_CHEST_EXTRA_TIER_4_CHANCE;
     public static final ForgeConfigSpec.DoubleValue ORC_CHEST_GOLDEN_APPLE_CHANCE;
     public static final ForgeConfigSpec.DoubleValue ORC_BOW_DAMAGE_BONUS_PERCENT;
     public static final ForgeConfigSpec.DoubleValue SHAMANIC_ROBE_MAGIC_DAMAGE_PERCENT;
@@ -47,6 +44,9 @@ public final class RpgBalanceConfig {
     public static final ForgeConfigSpec.IntValue ORC_WARRIOR_EXPERIENCE;
     public static final ForgeConfigSpec.IntValue ORC_SPEARTHROWER_EXPERIENCE;
     public static final ForgeConfigSpec.IntValue ORC_SHAMAN_EXPERIENCE;
+    public static final ForgeConfigSpec.IntValue ICE_MOB_EXPERIENCE;
+    public static final ForgeConfigSpec.IntValue ICE_MINION_EXPERIENCE;
+    public static final ForgeConfigSpec.IntValue ICE_BOSS_EXPERIENCE;
     public static final ForgeConfigSpec.IntValue RAID_WAVE_EXPERIENCE;
     public static final ForgeConfigSpec.IntValue RAID_COMPLETION_EXPERIENCE;
     public static final ForgeConfigSpec.IntValue DUNGEON_COMPLETION_EXPERIENCE;
@@ -60,12 +60,16 @@ public final class RpgBalanceConfig {
     public static final ForgeConfigSpec.DoubleValue ENEMY_DAMAGE_MULTIPLIER;
     public static final ForgeConfigSpec.DoubleValue ARMOR_DEFENSE_MULTIPLIER;
     public static final ForgeConfigSpec.DoubleValue ARMOR_BUFF_MULTIPLIER;
+    public static final ForgeConfigSpec.IntValue TIER_4_ARMOR_EFFECT_LEVEL;
+    public static final ForgeConfigSpec.IntValue TIER_5_ARMOR_EFFECT_LEVEL;
     public static final ForgeConfigSpec.DoubleValue SWORD_DAMAGE_MULTIPLIER;
     public static final ForgeConfigSpec.DoubleValue AXE_DAMAGE_MULTIPLIER;
     public static final ForgeConfigSpec.DoubleValue BOW_DAMAGE_MULTIPLIER;
     public static final ForgeConfigSpec.DoubleValue CROSSBOW_DAMAGE_MULTIPLIER;
     public static final ForgeConfigSpec.DoubleValue FIST_DAMAGE_MULTIPLIER;
     public static final ForgeConfigSpec.DoubleValue NODE_BUFF_MULTIPLIER;
+    public static final ForgeConfigSpec.DoubleValue MINOR_ABILITY_PERCENT_PER_NODE;
+    public static final ForgeConfigSpec.DoubleValue MINOR_ABILITY_SECONDS_PER_NODE;
     public static final ForgeConfigSpec.DoubleValue MAGE_STAFF_DAMAGE;
     public static final ForgeConfigSpec.DoubleValue MAGE_STAFF_RANGE;
     public static final ForgeConfigSpec.DoubleValue MAGE_STAFF_UPGRADED_RANGE;
@@ -122,6 +126,8 @@ public final class RpgBalanceConfig {
     public static final ForgeConfigSpec.DoubleValue THUNDERSTEP_RADIUS;
     public static final ForgeConfigSpec.DoubleValue THUNDERSTEP_COOLDOWN_SECONDS;
     public static final ForgeConfigSpec.DoubleValue DOCTOR_HEALING_BONUS_PERCENT;
+    public static final ForgeConfigSpec.DoubleValue DOCTOR_MOVEMENT_SPEED_PERCENT;
+    public static final ForgeConfigSpec.DoubleValue DOCTOR_HEAL_TARGET_HITBOX_EXPANSION;
     public static final ForgeConfigSpec.DoubleValue HEALING_PULSE_HEALTH;
     public static final ForgeConfigSpec.DoubleValue HEALING_PULSE_RADIUS;
     public static final ForgeConfigSpec.DoubleValue HEALING_PULSE_COOLDOWN_SECONDS;
@@ -230,13 +236,13 @@ public final class RpgBalanceConfig {
     public static final ForgeConfigSpec.DoubleValue NON_AGGRO_DAMAGE;
     public static final ForgeConfigSpec.DoubleValue ROGUE_RETARGET_RADIUS;
     public static final ForgeConfigSpec.DoubleValue ARCHER_BOW_DAMAGE, ARCHER_CROSSBOW_DAMAGE, ARCHER_DASH_VELOCITY, ARCHER_DASH_DISTANCE, ARCHER_DASH_COOLDOWN_SECONDS;
-    public static final ForgeConfigSpec.DoubleValue CROSSBOW_DAMAGE_I, CROSSBOW_CHARGE_SPEED_I, MULTISHOT_DELAY_SECONDS, MULTISHOT_COOLDOWN_SECONDS, CROSSBOWMAN_DAMAGE, CROSSBOW_DAMAGE_II, CROSSBOW_CHARGE_SPEED_II;
-    public static final ForgeConfigSpec.DoubleValue BOW_DAMAGE_I, BOW_HANDLING_SPEED, FULLY_CHARGED_MAX_MULTIPLIER, FULLY_CHARGED_DRAW_TIME_MULTIPLIER, FULLY_CHARGED_READY_WINDOW_SECONDS, FULLY_CHARGED_MOVEMENT_PENALTY, FULLY_CHARGED_IMPROVED_MOVEMENT_PENALTY, FULLY_CHARGED_COOLDOWN_SECONDS, LONGBOWMAN_DAMAGE, LONGBOWMAN_CHARGE_SPEED, LONGBOWMAN_DRAW_MOVEMENT, LONGBOW_DAMAGE_UPGRADE;
+    public static final ForgeConfigSpec.DoubleValue CROSSBOW_DAMAGE_I, CROSSBOW_CHARGE_SPEED_I, MULTISHOT_DELAY_SECONDS, MULTISHOT_COOLDOWN_SECONDS, CROSSBOWMAN_DAMAGE, CROSSBOWMAN_DRAW_MOVEMENT_PERCENT, CROSSBOW_DAMAGE_II, CROSSBOW_CHARGE_SPEED_II;
+    public static final ForgeConfigSpec.DoubleValue BOW_DAMAGE_I, BOW_HANDLING_SPEED, FULLY_CHARGED_MIN_MULTIPLIER, FULLY_CHARGED_MAX_MULTIPLIER, FULLY_CHARGED_DRAW_TIME_MULTIPLIER, FULLY_CHARGED_READY_WINDOW_SECONDS, FULLY_CHARGED_MOVEMENT_PENALTY, FULLY_CHARGED_IMPROVED_MOVEMENT_PENALTY, FULLY_CHARGED_COOLDOWN_SECONDS, LONGBOWMAN_DAMAGE, LONGBOWMAN_CHARGE_SPEED, LONGBOWMAN_DRAW_MOVEMENT, LONGBOW_DAMAGE_UPGRADE;
     public static final ForgeConfigSpec.DoubleValue ELEMENTAL_RANGED_DAMAGE_I, ELEMENTAL_RANGED_DAMAGE_II, ELEMENTAL_SHOT_COOLDOWN_SECONDS, ELEMENTAL_SHOT_FIRE_SECONDS, ELEMENTAL_SHOT_SLOW_SECONDS, FIRE_PASSIVE_SECONDS, FIRE_UPGRADED_SECONDS, FIRE_BONUS_DAMAGE, ICE_PASSIVE_SECONDS, ICE_UPGRADED_SECONDS;
     public static final ForgeConfigSpec.IntValue ELEMENTAL_SHOT_SLOW_LEVEL, ICE_PASSIVE_LEVEL, ICE_UPGRADED_LEVEL;
     public static final ForgeConfigSpec.DoubleValue RANGER_RANGED_DAMAGE, RANGER_PRE_MOVEMENT, RANGER_MOVEMENT, RANGER_FIRE_SPEED_PER_NODE, BACKSTEP_DAMAGE_PER_NODE, BACKSTEP_DISTANCE, BACKSTEP_DISTANCE_PER_NODE, BACKSTEP_UPGRADED_DISTANCE, BACKSTEP_UPDRAFT_VELOCITY, BACKSTEP_COOLDOWN_SECONDS, BACKSTEP_RECAST_SECONDS, ROOTS_RANGE, ROOTS_CHANNEL_SECONDS, ROOTS_TAIL_SECONDS, ROOTS_COOLDOWN_SECONDS;
     public static final ForgeConfigSpec.DoubleValue FIGHTER_ROOT_GENERAL_DAMAGE,FIGHTER_ROOT_FIST_DAMAGE,FIGHTER_MONK_PATH_MOVE,FIGHTER_MONK_PATH_FIST,FIGHTER_CHAMPION_PATH_DAMAGE,FIGHTER_CHAMPION_PATH_CHARGE,FIGHTER_DUELIST_PATH_DAMAGE,FIGHTER_DUELIST_PATH_CHARGE;
-    public static final ForgeConfigSpec.DoubleValue MONK_MOVE,MONK_FIST,PULL_RANGE,PULL_COOLDOWN_SECONDS,PULL_STRENGTH,PULL_MAX_SECONDS,PULL_FIST_DAMAGE_MULTIPLIER,PULL_UPGRADED_RANGE,PULL_UPGRADED_COOLDOWN_SECONDS,MONK_FIST_UPGRADE;
+    public static final ForgeConfigSpec.DoubleValue MONK_MOVE,MONK_FIST,MONK_FIST_KNOCKBACK_MULTIPLIER,PULL_RANGE,PULL_COOLDOWN_SECONDS,PULL_STRENGTH,PULL_MAX_SECONDS,PULL_FIST_DAMAGE_MULTIPLIER,PULL_UPGRADED_RANGE,PULL_UPGRADED_COOLDOWN_SECONDS,MONK_FIST_UPGRADE;
     public static final ForgeConfigSpec.DoubleValue UPPERCUT_DAMAGE_PERCENT,UPPERCUT_RANGE,
             UPPERCUT_HORIZONTAL_KNOCKBACK,UPPERCUT_VERTICAL_KNOCKBACK,UPPERCUT_WINDUP_SECONDS,
             UPPERCUT_ANIMATION_SECONDS,UPPERCUT_COOLDOWN_SECONDS;
@@ -254,12 +260,13 @@ public final class RpgBalanceConfig {
             BERSERK_BLEED_PERCENT, BERSERK_INTERMEDIATE_BLEED_PERCENT,
             BERSERK_REDUCED_BLEED_PERCENT, BERSERK_BLEED_THRESHOLD,
             BERSERK_BLEED_HIGH_DRAIN_PERCENT, BERSERK_BLEED_LOW_DRAIN,
-            BERSERK_BLEED_INTERVAL_SECONDS, BERSERK_COMBAT_LOCK_SECONDS;
+            BERSERK_BLEED_INTERVAL_SECONDS, BERSERK_COMBAT_LOCK_SECONDS,
+            BERSERK_LOW_HEALTH_ALL_DAMAGE, BERSERK_LOW_HEALTH_MOVEMENT_SPEED;
     public static final ForgeConfigSpec.DoubleValue EXECUTIONER_AXE_DAMAGE,
             EXECUTIONER_LOW_HEALTH_DAMAGE, EXECUTIONER_UPGRADED_LOW_HEALTH_DAMAGE,
             EXECUTIONER_ATTACK_SPEED, EXECUTE_CHARGE_SECONDS, EXECUTE_UPGRADED_CHARGE_SECONDS,
             EXECUTE_MOVEMENT_PENALTY, EXECUTE_UPGRADED_MOVEMENT_PENALTY,
-            EXECUTE_MAX_MULTIPLIER, EXECUTE_UPGRADED_MAX_MULTIPLIER,
+            EXECUTE_HEALTH_DAMAGE_PERCENT, EXECUTE_UPGRADED_HEALTH_DAMAGE_PERCENT,
             EXECUTE_KILL_THRESHOLD_PERCENT, EXECUTE_RANGE, EXECUTE_COOLDOWN_SECONDS;
     public static final ForgeConfigSpec.DoubleValue EXPLORER_WALL_CLIMB_SECONDS,
             EXPLORER_WALL_CLIMB_UPGRADED_SECONDS, EXPLORER_WALL_CLIMB_COOLDOWN_SECONDS,
@@ -307,6 +314,7 @@ public final class RpgBalanceConfig {
                 .defineInRange("mobVisionRangeBlocks", 48.0, 16.0, 256.0);
         DUNGEON_MARKER_ACTIVATION_RANGE = b.comment("Marker mobs spawn inside this distance even when a wall blocks line of sight. Maximum: 30 blocks.")
                 .defineInRange("markerActivationRangeBlocks", 30.0, 1.0, 30.0);
+        DUNGEON_EXHAUSTION_PERCENT = percent(b, "playerExhaustionPercent", 40.0);
         ORC_SPEARTHROWER_ATTACK_RANGE = b.comment("Maximum attack range for Orc Spearthrowers.")
                 .defineInRange("orcSpearthrowerAttackRangeBlocks", 28.0, 1.0, 64.0);
         b.push("orcLoot");
@@ -314,17 +322,13 @@ public final class RpgBalanceConfig {
         ORC_BOSS_HAMMER_DROP_CHANCE = lootChance(b, "bossHammerDropChancePercent", 20.0);
         ORC_ELITE_AXE_DROP_CHANCE = lootChance(b, "eliteAxeDropChancePercent", 20.0);
         SHAMANIC_ROBE_DROP_CHANCE = lootChance(b, "shamanicRobeDropChancePercent", 15.0);
-        ORC_SHAMAN_TIER_2_DROP_CHANCE = lootChance(b, "shamanTier2TemplateDropChancePercent", 20.0);
         ORC_BOW_DROP_CHANCE = lootChance(b, "archerBowDropChancePercent", 15.0);
-        ORC_ARCHER_TIER_2_DROP_CHANCE = lootChance(b, "archerTier2TemplateDropChancePercent", 15.0);
         ORC_AXE_DROP_CHANCE = lootChance(b, "warriorAxeDropChancePercent", 12.0);
-        ORC_WARRIOR_TIER_2_DROP_CHANCE = lootChance(b, "warriorTier2TemplateDropChancePercent", 10.0);
         ORC_CHEST_ARROW_CHANCE = lootChance(b, "chestArrowChancePercent", 90.0);
         ORC_CHEST_BREAD_CHANCE = lootChance(b, "chestBreadChancePercent", 70.0);
-        ORC_CHEST_TIER_2_CHANCE = lootChance(b, "chestTier2TemplateChancePercent", 32.0);
         ORC_CHEST_MOB_DROP_CHANCE = lootChance(b, "chestOrcMobDropChancePercent", 18.0);
         ORC_CHEST_DIAMOND_CHANCE = lootChance(b, "chestDiamondChancePercent", 12.0);
-        ORC_CHEST_TIER_3_CHANCE = lootChance(b, "chestTier3TemplateChancePercent", 8.0);
+        ORC_CHEST_EXTRA_TIER_4_CHANCE = lootChance(b, "chestExtraTier4TemplateChancePercent", 30.0);
         ORC_CHEST_GOLDEN_APPLE_CHANCE = lootChance(b, "chestGoldenAppleChancePercent", 5.0);
         ORC_BOW_DAMAGE_BONUS_PERCENT = percent(b, "orcBowDamageBonusPercent", 15.0);
         SHAMANIC_ROBE_MAGIC_DAMAGE_PERCENT = percent(b, "shamanicRobeMagicDamageBonusPercent", 15.0);
@@ -340,6 +344,12 @@ public final class RpgBalanceConfig {
                 .defineInRange("orcSpearthrowerKill", 25, 0, 100000);
         ORC_SHAMAN_EXPERIENCE = b.comment("Tierborne XP awarded for killing an Orc Shaman.")
                 .defineInRange("orcShamanKill", 30, 0, 100000);
+        ICE_MOB_EXPERIENCE = b.comment("Tierborne XP awarded for killing a standard ice mob.")
+                .defineInRange("iceMobKill", 8, 0, 100000);
+        ICE_MINION_EXPERIENCE = b.comment("Tierborne XP awarded for killing an Ice Knight minion.")
+                .defineInRange("iceMinionKill", 12, 0, 100000);
+        ICE_BOSS_EXPERIENCE = b.comment("Tierborne XP awarded for killing the Ice Knight.")
+                .defineInRange("iceBossKill", 40, 0, 100000);
         RAID_WAVE_EXPERIENCE = b.comment("Tierborne XP awarded to nearby players whenever an Orc raid wave is defeated.")
                 .defineInRange("orcRaidWave", 20, 0, 100000);
         RAID_COMPLETION_EXPERIENCE = b.comment("Tierborne XP shared by a party whenever an Orc raid is completed.")
@@ -369,6 +379,8 @@ public final class RpgBalanceConfig {
         b.pop().push("armorScaling");
         ARMOR_DEFENSE_MULTIPLIER = multiplier(b, "defenseMultiplier", 1.0);
         ARMOR_BUFF_MULTIPLIER = multiplier(b, "pathBuffMultiplier", 1.0);
+        TIER_4_ARMOR_EFFECT_LEVEL = b.defineInRange("tier4EffectRequiredLevel", 10, 1, 100000);
+        TIER_5_ARMOR_EFFECT_LEVEL = b.defineInRange("tier5EffectRequiredLevel", 20, 1, 100000);
         b.pop().push("weaponScaling");
         SWORD_DAMAGE_MULTIPLIER = multiplier(b, "swordDamageMultiplier", 1.0);
         AXE_DAMAGE_MULTIPLIER = multiplier(b, "axeDamageMultiplier", 1.0);
@@ -377,6 +389,8 @@ public final class RpgBalanceConfig {
         FIST_DAMAGE_MULTIPLIER = multiplier(b, "fistDamageMultiplier", 1.0);
         b.pop().push("skillNodes");
         NODE_BUFF_MULTIPLIER = multiplier(b, "numericalBuffMultiplier", 1.0);
+        MINOR_ABILITY_PERCENT_PER_NODE = percent(b, "minorAbilityPercentPerNode", 5.0);
+        MINOR_ABILITY_SECONDS_PER_NODE = seconds(b, "minorAbilitySecondsPerNode", 0.5);
         b.pop().push("swordmaster");
         SWORDMASTER_DAMAGE = percent(b, "subclassSwordDamagePercent", 20.0);
         SWORDMASTER_SPEED = percent(b, "subclassMovementSpeedPercent", 10.0);
@@ -436,10 +450,10 @@ public final class RpgBalanceConfig {
         FIREBALL_SPEED_II = value(b, "fireballSpeedAfterUpgradeII", 31.0, 1.0, 80.0);
         FIREBALL_DAMAGE_I = percent(b, "fireballDamageAfterUpgradeIPercent", 125.0);
         FIREBALL_DAMAGE_II = percent(b, "fireballDamageAfterUpgradeIIPercent", 150.0);
-        FIREBALL_MIN_CORE_PARTICLES = b.defineInRange("fireballMinimumCoreParticles", 4, 0, 64);
-        FIREBALL_MAX_CORE_PARTICLES = b.defineInRange("fireballMaximumCoreParticles", 18, 0, 96);
+        FIREBALL_MIN_CORE_PARTICLES = b.defineInRange("fireballMinimumCoreParticles", 3, 0, 64);
+        FIREBALL_MAX_CORE_PARTICLES = b.defineInRange("fireballMaximumCoreParticles", 10, 0, 96);
         FIREBALL_MIN_TRAIL_PARTICLES = b.defineInRange("fireballMinimumTrailParticles", 1, 0, 32);
-        FIREBALL_MAX_TRAIL_PARTICLES = b.defineInRange("fireballMaximumTrailParticles", 6, 0, 48);
+        FIREBALL_MAX_TRAIL_PARTICLES = b.defineInRange("fireballMaximumTrailParticles", 3, 0, 48);
         FIREBALL_MIN_PARTICLE_RADIUS = value(b, "fireballMinimumParticleRadius", 0.06, 0.0, 1.0);
         FIREBALL_MAX_PARTICLE_RADIUS = value(b, "fireballMaximumParticleRadius", 0.28, 0.0, 1.5);
         b.pop().push("heavySwordsman");
@@ -472,9 +486,9 @@ public final class RpgBalanceConfig {
         b.pop().push("archer");
         ARCHER_BOW_DAMAGE=percent(b,"rootBowDamagePercent",15); ARCHER_CROSSBOW_DAMAGE=percent(b,"rootCrossbowDamagePercent",15); ARCHER_DASH_VELOCITY=value(b,"dashVelocity",1.35,0,5); ARCHER_DASH_DISTANCE=value(b,"dashDistanceBlocks",5,0,20); ARCHER_DASH_COOLDOWN_SECONDS=seconds(b,"dashCooldownSeconds",4);
         b.pop().push("crossbowman");
-        CROSSBOW_DAMAGE_I=percent(b,"preSubclassDamagePercent",15); CROSSBOW_CHARGE_SPEED_I=percent(b,"preSubclassChargeSpeedPercent",20); MULTISHOT_DELAY_SECONDS=seconds(b,"multishotSecondShotDelaySeconds",0.5); MULTISHOT_COOLDOWN_SECONDS=seconds(b,"multishotCooldownSeconds",7); CROSSBOWMAN_DAMAGE=percent(b,"subclassDamagePercent",35); CROSSBOW_DAMAGE_II=percent(b,"exclusiveDamagePercent",25); CROSSBOW_CHARGE_SPEED_II=percent(b,"exclusiveChargeSpeedPercent",25);
+        CROSSBOW_DAMAGE_I=percent(b,"preSubclassDamagePercent",15); CROSSBOW_CHARGE_SPEED_I=percent(b,"preSubclassChargeSpeedPercent",20); MULTISHOT_DELAY_SECONDS=seconds(b,"multishotSecondShotDelaySeconds",0.5); MULTISHOT_COOLDOWN_SECONDS=seconds(b,"multishotCooldownSeconds",7); CROSSBOWMAN_DAMAGE=percent(b,"subclassDamagePercent",50); CROSSBOWMAN_DRAW_MOVEMENT_PERCENT=percent(b,"movementWhileDrawingPercent",-60); CROSSBOW_DAMAGE_II=percent(b,"exclusiveDamagePercent",25); CROSSBOW_CHARGE_SPEED_II=percent(b,"exclusiveChargeSpeedPercent",25);
         b.pop().push("longbowman");
-        BOW_DAMAGE_I=percent(b,"preSubclassDamagePercent",15); BOW_HANDLING_SPEED=percent(b,"preSubclassChargeSpeedPercent",10); FULLY_CHARGED_MAX_MULTIPLIER=value(b,"fullyChargedMaximumDamageMultiplier",4,1,20); FULLY_CHARGED_DRAW_TIME_MULTIPLIER=value(b,"fullyChargedDrawTimeMultiplier",2,1,10); FULLY_CHARGED_READY_WINDOW_SECONDS=seconds(b,"fullyChargedReadyWindowSeconds",3); FULLY_CHARGED_MOVEMENT_PENALTY=percent(b,"fullyChargedMovementPercent",-50); FULLY_CHARGED_IMPROVED_MOVEMENT_PENALTY=percent(b,"improvedFullyChargedMovementPercent",-25); FULLY_CHARGED_COOLDOWN_SECONDS=seconds(b,"fullyChargedCooldownSeconds",10); LONGBOWMAN_DAMAGE=percent(b,"subclassBowDamagePercent",75); LONGBOWMAN_CHARGE_SPEED=percent(b,"normalBowChargeSpeedPercent",-50); LONGBOWMAN_DRAW_MOVEMENT=percent(b,"movementWhileDrawingPercent",-50); LONGBOW_DAMAGE_UPGRADE=percent(b,"exclusiveBowDamagePercent",35);
+        BOW_DAMAGE_I=percent(b,"preSubclassDamagePercent",15); BOW_HANDLING_SPEED=percent(b,"preSubclassChargeSpeedPercent",10); FULLY_CHARGED_MIN_MULTIPLIER=value(b,"fullyChargedMinimumDamageMultiplier",3,1,20); FULLY_CHARGED_MAX_MULTIPLIER=value(b,"fullyChargedMaximumDamageMultiplier",4,1,20); FULLY_CHARGED_DRAW_TIME_MULTIPLIER=value(b,"fullyChargedDrawTimeMultiplier",2,1,10); FULLY_CHARGED_READY_WINDOW_SECONDS=seconds(b,"fullyChargedReadyWindowSeconds",3); FULLY_CHARGED_MOVEMENT_PENALTY=percent(b,"fullyChargedMovementPercent",-50); FULLY_CHARGED_IMPROVED_MOVEMENT_PENALTY=percent(b,"improvedFullyChargedMovementPercent",-25); FULLY_CHARGED_COOLDOWN_SECONDS=seconds(b,"fullyChargedCooldownSeconds",10); LONGBOWMAN_DAMAGE=percent(b,"subclassBowDamagePercent",75); LONGBOWMAN_CHARGE_SPEED=percent(b,"normalBowChargeSpeedPercent",-50); LONGBOWMAN_DRAW_MOVEMENT=percent(b,"movementWhileDrawingPercent",-50); LONGBOW_DAMAGE_UPGRADE=percent(b,"exclusiveBowDamagePercent",35);
         b.pop().push("elementalArcher");
         ELEMENTAL_RANGED_DAMAGE_I=percent(b,"preSubclassRangedDamageIPercent",10); ELEMENTAL_RANGED_DAMAGE_II=percent(b,"preSubclassRangedDamageIIPercent",10); ELEMENTAL_SHOT_COOLDOWN_SECONDS=seconds(b,"elementalShotCooldownSeconds",10); ELEMENTAL_SHOT_FIRE_SECONDS=seconds(b,"elementalShotFireSeconds",5); ELEMENTAL_SHOT_SLOW_LEVEL=b.defineInRange("elementalShotSlownessLevel",5,1,10); ELEMENTAL_SHOT_SLOW_SECONDS=seconds(b,"elementalShotSlownessSeconds",2); FIRE_PASSIVE_SECONDS=seconds(b,"fireArrowBurnSeconds",5); FIRE_UPGRADED_SECONDS=seconds(b,"upgradedFireArrowBurnSeconds",8); FIRE_BONUS_DAMAGE=percent(b,"fireArrowBonusDamagePercent",20); ICE_PASSIVE_LEVEL=b.defineInRange("iceArrowSlownessLevel",3,1,10); ICE_UPGRADED_LEVEL=b.defineInRange("upgradedIceArrowSlownessLevel",5,1,10); ICE_PASSIVE_SECONDS=seconds(b,"iceArrowSlownessSeconds",0.5); ICE_UPGRADED_SECONDS=seconds(b,"upgradedIceArrowSlownessSeconds",1.5);
         b.pop().push("ranger");
@@ -482,7 +496,7 @@ public final class RpgBalanceConfig {
         b.pop().push("fighterPreNodes");
         FIGHTER_ROOT_GENERAL_DAMAGE=percent(b,"rootGeneralDamagePercent",10);FIGHTER_ROOT_FIST_DAMAGE=percent(b,"rootAdditionalFistDamagePercent",25);FIGHTER_MONK_PATH_MOVE=percent(b,"monkPathMovementPercent",10);FIGHTER_MONK_PATH_FIST=percent(b,"monkPathFistDamagePercent",50);FIGHTER_CHAMPION_PATH_DAMAGE=percent(b,"championPathGeneralDamagePercent",5);FIGHTER_CHAMPION_PATH_CHARGE=percent(b,"championPathMeleeChargeSpeedPercent",10);FIGHTER_DUELIST_PATH_DAMAGE=percent(b,"duelistPathGeneralDamagePercent",5);FIGHTER_DUELIST_PATH_CHARGE=percent(b,"duelistPathMeleeChargeSpeedPercent",10);
         b.pop().push("monk");
-        MONK_MOVE=percent(b,"movementSpeedPercent",20);MONK_FIST=percent(b,"fistDamagePercent",900);PULL_RANGE=value(b,"pullRangeBlocks",6,1,32);PULL_COOLDOWN_SECONDS=seconds(b,"pullCooldownSeconds",5);PULL_STRENGTH=value(b,"pullStrength",1.15,0.1,5);PULL_MAX_SECONDS=seconds(b,"pullMaximumDurationSeconds",1.5);PULL_FIST_DAMAGE_MULTIPLIER=value(b,"pullFistDamageMultiplier",2.0,0.0,100.0);PULL_UPGRADED_RANGE=value(b,"upgradedPullRangeBlocks",9,1,48);PULL_UPGRADED_COOLDOWN_SECONDS=seconds(b,"upgradedPullCooldownSeconds",3.5);MONK_FIST_UPGRADE=percent(b,"fistDamageUpgradePercent",150);
+        MONK_MOVE=percent(b,"movementSpeedPercent",20);MONK_FIST=percent(b,"fistDamagePercent",900);MONK_FIST_KNOCKBACK_MULTIPLIER=value(b,"fistKnockbackMultiplier",0.15,0,1);PULL_RANGE=value(b,"pullRangeBlocks",6,1,32);PULL_COOLDOWN_SECONDS=seconds(b,"pullCooldownSeconds",5);PULL_STRENGTH=value(b,"pullStrength",1.15,0.1,5);PULL_MAX_SECONDS=seconds(b,"pullMaximumDurationSeconds",1.5);PULL_FIST_DAMAGE_MULTIPLIER=value(b,"pullFistDamageMultiplier",2.0,0.0,100.0);PULL_UPGRADED_RANGE=value(b,"upgradedPullRangeBlocks",9,1,48);PULL_UPGRADED_COOLDOWN_SECONDS=seconds(b,"upgradedPullCooldownSeconds",3.5);MONK_FIST_UPGRADE=percent(b,"fistDamageUpgradePercent",150);
         UPPERCUT_DAMAGE_PERCENT=percent(b,"uppercutExtraDamagePercent",50);
         UPPERCUT_RANGE=value(b,"uppercutRangeBlocks",3.25,1,8);
         UPPERCUT_HORIZONTAL_KNOCKBACK=value(b,"uppercutHorizontalKnockback",0.65,0,5);
@@ -507,6 +521,8 @@ public final class RpgBalanceConfig {
         BERSERK_MOVEMENT_SPEED=percent(b,"berserkMovementSpeedPercent",10);
         BERSERK_UPGRADED_MOVEMENT_SPEED=percent(b,"berserkMovementSpeedAfterRushI",15);
         BERSERK_MAXIMUM_MOVEMENT_SPEED=percent(b,"berserkMovementSpeedAfterRushII",20);
+        BERSERK_LOW_HEALTH_ALL_DAMAGE=percent(b,"bloodiedFrenzyAllDamagePercent",20);
+        BERSERK_LOW_HEALTH_MOVEMENT_SPEED=percent(b,"bloodiedFrenzyMovementSpeedPercent",20);
         BERSERK_AXE_CHARGE_SPEED=percent(b,"berserkAxeChargeSpeedPercent",15);
         BERSERK_UPGRADED_AXE_CHARGE_SPEED=percent(b,"berserkAxeChargeSpeedAfterUpgradePercent",25);
         BERSERK_TOGGLE_COOLDOWN_SECONDS=seconds(b,"toggleCooldownSeconds",5);
@@ -529,12 +545,12 @@ public final class RpgBalanceConfig {
         EXECUTIONER_LOW_HEALTH_DAMAGE=percent(b,"lowerHealthTargetDamagePercent",20);
         EXECUTIONER_UPGRADED_LOW_HEALTH_DAMAGE=percent(b,"upgradedLowerHealthTargetDamagePercent",30);
         EXECUTIONER_ATTACK_SPEED=percent(b,"axeAttackSpeedPercent",-10);
-        EXECUTE_CHARGE_SECONDS=seconds(b,"executeChargeSeconds",3);
-        EXECUTE_UPGRADED_CHARGE_SECONDS=seconds(b,"upgradedExecuteChargeSeconds",2);
+        EXECUTE_CHARGE_SECONDS=seconds(b,"executeChargeSeconds",2);
+        EXECUTE_UPGRADED_CHARGE_SECONDS=seconds(b,"upgradedExecuteChargeSeconds",1.5);
         EXECUTE_MOVEMENT_PENALTY=percent(b,"executeMovementPercent",-50);
         EXECUTE_UPGRADED_MOVEMENT_PENALTY=percent(b,"upgradedExecuteMovementPercent",-30);
-        EXECUTE_MAX_MULTIPLIER=value(b,"executeMaximumDamageMultiplier",6,1,100);
-        EXECUTE_UPGRADED_MAX_MULTIPLIER=value(b,"upgradedExecuteMaximumDamageMultiplier",8,1,100);
+        EXECUTE_HEALTH_DAMAGE_PERCENT=percent(b,"executeMaximumHealthDamagePercent",25);
+        EXECUTE_UPGRADED_HEALTH_DAMAGE_PERCENT=percent(b,"upgradedExecuteMaximumHealthDamagePercent",35);
         EXECUTE_KILL_THRESHOLD_PERCENT=percent(b,"executeInstantKillHealthPercent",10);
         EXECUTE_RANGE=value(b,"executeRangeBlocks",4,1,16);
         EXECUTE_COOLDOWN_SECONDS=seconds(b,"executeCooldownSeconds",12);
@@ -593,7 +609,7 @@ public final class RpgBalanceConfig {
         SHIELDBASH_COOLDOWN_SECONDS=seconds(b,"shieldbashCooldownSeconds",8.0);
         b.pop();
         b.pop().push("mage");
-        MAGE_STAFF_DAMAGE=value(b,"staffArcaneBoltDamage",6,0,1000);
+        MAGE_STAFF_DAMAGE=value(b,"staffArcaneBoltDamage",12,0,1000);
         MAGE_STAFF_RANGE=value(b,"staffArcaneBoltRangeBlocks",18,1,128);
         MAGE_STAFF_UPGRADED_RANGE=value(b,"arcaneReachStaffRangeBlocks",24,1,128);
         MAGE_STAFF_COOLDOWN_SECONDS=seconds(b,"staffArcaneBoltCooldownSeconds",1.2);
@@ -603,7 +619,7 @@ public final class RpgBalanceConfig {
         MAGE_STAFF_COOLDOWN_REDUCTION_PER_NODE=seconds(b,"arcaneBoltCooldownReductionPerNodeSeconds",0.1);
         b.pop().push("fireMage");
         FIRE_MAGE_MAGIC_DAMAGE=percent(b,"subclassMagicDamagePercent",15);
-        FIRE_MAGE_BURN_SECONDS=seconds(b,"arcaneBoltBurnSeconds",4);
+        FIRE_MAGE_BURN_SECONDS=seconds(b,"arcaneBoltBurnSeconds",1);
         FIREBALL_VOLLEY_DAMAGE=value(b,"fireballVolleyDamagePerBolt",5,0,1000);
         FIREBALL_VOLLEY_EXPLOSION_RADIUS=value(b,"fireballVolleyExplosionRadiusBlocks",2.75,0.5,12);
         FIREBALL_VOLLEY_COOLDOWN_SECONDS=seconds(b,"fireballVolleyCooldownSeconds",7);
@@ -620,9 +636,9 @@ public final class RpgBalanceConfig {
         ICE_LANCE_TRIANGLE_HALF_WIDTH=value(b,"hailpiercerTriangleHalfWidthBlocks",3,1,12);
         ICE_LANCE_FIELD_DURATION_SECONDS=seconds(b,"hailpiercerSlowFieldSeconds",4);
         ICE_LANCE_SLOW_AMPLIFIER=b.defineInRange("hailpiercerSlowAmplifier",0,0,10);
-        ICE_LANCE_SIZE_PER_NODE_PERCENT=percent(b,"hailpiercerSizePerNodePercent",12.5);
+        ICE_LANCE_SIZE_PER_NODE_PERCENT=percent(b,"hailpiercerSizePerNodePercent",15);
         ICE_LANCE_SLOW_PER_NODE=b.defineInRange("hailpiercerSlowAmplifierPerNode",1,0,10);
-        ICE_LANCE_HAILSTORM_DAMAGE=value(b,"hailpiercerHailstormDamagePerSecond",2.0,0.0,1000.0);
+        ICE_LANCE_HAILSTORM_DAMAGE=value(b,"hailpiercerHailstormDamagePerSecond",4.0,0.0,1000.0);
         ICE_LANCE_COOLDOWN_SECONDS=seconds(b,"iceLanceCooldownSeconds",6);
         FROST_NOVA_DAMAGE=value(b,"frostNovaDamage",8,0,1000);
         FROST_NOVA_RANGE=value(b,"cryoPrisonRangeBlocks",18,1,64);
@@ -654,6 +670,8 @@ public final class RpgBalanceConfig {
         THUNDERSTEP_COOLDOWN_SECONDS=seconds(b,"thunderstepCooldownSeconds",10);
         b.pop().push("doctor");
         DOCTOR_HEALING_BONUS_PERCENT=percent(b,"subclassHealingBonusPercent",25);
+        DOCTOR_MOVEMENT_SPEED_PERCENT=percent(b,"subclassMovementSpeedPercent",20);
+        DOCTOR_HEAL_TARGET_HITBOX_EXPANSION=value(b,"staffHealTargetHitboxExpansionBlocks",1.25,0,8);
         HEALING_PULSE_HEALTH=value(b,"healingPulseHealth",8,0,1000);
         HEALING_PULSE_RADIUS=value(b,"healingPulseRadiusBlocks",7,1,64);
         HEALING_PULSE_COOLDOWN_SECONDS=seconds(b,"healingPulseCooldownSeconds",8);

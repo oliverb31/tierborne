@@ -15,26 +15,25 @@ import java.util.Locale;
 import java.util.function.Supplier;
 
 public enum ModToolMaterial implements Tier {
-    COPPER(3, () -> Items.COPPER_INGOT),
-    SILVER(5, () -> ModItems.SILVER_INGOT.get()),
-    URU(5, () -> ModItems.URU_INGOT.get()),
-    STEEL(5, () -> ModItems.STEEL_INGOT.get()),
-    TUNGSTEN(5, () -> ModItems.TUNGSTEN_INGOT.get()),
-    MITHRIL(6, () -> ModItems.MITHRIL_INGOT.get()),
-    RUNIC(6, () -> ModItems.RUNIC_INGOT.get()),
-    ORICHALCUM(6, () -> ModItems.ORICHALCUM_INGOT.get()),
-    ADAMANTITE(6, () -> ModItems.ADAMANTITE_INGOT.get());
+    COPPER(2, () -> Items.COPPER_INGOT),
+    SILVER(4, () -> ModItems.SILVER_INGOT.get()),
+    URU(4, () -> ModItems.URU_INGOT.get()),
+    STEEL(4, () -> ModItems.STEEL_INGOT.get()),
+    TUNGSTEN(4, () -> ModItems.TUNGSTEN_INGOT.get()),
+    MITHRIL(5, () -> ModItems.MITHRIL_INGOT.get()),
+    RUNIC(5, () -> ModItems.RUNIC_INGOT.get()),
+    ORICHALCUM(5, () -> ModItems.ORICHALCUM_INGOT.get()),
+    ADAMANTITE(5, () -> ModItems.ADAMANTITE_INGOT.get());
 
     static {
         for (ModToolMaterial material : values()) {
             List<Object> after = switch (material.progressionTier()) {
-                case 3 -> List.of(Tiers.STONE);
-                case 5 -> List.of(Tiers.DIAMOND);
-                default -> List.of(Tiers.NETHERITE);
+                case 2 -> List.of(Tiers.STONE);
+                case 4 -> List.of(Tiers.IRON);
+                default -> List.of(SILVER, URU, STEEL, TUNGSTEN);
             };
             List<Object> before = switch (material.progressionTier()) {
-                case 3 -> List.of(Tiers.IRON);
-                case 5 -> List.of(Tiers.NETHERITE);
+                case 2 -> List.of(Tiers.IRON);
                 default -> List.of();
             };
             TierSortingRegistry.registerTier(material,
@@ -58,35 +57,58 @@ public enum ModToolMaterial implements Tier {
         return progressionTier;
     }
 
+    public static int progressionTier(Tier tier) {
+        if (tier instanceof ModToolMaterial material) return material.progressionTier();
+        if (tier == Tiers.WOOD || tier == Tiers.STONE) return 1;
+        if (tier == Tiers.IRON) return 3;
+        return 0;
+    }
+
     private RpgBalanceConfig.ToolStats stats() {
         return switch (progressionTier()) {
-            case 3 -> RpgBalanceConfig.COPPER_TOOL_STATS;
+            case 2 -> RpgBalanceConfig.COPPER_TOOL_STATS;
+            case 4 -> RpgBalanceConfig.TIER_4_TOOL_STATS;
             case 5 -> RpgBalanceConfig.TIER_5_TOOL_STATS;
-            case 6 -> RpgBalanceConfig.TIER_6_TOOL_STATS;
             default -> throw new IllegalStateException("Unsupported tool tier: " + progressionTier());
         };
     }
 
     @Override
     public int getUses() {
-        return stats().durability();
+        return switch (this) {
+            case TUNGSTEN -> (int) Math.round(stats().durability() * 1.5D);
+            case ADAMANTITE -> stats().durability() * 2;
+            default -> stats().durability();
+        };
     }
 
     @Override
     public float getSpeed() {
-        return stats().miningSpeed();
+        return switch (this) {
+            case SILVER -> stats().miningSpeed() * 1.15F;
+            case MITHRIL -> stats().miningSpeed() * 1.30F;
+            default -> stats().miningSpeed();
+        };
     }
 
     @Override
     public float getAttackDamageBonus() {
-        return stats().attackDamageBonus();
+        return switch (this) {
+            case STEEL -> stats().attackDamageBonus() + 1.0F;
+            case ORICHALCUM -> stats().attackDamageBonus() + 2.0F;
+            default -> stats().attackDamageBonus();
+        };
+    }
+
+    public int innateLootingLevel() {
+        return this == RUNIC ? 2 : this == URU ? 1 : 0;
     }
 
     @Override
     public int getLevel() {
         return switch (progressionTier()) {
-            case 3 -> 1;
-            case 5 -> 3;
+            case 2 -> 1;
+            case 4 -> 3;
             default -> 4;
         };
     }

@@ -39,7 +39,13 @@ public final class IceProjectileRenderer extends EntityRenderer<IceProjectile> {
         poseStack.mulPose(Vector3f.XP.rotationDegrees(-pitch));
         poseStack.scale(-0.65F, -0.65F, 0.65F);
         poseStack.translate(0.0D, -1.501D, 0.0D);
-        model.setupManualAnimation("animation", (projectile.tickCount + partialTick) / 20.0F);
+        if (projectile.usesSingleSpikeVisual()) {
+            // The full animation is a five-spike fan with its own movement and disappearance.
+            // Use the central spike's resting mesh and let the projectile supply all motion.
+            model.setupManualAnimation("", 0.0F, "h_bone3");
+        } else {
+            model.setupManualAnimation("animation", (projectile.tickCount + partialTick) / 20.0F);
+        }
         VertexConsumer consumer = buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
         model.renderToBuffer(poseStack, consumer, LightTexture.FULL_BRIGHT,
                 OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);

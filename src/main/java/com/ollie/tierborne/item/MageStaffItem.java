@@ -9,9 +9,42 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-public final class MageStaffItem extends Item {
+public class MageStaffItem extends Item implements UpgradeableWeapon {
+    private final WeaponUpgradeMaterial material;
+
     public MageStaffItem(Properties properties) {
         super(properties);
+        this.material = null;
+    }
+
+    public MageStaffItem(WeaponUpgradeMaterial material, Properties properties) {
+        super(properties);
+        this.material = material;
+    }
+
+    @Override
+    public WeaponUpgradeMaterial upgradeMaterial() {
+        if (material == null) throw new IllegalStateException("The starter Mage Staff has no upgrade material");
+        return material;
+    }
+
+    public int progressionTier() {
+        return material == null ? 1 : material.progressionTier();
+    }
+
+    @Override
+    public double speedMultiplier() {
+        return material == null ? 1.0D : UpgradeableWeapon.super.speedMultiplier();
+    }
+
+    @Override
+    public double damageMultiplier() {
+        return material == null ? 1.0D : UpgradeableWeapon.super.damageMultiplier();
+    }
+
+    @Override
+    public int innateLootingLevel() {
+        return material == null ? 0 : UpgradeableWeapon.super.innateLootingLevel();
     }
 
     @Override

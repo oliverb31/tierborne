@@ -10,6 +10,7 @@ import java.util.Set;
 
 public final class SwordsmanPlayerClass extends PlayerClass {
     public static final String ID="swordsman", ROOT="swordsman_root", SWORD_DAMAGE_1="sword_damage", SWORD_DAMAGE_2="sword_damage_2", MOVE_SPEED_1="move_speed", MOVE_SPEED_2="move_speed_2";
+    public static final String HEAVY_PATH="heavy_swordsman_path", MAGIC_PATH="magic_swordsman_path", ROGUE_PATH_1="rogue_path_speed_1", ROGUE_PATH_2="rogue_path_speed_2";
     public static final String DASH_STRIKE="swordsman_dash_strike", MULTISLASH="swordsman_multislash", HEAVY_ATTACK="swordsman_heavy_attack", CLOAK="swordsman_cloak", FIREBALL="swordsman_fireball";
     public static final String SWORDMASTER="swordsman_subclass_swordmaster", DUAL="swordsman_subclass_dual", HEAVY="swordsman_subclass_heavy", ROGUE="swordsman_subclass_rogue", MAGIC="swordsman_subclass_magic";
     public static final String SM_DAMAGE="swordmaster_damage", SM_SPEED="swordmaster_speed", SM_DASH_STRIKE="swordmaster_dash_strike_upgrade", SM_DASH="swordmaster_dash_upgrade";
@@ -26,18 +27,22 @@ public final class SwordsmanPlayerClass extends PlayerClass {
         skill(ROOT,"Swordsman","Gain 50% sword damage as the foundation of the Swordsman path.",0,Items.DIAMOND_SWORD,0,5,List.of(),List.of(),true,new SkillUpgrade(SkillBonusType.SWORD_DAMAGE,50),SkillEffect.NONE),
         skill(SWORD_DAMAGE_2,"Sword Damage","Adds another 30% sword damage.",1,Items.DIAMOND_SWORD,0,4,List.of(ROOT),List.of(),false,new SkillUpgrade(SkillBonusType.SWORD_DAMAGE,30),SkillEffect.NONE),
         speed(MOVE_SPEED_1,"Movement Speed I",30,0,6,ROOT), speed(MOVE_SPEED_2,"Movement Speed II",50,0,7,MOVE_SPEED_1),
+        skill(HEAVY_PATH,"Heavy Blade Training","Adds 30% sword damage on the independent Heavy Swordsman path.",1,Items.NETHERITE_SWORD,2,5,List.of(ROOT),List.of(),false,new SkillUpgrade(SkillBonusType.SWORD_DAMAGE,30),SkillEffect.NONE),
+        skill(MAGIC_PATH,"Spellblade Training","Adds 30% sword damage on the independent Magic Swordsman path.",1,Items.GOLDEN_SWORD,3,3,List.of(ROOT),List.of(),false,new SkillUpgrade(SkillBonusType.SWORD_DAMAGE,30),SkillEffect.NONE),
+        speed(ROGUE_PATH_1,"Rogue Movement I",30,-1,5,ROOT), speed(ROGUE_PATH_2,"Rogue Movement II",50,-2,5,ROGUE_PATH_1),
         upgrade("swordsman_minor_damage_1","Blade Practice I",SkillBonusType.SWORD_DAMAGE,5,Items.IRON_SWORD,8,0,ROOT),
         upgrade("swordsman_minor_damage_2","Blade Practice II",SkillBonusType.SWORD_DAMAGE,5,Items.IRON_SWORD,9,0,"swordsman_minor_damage_1"),
         upgrade("swordsman_minor_movement","Footwork",SkillBonusType.MOVEMENT_SPEED,5,Items.LEATHER_BOOTS,8,1,ROOT),
+        upgrade("swordsman_minor_recovery","Blade Rhythm",SkillBonusType.MELEE_CHARGE_SPEED,5,Items.SUGAR,9,1,"swordsman_minor_movement"),
         alt(DASH_STRIKE,"Dash Strike","Dash forward and strike using its configured damage modifier.",Items.GOLDEN_SWORD,2,2,SWORD_DAMAGE_2),
         alt(MULTISLASH,"Multislash","Deal one combined hit equal to two full-power strikes from each equipped sword.",Items.IRON_SWORD,-2,8,MOVE_SPEED_2),
-        alt(HEAVY_ATTACK,"Heavy Attack","Deal double full-charge damage without locking your normal attacks.",Items.NETHERITE_SWORD,2,6,SWORD_DAMAGE_2),
-        alt(CLOAK,"Cloak","Become invisible and shed hostile attention for the configured duration.",Items.ENDER_EYE,-2,6,MOVE_SPEED_2),
-        alt(FIREBALL,"Fireball","Cast a fire projectile.",Items.FIRE_CHARGE,3,4,SWORD_DAMAGE_2),
+        alt(HEAVY_ATTACK,"Heavy Attack","Deal double full-charge damage without locking your normal attacks.",Items.NETHERITE_SWORD,2,6,HEAVY_PATH),
+        alt(CLOAK,"Cloak","Become invisible and shed hostile attention for the configured duration.",Items.ENDER_EYE,-3,5,ROGUE_PATH_2),
+        alt(FIREBALL,"Fireball","Cast a fire projectile.",Items.FIRE_CHARGE,4,3,MAGIC_PATH),
         subclass(SWORDMASTER,"Swordmaster",Items.DIAMOND_SWORD,4,1,DASH_STRIKE), subclass(DUAL,"Dual Swordsman",Items.IRON_SWORD,-4,9,MULTISLASH),
         subclass(HEAVY,"Heavy Swordsman",Items.NETHERITE_SWORD,4,7,HEAVY_ATTACK),
-        skill(ROGUE,"Rogue","Choose the Rogue class subclass. Gain 50% backstab damage and exclude the other class subclasses.",2,Items.LEATHER_BOOTS,-4,5,List.of(CLOAK),SUBCLASSES.stream().filter(s->!s.equals(ROGUE)).toList(),false,null,SkillEffect.CLASS_SUBCLASS),
-        subclass(MAGIC,"Magic Swordsman",Items.GOLDEN_SWORD,5,4,FIREBALL),
+        skill(ROGUE,"Rogue","Choose the Rogue class subclass. Gain 50% backstab damage and exclude the other class subclasses.",2,Items.LEATHER_BOOTS,-5,5,List.of(CLOAK),SUBCLASSES.stream().filter(s->!s.equals(ROGUE)).toList(),false,null,SkillEffect.CLASS_SUBCLASS),
+        subclass(MAGIC,"Magic Swordsman",Items.GOLDEN_SWORD,6,3,FIREBALL),
         node(DASH_DISTANCE,"Dash Distance","Increases Dash Strike travel distance.",Items.FEATHER,5,0,SWORDMASTER),
         node(DASH_COOLDOWN,"Dash Recovery","Reduces Dash Strike cooldown.",Items.CLOCK,6,0,DASH_DISTANCE),
         node(SM_DAMAGE,"Increased Sword Damage","Further increases Swordmaster sword damage.",Items.DIAMOND_SWORD,4,-1,SWORDMASTER), node(SM_SPEED,"Increased Movement Speed","Further increases intrinsic speed.",Items.SUGAR,5,1,SWORDMASTER),

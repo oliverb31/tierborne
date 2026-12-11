@@ -11,6 +11,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.FurnaceMenu;
+import net.minecraft.world.Container;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
@@ -63,9 +68,45 @@ public record OpenDungeonWorkstationPacket(String workstation) {
                     Component.translatable("container.tierborne.armor_upgrade")), position);
             return;
         }
+        if (workstation == Workstation.CRAFTING) {
+            player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
+                    new CraftingMenu(containerId, inventory,
+                            ContainerLevelAccess.create(player.level, position)) {
+                        @Override
+                        public boolean stillValid(net.minecraft.world.entity.player.Player menuPlayer) {
+                            return menuPlayer instanceof ServerPlayer serverPlayer
+                                    && DungeonManager.isInsideActiveDungeon(serverPlayer);
+                        }
+                    }, Component.translatable("container.crafting")));
+            return;
+        }
+        if (player.level.getBlockEntity(position) instanceof AbstractFurnaceBlockEntity furnace) {
+            ContainerData data = new ContainerData() {
+                @Override
+                public int get(int index) {
+                    net.minecraft.nbt.CompoundTag tag = furnace.saveWithoutMetadata();
+                    return switch (index) {
+                        case 0 -> tag.getInt("BurnTime");
+                        case 1 -> net.minecraftforge.common.ForgeHooks.getBurnTime(
+                                furnace.getItem(1), net.minecraft.world.item.crafting.RecipeType.SMELTING);
+                        case 2 -> tag.getInt("CookTime");
+                        case 3 -> tag.getInt("CookTimeTotal");
+                        default -> 0;
+                    };
+                }
 
-        player.level.getBlockState(position).use(player.level, player, InteractionHand.MAIN_HAND,
-                new BlockHitResult(Vec3.atCenterOf(position), Direction.UP, position, false));
+                @Override public void set(int index, int value) { }
+                @Override public int getCount() { return 4; }
+            };
+            player.openMenu(new SimpleMenuProvider((containerId, inventory, ignored) ->
+                    new FurnaceMenu(containerId, inventory, (Container) furnace, data) {
+                        @Override
+                        public boolean stillValid(net.minecraft.world.entity.player.Player menuPlayer) {
+                            return menuPlayer instanceof ServerPlayer serverPlayer
+                                    && DungeonManager.isInsideActiveDungeon(serverPlayer);
+                        }
+                    }, furnace.getDisplayName()));
+        }
     }
 
     private static BlockPos findNearest(ServerPlayer player, DungeonSavedData.Instance instance, Block block) {

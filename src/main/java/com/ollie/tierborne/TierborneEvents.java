@@ -6,6 +6,8 @@ import com.ollie.tierborne.network.ModNetwork;
 import com.ollie.tierborne.item.RemovedVanillaArmor;
 import com.ollie.tierborne.item.RemovedVanillaTools;
 import com.ollie.tierborne.item.TierborneSwordItem;
+import com.ollie.tierborne.item.TierborneArmorItem;
+import com.ollie.tierborne.item.ModArmorMaterial;
 import com.ollie.tierborne.playerclass.SkillBonusType;
 import com.ollie.tierborne.playerclass.GeneralSkillBalance;
 import com.ollie.tierborne.playerclass.GeneralSkillRules;
@@ -69,6 +71,7 @@ import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
@@ -118,6 +121,10 @@ public final class TierborneEvents {
     private static final UUID MAGE_MAGIC_DAMAGE_ID = UUID.fromString("6b405c6f-9167-4d42-9b76-8d8aeed917b1");
     private static final UUID TANK_MAX_HEALTH_ID = UUID.fromString("73accfb2-051f-4ee2-bc50-d74f54618a88");
     private static final UUID TANK_DAMAGE_REDUCTION_ID = UUID.fromString("19943364-2d63-4ea4-b539-b6f79ad52be1");
+    private static final UUID ARMOR_PATH_SPEED_ID = UUID.fromString("f99e2093-174d-4cdf-8870-fb35909b7531");
+    private static final UUID ARMOR_PATH_MAGIC_ID = UUID.fromString("bea8995b-5bf8-4415-bd96-a948f5368f60");
+    private static final UUID ARMOR_PATH_STRENGTH_ID = UUID.fromString("fe420bcc-ee1c-4eb0-a094-8ffdc22a6028");
+    private static final UUID ARMOR_PATH_REDUCTION_ID = UUID.fromString("51d06ca3-255f-4fd8-b8db-9c1046a01498");
     private static final UUID ENEMY_HEALTH_SCALE_ID = UUID.fromString("ae5d33c7-46cf-419d-87cc-30adb9d052d1");
     private static final java.util.Set<UUID> SHIELD_BLOCKING_DAMAGE = new java.util.HashSet<>();
 
@@ -168,6 +175,14 @@ public final class TierborneEvents {
                             return amount;
                         })));
         event.getDispatcher().register(net.minecraft.commands.Commands.literal("tierborne")
+                .then(net.minecraft.commands.Commands.literal("fullreset")
+                        .requires(source -> source.hasPermission(2))
+                        .then(net.minecraft.commands.Commands.argument("player",
+                                        net.minecraft.commands.arguments.EntityArgument.player())
+                                .executes(context -> fullResetPlayer(
+                                        context.getSource(),
+                                        net.minecraft.commands.arguments.EntityArgument
+                                                .getPlayer(context, "player")))))
                 .then(net.minecraft.commands.Commands.literal("skillpoints")
                         .requires(source -> source.hasPermission(2))
                         .then(net.minecraft.commands.Commands.literal("give")
@@ -208,6 +223,57 @@ public final class TierborneEvents {
                     + (amount == 1 ? "" : "s") + ". New total: " + progress.skillPoints() + "."), false);
         }
         return amount;
+    }
+
+    private static int fullResetPlayer(net.minecraft.commands.CommandSourceStack source,
+                                       ServerPlayer target) {
+        target.closeContainer();
+
+        int removedItems = itemCount(target.getInventory())
+                + itemCount(target.getEnderChestInventory())
+                + target.inventoryMenu.getCarried().getCount()
+                + MagicItemInventory.getItem(target).getCount();
+
+        target.getInventory().clearContent();
+        target.getEnderChestInventory().clearContent();
+        target.inventoryMenu.setCarried(ItemStack.EMPTY);
+        MagicItemInventory.removeItem(target);
+        target.getInventory().setChanged();
+        target.getEnderChestInventory().setChanged();
+        target.inventoryMenu.broadcastChanges();
+
+        PlayerProgressSavedData data = PlayerProgressSavedData.get(target.getServer());
+        PlayerProgress progress = data.get(target.getUUID());
+        progress.fullReset();
+        data.changed();
+
+        ProgressionRuntime.clearVanillaExperience(target);
+        AbilityRuntime.resetTransient(target);
+        applySkillEffects(target, progress);
+        giveStartingArmor(target);
+        target.setHealth(target.getMaxHealth());
+        ModNetwork.sync(target);
+
+        String targetName = target.getGameProfile().getName();
+        String itemSummary = removedItems + " item" + (removedItems == 1 ? "" : "s");
+        source.sendSuccess(Component.literal("Fully reset " + targetName + ": level 1, 0 XP, "
+                + PlayerProgress.STARTING_SKILL_POINTS + " skill points, no class or skills, fresh leather armour, and removed "
+                + itemSummary + "."), true);
+        if (source.getEntity() != target) {
+            target.displayClientMessage(Component.literal("Your Tierborne character was fully reset by "
+                    + source.getTextName() + ". You now have " + PlayerProgress.STARTING_SKILL_POINTS
+                    + " skill points and fresh leather armour; all prior progression and "
+                    + itemSummary + " were removed."), false);
+        }
+        return 1;
+    }
+
+    private static int itemCount(Container container) {
+        int count = 0;
+        for (int slot = 0; slot < container.getContainerSize(); slot++) {
+            count += container.getItem(slot).getCount();
+        }
+        return count;
     }
 
     @SubscribeEvent
@@ -341,6 +407,8 @@ public final class TierborneEvents {
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if(event.getEntity() instanceof ServerPlayer player){
             AbilityRuntime.resetTransient(player);
+            com.ollie.tierborne.dungeon.DungeonDurabilityGuard.clear(player);
+            com.ollie.tierborne.dungeon.DungeonHungerGuard.clear(player);
         }
     }
 
@@ -392,6 +460,9 @@ public final class TierborneEvents {
 
     @SubscribeEvent
     public void onLivingAttack(LivingAttackEvent event) {
+        if (event.getEntity() instanceof net.minecraft.world.entity.Mob mob) {
+            com.ollie.tierborne.combat.FireAggroGuard.beforeFireDamage(mob, event.getSource());
+        }
         if (event.getEntity() instanceof ServerPlayer target
                 && event.getSource().getEntity() instanceof ServerPlayer attacker
                 && DungeonPartyManager.members(attacker).contains(target.getUUID())) {
@@ -437,6 +508,13 @@ public final class TierborneEvents {
             }
         }
         event.setAmount(event.getAmount() * (float) multiplier);
+        PlayerProgress progress = PlayerProgressSavedData.get(player.getServer()).get(player.getUUID());
+        if (progress.hasSkill(BarbarianPlayerClass.BLOODIED_FRENZY)
+                && BarbarianCombat.isBerserkActive(player)
+                && player.getHealth() < player.getMaxHealth() * 0.5F) {
+            event.setAmount(event.getAmount()
+                    * (1.0F + RpgBalanceConfig.BERSERK_LOW_HEALTH_ALL_DAMAGE.get().floatValue() / 100.0F));
+        }
     }
 
     @SubscribeEvent
@@ -483,9 +561,20 @@ public final class TierborneEvents {
         if (event.getEntity() instanceof ServerPlayer defender) {
             BarbarianCombat.onDamageTaken(defender, event.getAmount());
         }
-        if (event.getSource().getEntity() instanceof ServerPlayer attacker
-                && event.getSource().getDirectEntity() == attacker) {
+        if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
             BarbarianCombat.onDamageDealt(attacker, event.getEntity(), event.getAmount());
+        }
+    }
+
+    @SubscribeEvent
+    public void onLivingHeal(LivingHealEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        PlayerProgress progress = PlayerProgressSavedData.get(player.getServer()).get(player.getUUID());
+        if (!progress.hasSkill(BarbarianPlayerClass.BERSERKER)
+                || BarbarianCombat.isLifestealHealing(player)
+                || player.hasEffect(net.minecraft.world.effect.MobEffects.REGENERATION)) return;
+        if (player.getFoodData().getFoodLevel() >= 18 && event.getAmount() <= 1.0F) {
+            event.setCanceled(true);
         }
     }
 
@@ -505,6 +594,7 @@ public final class TierborneEvents {
         PlayerProgress progress = PlayerProgressSavedData.get(player.getServer()).get(player.getUUID());
         if (!progress.hasSkill(SwordsmanPlayerClass.MAGIC)) return;
         int fireTicks = RpgBalanceConfig.ticks(RpgBalanceConfig.MAGIC_SWORD_FIRE_SECONDS);
+        com.ollie.tierborne.combat.FireAggroGuard.trackBurn(player, event.getEntity(), fireTicks);
         if (event.getEntity().getRemainingFireTicks() < fireTicks) event.getEntity().setRemainingFireTicks(fireTicks);
         if (progress.hasSkill(SwordsmanPlayerClass.ELEMENTAL_VULNERABILITY))
             com.ollie.tierborne.combat.ElementalCombat.applyVulnerability(event.getEntity());
@@ -525,7 +615,9 @@ public final class TierborneEvents {
     @SubscribeEvent
     public void onArrowLoose(ArrowLooseEvent event){if(FighterCombat.offenseDisabled(event.getEntity())
             ||event.getEntity() instanceof ServerPlayer player&&(com.ollie.tierborne.combat.TankCombat.isStunned(player)
-            ||PaladinCombat.isShieldbashing(player)))event.setCanceled(true);}
+            ||PaladinCombat.isShieldbashing(player))){event.setCanceled(true);return;}
+        if(event.getBow().getItem() instanceof com.ollie.tierborne.item.UpgradeableWeapon weapon
+                &&weapon.speedMultiplier()>1.0D)event.setCharge((int)Math.ceil(event.getCharge()*weapon.speedMultiplier()));}
 
     @SubscribeEvent
     public void onFighterIntentionalDamage(LivingHurtEvent event){
@@ -534,6 +626,7 @@ public final class TierborneEvents {
         Entity direct=event.getSource().getDirectEntity();
         boolean intentional=direct==player||direct instanceof AbstractArrow||direct instanceof com.ollie.tierborne.entity.FireballProjectile||direct instanceof com.ollie.tierborne.entity.FlameSlashProjectile;
         if(!intentional)return;
+        FighterCombat.markMonkKnockback(player, target);
         float amount = FighterCombat.modifyIntentionalHit(player,target,event.getAmount());
         event.setAmount(PaladinCombat.modifyUnholyDamage(player, target, amount));
     }
@@ -555,6 +648,8 @@ public final class TierborneEvents {
         MagicItemInventory.updateHealthBonus(player);
         removeUnavailableEquipment(player, false);
         ProgressionRuntime.tick(player);
+        com.ollie.tierborne.dungeon.DungeonDurabilityGuard.tick(player);
+        com.ollie.tierborne.dungeon.DungeonHungerGuard.tick(player);
         AbilityRuntime.tick(player);
         tickNaturalRegeneration(player);
         if (player.tickCount % 2 == 0) ModNetwork.syncAbilities(player);
@@ -562,6 +657,13 @@ public final class TierborneEvents {
         if (player.getPersistentData().getBoolean(FILL_HEALTH_AFTER_RESPAWN_TAG)) {
             player.setHealth(player.getMaxHealth());
             player.getPersistentData().remove(FILL_HEALTH_AFTER_RESPAWN_TAG);
+        }
+    }
+
+    @SubscribeEvent
+    public void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) {
+            com.ollie.tierborne.combat.FireAggroGuard.flush();
         }
     }
 
@@ -614,6 +716,10 @@ public final class TierborneEvents {
 
     @SubscribeEvent
     public void onSwordBlockKnockback(LivingKnockBackEvent event) {
+        if (FighterCombat.consumeMonkKnockback(event.getEntity())) {
+            event.setStrength((float) (event.getStrength()
+                    * RpgBalanceConfig.MONK_FIST_KNOCKBACK_MULTIPLIER.get()));
+        }
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         PlayerProgress progress = PlayerProgressSavedData.get(player.getServer()).get(player.getUUID());
         if (progress.hasSkill(SwordsmanPlayerClass.IMPROVED_BLOCK)
@@ -744,9 +850,18 @@ public final class TierborneEvents {
     @SubscribeEvent
     public void onLootingLevel(LootingLevelEvent event) {
         if (event.getDamageSource() == null
-                || !(event.getDamageSource().getEntity() instanceof LivingEntity attacker)
-                || !(attacker.getMainHandItem().getItem() instanceof TierborneSwordItem sword)) return;
-        event.setLootingLevel(Math.max(event.getLootingLevel(), sword.innateLootingLevel()));
+                || !(event.getDamageSource().getEntity() instanceof LivingEntity attacker)) return;
+        int innateLooting = 0;
+        if (attacker.getMainHandItem().getItem() instanceof TierborneSwordItem sword) {
+            innateLooting = sword.innateLootingLevel();
+        } else if (attacker.getMainHandItem().getItem() instanceof TieredItem tiered
+                && tiered.getTier() instanceof com.ollie.tierborne.item.ModToolMaterial material) {
+            innateLooting = material.innateLootingLevel();
+        } else if (attacker.getMainHandItem().getItem()
+                instanceof com.ollie.tierborne.item.UpgradeableWeapon weapon) {
+            innateLooting = weapon.innateLootingLevel();
+        }
+        event.setLootingLevel(Math.max(event.getLootingLevel(), innateLooting));
     }
 
     @SubscribeEvent
@@ -756,8 +871,8 @@ public final class TierborneEvents {
         PlayerProgress progress = PlayerProgressSavedData.get(player.getServer()).get(player.getUUID());
         event.setAmount(event.getAmount()*(float)arrow.getPersistentData().getDouble(RANGED_MULTIPLIER_TAG));
         if(arrow.getPersistentData().getBoolean("tierborne:elemental_shot")){event.getEntity().setSecondsOnFire((int)Math.ceil(RpgBalanceConfig.ELEMENTAL_SHOT_FIRE_SECONDS.get()));event.getEntity().addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,RpgBalanceConfig.ticks(RpgBalanceConfig.ELEMENTAL_SHOT_SLOW_SECONDS),RpgBalanceConfig.ELEMENTAL_SHOT_SLOW_LEVEL.get()-1));}
-        if(arrow.getPersistentData().getBoolean("tierborne:fire_arrow")){double seconds=progress.hasSkill(ArcherPlayerClass.FIRE_DURATION)?RpgBalanceConfig.FIRE_UPGRADED_SECONDS.get():RpgBalanceConfig.FIRE_PASSIVE_SECONDS.get();event.getEntity().setSecondsOnFire((int)Math.ceil(seconds));if(progress.hasSkill(ArcherPlayerClass.FIRE_DAMAGE))event.setAmount(event.getAmount()*(1+(float)(RpgBalanceConfig.FIRE_BONUS_DAMAGE.get()/100)));}
-        if(arrow.getPersistentData().getBoolean("tierborne:ice_arrow")){int level=progress.hasSkill(ArcherPlayerClass.ICE_POTENCY)?RpgBalanceConfig.ICE_UPGRADED_LEVEL.get():RpgBalanceConfig.ICE_PASSIVE_LEVEL.get();double seconds=progress.hasSkill(ArcherPlayerClass.ICE_DURATION)?RpgBalanceConfig.ICE_UPGRADED_SECONDS.get():RpgBalanceConfig.ICE_PASSIVE_SECONDS.get();event.getEntity().addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,RpgBalanceConfig.ticksValue(seconds),level-1));}
+        if(arrow.getPersistentData().getBoolean("tierborne:fire_arrow")){double seconds=progress.hasSkill(ArcherPlayerClass.FIRE_DURATION)?RpgBalanceConfig.FIRE_UPGRADED_SECONDS.get():RpgBalanceConfig.FIRE_PASSIVE_SECONDS.get();if(progress.hasSkill(ArcherPlayerClass.FIRE_DURATION_2))seconds+=RpgBalanceConfig.MINOR_ABILITY_SECONDS_PER_NODE.get();event.getEntity().setSecondsOnFire((int)Math.ceil(seconds));if(progress.hasSkill(ArcherPlayerClass.FIRE_DAMAGE)){double damage=RpgBalanceConfig.FIRE_BONUS_DAMAGE.get()+(progress.hasSkill(ArcherPlayerClass.FIRE_DAMAGE_2)?RpgBalanceConfig.MINOR_ABILITY_PERCENT_PER_NODE.get():0);event.setAmount(event.getAmount()*(1+(float)(damage/100)));}}
+        if(arrow.getPersistentData().getBoolean("tierborne:ice_arrow")){int level=progress.hasSkill(ArcherPlayerClass.ICE_POTENCY)?RpgBalanceConfig.ICE_UPGRADED_LEVEL.get():RpgBalanceConfig.ICE_PASSIVE_LEVEL.get();if(progress.hasSkill(ArcherPlayerClass.ICE_POTENCY_2))level++;double seconds=progress.hasSkill(ArcherPlayerClass.ICE_DURATION)?RpgBalanceConfig.ICE_UPGRADED_SECONDS.get():RpgBalanceConfig.ICE_PASSIVE_SECONDS.get();if(progress.hasSkill(ArcherPlayerClass.ICE_DURATION_2))seconds+=RpgBalanceConfig.MINOR_ABILITY_SECONDS_PER_NODE.get();event.getEntity().addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,RpgBalanceConfig.ticksValue(seconds),level-1));}
     }
 
     @SubscribeEvent
@@ -851,6 +966,11 @@ public final class TierborneEvents {
         if (magicDamage != null) magicDamage.removeModifier(MAGE_MAGIC_DAMAGE_ID);
         AttributeInstance damageReduction = player.getAttribute(ModAttributes.DAMAGE_REDUCTION.get());
         if (damageReduction != null) damageReduction.removeModifier(TANK_DAMAGE_REDUCTION_ID);
+        movementSpeed.removeModifier(ARMOR_PATH_SPEED_ID);
+        if (magicDamage != null) magicDamage.removeModifier(ARMOR_PATH_MAGIC_ID);
+        player.getAttribute(Attributes.ATTACK_DAMAGE).removeModifier(ARMOR_PATH_STRENGTH_ID);
+        if (damageReduction != null) damageReduction.removeModifier(ARMOR_PATH_REDUCTION_ID);
+        applyLevelLockedArmorEffects(player, progress, movementSpeed, magicDamage, damageReduction);
         int bonus = progress.totalBonus(SkillBonusType.MOVEMENT_SPEED);
         if (progress.moddedMovementSpeedEnabled() && bonus > 0) {
             movementSpeed.addPermanentModifier(new AttributeModifier(
@@ -865,9 +985,15 @@ public final class TierborneEvents {
         if (progress.hasSkill(SwordsmanPlayerClass.ROGUE)) subclassSpeed += RpgBalanceConfig.ROGUE_SPEED.get();
         if (progress.hasSkill(SwordsmanPlayerClass.HEAVY) && AbilityRuntime.heavyMovementPenaltyActive(player)) subclassSpeed += RpgBalanceConfig.HEAVY_MOVE_PENALTY.get();
         if(progress.hasSkill(FighterPlayerClass.MONK))subclassSpeed+=RpgBalanceConfig.MONK_MOVE.get();
+        if(progress.hasSkill(MagePlayerClass.DOCTOR))subclassSpeed+=RpgBalanceConfig.DOCTOR_MOVEMENT_SPEED_PERCENT.get();
         if (progress.moddedMovementSpeedEnabled() && subclassSpeed != 0) movementSpeed.addPermanentModifier(new AttributeModifier(SUBCLASS_MOVEMENT_SPEED_ID,"Tierborne subclass movement speed",subclassSpeed/100.0,AttributeModifier.Operation.MULTIPLY_TOTAL));
         double archerSpeed=progress.hasSkill(ArcherPlayerClass.RANGER)?RpgBalanceConfig.RANGER_MOVEMENT.get():0;
         boolean drawingBow=player.isUsingItem()&&player.getUseItem().getItem() instanceof BowItem;
+        boolean drawingCrossbow=player.isUsingItem()&&player.getUseItem().getItem() instanceof CrossbowItem;
+        if(drawingCrossbow&&progress.hasSkill(ArcherPlayerClass.CROSSBOWMAN)){
+            double desiredFraction=Math.max(0.2D,1.0D+RpgBalanceConfig.CROSSBOWMAN_DRAW_MOVEMENT_PERCENT.get()/100.0D);
+            archerSpeed+=(desiredFraction/0.2D-1.0D)*100.0D;
+        }
         if(drawingBow&&progress.hasSkill(ArcherPlayerClass.LONGBOWMAN))archerSpeed+=progress.hasSkill(ArcherPlayerClass.FULLY_CHARGED_MOBILITY)?RpgBalanceConfig.FULLY_CHARGED_IMPROVED_MOVEMENT_PENALTY.get():RpgBalanceConfig.LONGBOWMAN_DRAW_MOVEMENT.get();
         else if(AbilityRuntime.fullyChargedActive(player))archerSpeed+=progress.hasSkill(ArcherPlayerClass.FULLY_CHARGED_MOBILITY)?RpgBalanceConfig.FULLY_CHARGED_IMPROVED_MOVEMENT_PENALTY.get():RpgBalanceConfig.FULLY_CHARGED_MOVEMENT_PENALTY.get();
         if(progress.moddedMovementSpeedEnabled()&&archerSpeed!=0)movementSpeed.addPermanentModifier(new AttributeModifier(ARCHER_MOVEMENT_ID,"Tierborne Archer movement",archerSpeed/100,AttributeModifier.Operation.MULTIPLY_TOTAL));
@@ -942,6 +1068,11 @@ public final class TierborneEvents {
             }
         }
         double barbarianMovement=BarbarianCombat.isBerserkActive(player)?BarbarianStats.berserkMovement(progress):0.0;
+        if (progress.hasSkill(BarbarianPlayerClass.BLOODIED_FRENZY)
+                && BarbarianCombat.isBerserkActive(player)
+                && player.getHealth() < player.getMaxHealth() * 0.5F) {
+            barbarianMovement += RpgBalanceConfig.BERSERK_LOW_HEALTH_MOVEMENT_SPEED.get();
+        }
         if(BarbarianCombat.executeMovementPenaltyActive(player))barbarianMovement+=BarbarianStats.executeMovement(progress);
         if(progress.moddedMovementSpeedEnabled()&&barbarianMovement!=0)movementSpeed.addPermanentModifier(new AttributeModifier(BARBARIAN_MOVEMENT_ID,"Tierborne Barbarian movement",barbarianMovement/100.0,AttributeModifier.Operation.MULTIPLY_TOTAL));
         if(BarbarianPlayerClass.ID.equals(progress.playerClassId())&&player.getMainHandItem().getItem() instanceof AxeItem){
@@ -957,11 +1088,42 @@ public final class TierborneEvents {
         if(player.getHealth()>player.getMaxHealth())player.setHealth(player.getMaxHealth());
     }
 
+    private static void applyLevelLockedArmorEffects(ServerPlayer player, PlayerProgress progress,
+                                                      AttributeInstance movementSpeed,
+                                                      AttributeInstance magicDamage,
+                                                      AttributeInstance damageReduction) {
+        java.util.EnumMap<ModArmorMaterial.ArmorPath, Double> bonuses =
+                new java.util.EnumMap<>(ModArmorMaterial.ArmorPath.class);
+        for (ItemStack stack : player.getArmorSlots()) {
+            if (!(stack.getItem() instanceof TierborneArmorItem armor)) continue;
+            int requiredLevel = armor.progressionTier() >= 5
+                    ? RpgBalanceConfig.TIER_5_ARMOR_EFFECT_LEVEL.get()
+                    : armor.progressionTier() >= 4 ? RpgBalanceConfig.TIER_4_ARMOR_EFFECT_LEVEL.get() : 1;
+            if (progress.level() < requiredLevel || armor.armorPath() == ModArmorMaterial.ArmorPath.NONE) continue;
+            bonuses.merge(armor.armorPath(), armor.pathBonusPerPiece(), Double::sum);
+        }
+        addArmorPathModifier(movementSpeed, ARMOR_PATH_SPEED_ID, "Tierborne armour speed",
+                bonuses.getOrDefault(ModArmorMaterial.ArmorPath.SPEED, 0.0D));
+        addArmorPathModifier(magicDamage, ARMOR_PATH_MAGIC_ID, "Tierborne armour magic",
+                bonuses.getOrDefault(ModArmorMaterial.ArmorPath.MAGIC, 0.0D));
+        addArmorPathModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), ARMOR_PATH_STRENGTH_ID,
+                "Tierborne armour strength", bonuses.getOrDefault(ModArmorMaterial.ArmorPath.STRENGTH, 0.0D));
+        addArmorPathModifier(damageReduction, ARMOR_PATH_REDUCTION_ID, "Tierborne armour damage reduction",
+                bonuses.getOrDefault(ModArmorMaterial.ArmorPath.DAMAGE_REDUCTION, 0.0D));
+    }
+
+    private static void addArmorPathModifier(AttributeInstance attribute, UUID id, String name, double amount) {
+        if (attribute != null && amount != 0.0D) {
+            attribute.addPermanentModifier(new AttributeModifier(id, name, amount,
+                    AttributeModifier.Operation.MULTIPLY_BASE));
+        }
+    }
+
     private static void ensureMageStaffAfterRespawn(ServerPlayer player) {
         PlayerProgress progress = PlayerProgressSavedData.get(player.getServer()).get(player.getUUID());
         if (!MagePlayerClass.ID.equals(progress.playerClassId())) return;
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
-            if (player.getInventory().getItem(slot).is(com.ollie.tierborne.item.ModItems.MAGE_STAFF.get())) return;
+            if (player.getInventory().getItem(slot).getItem() instanceof com.ollie.tierborne.item.MageStaffItem) return;
         }
         if (!player.getInventory().add(new ItemStack(com.ollie.tierborne.item.ModItems.MAGE_STAFF.get()))) {
             player.drop(new ItemStack(com.ollie.tierborne.item.ModItems.MAGE_STAFF.get()), false);
@@ -980,6 +1142,7 @@ public final class TierborneEvents {
             return;
         }
         PlayerProgress progress = PlayerProgressSavedData.get(player.getServer()).get(player.getUUID());
+        if (progress.hasSkill(BarbarianPlayerClass.BERSERKER)) return;
         int requiredFood = ShieldbearerPlayerClass.ID.equals(progress.playerClassId()) ? 10 : 15;
         if (player.getFoodData().getFoodLevel() < requiredFood) return;
         float saturation = player.getFoodData().getSaturationLevel();

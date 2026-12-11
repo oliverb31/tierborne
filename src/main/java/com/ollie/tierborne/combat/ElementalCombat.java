@@ -73,6 +73,8 @@ public final class ElementalCombat {
             reactionDamage(caster, target, Element.FIRE, RpgBalanceConfig.POISON_COMBUSTION_DAMAGE.get());
             reactionEffect(target, ParticleTypes.LAVA, SoundEvents.FIRECHARGE_USE);
         }
+        int burnTicks = RpgBalanceConfig.ticksValue(burnSeconds);
+        FireAggroGuard.trackBurn(caster, target, burnTicks);
         target.setSecondsOnFire((int) Math.ceil(burnSeconds));
     }
 
@@ -153,6 +155,7 @@ public final class ElementalCombat {
 
     public static void clear(LivingEntity entity) {
         VULNERABLE_UNTIL.remove(entity.getUUID());
+        FireAggroGuard.clear(entity);
         entity.getPersistentData().remove(CHILLED_UNTIL);
         entity.getPersistentData().remove(TOXIC_UNTIL);
     }

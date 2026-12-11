@@ -2,7 +2,7 @@
   "parent": "minecraft:recipes/root",
   "rewards": {
     "recipes": [
-      "tierborne:armor/copper_chestplate"
+      "tierborne:armor_upgrade/leather_to_copper_chestplate"
     ]
   },
   "criteria": {
@@ -21,7 +21,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "tierborne:armor/copper_chestplate"
+        "recipe": "tierborne:armor_upgrade/leather_to_copper_chestplate"
       }
     }
   },

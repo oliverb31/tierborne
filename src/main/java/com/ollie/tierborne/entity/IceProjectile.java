@@ -9,6 +9,9 @@ import com.ollie.tierborne.registry.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -33,13 +36,15 @@ import net.minecraftforge.network.NetworkHooks;
 import java.util.UUID;
 
 public final class IceProjectile extends Projectile implements ItemSupplier {
-    private static final int FROZEN_BLAZE_SHARD_COUNT = 4;
-    private static final int ICEOLOGER_SHARD_COUNT = 8;
+    private static final EntityDataAccessor<Boolean> SINGLE_SPIKE_VISUAL =
+            SynchedEntityData.defineId(IceProjectile.class, EntityDataSerializers.BOOLEAN);
+    private static final int FROZEN_BLAZE_SHARD_COUNT = 8;
     private static final double RADIAL_SHARD_SPEED = 0.9D;
     private static final float RADIAL_SHARD_DAMAGE_MULTIPLIER = 0.5F;
     private float damage;
     private boolean hailpiercer;
     private boolean cryoPrison;
+    private boolean arcaneStrike;
     private boolean radialShard;
     private boolean releasesRadialShards;
     private UUID excludedEntityUuid;
@@ -55,8 +60,10 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
         this(ModEntities.ICE_PROJECTILE.get(), owner.level);
         setOwner(owner);
         this.damage = damage;
-        releasesRadialShards = owner.kind() == IceMob.Kind.FROZEN_BLAZE
-                || owner.kind() == IceMob.Kind.ICEOLOGER;
+        releasesRadialShards = owner.kind() == IceMob.Kind.FROZEN_BLAZE;
+        entityData.set(SINGLE_SPIKE_VISUAL, owner.kind() == IceMob.Kind.ICE_WITCH
+                || owner.kind() == IceMob.Kind.ICEOLOGER
+                || owner.kind() == IceMob.Kind.FROZEN_BLAZE);
         Vec3 start = owner.position().add(0.0D, owner.getBbHeight() * 0.7D, 0.0D);
         Vec3 aim = target.getBoundingBox().getCenter().subtract(start).normalize();
         setPos(start.x, start.y, start.z);
@@ -77,9 +84,21 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
         setOwner(owner);
         this.damage = damage;
         this.radialShard = radialShard;
+        entityData.set(SINGLE_SPIKE_VISUAL, true);
         excludedEntityUuid = excludedEntity == null ? null : excludedEntity.getUUID();
         setPos(origin.x, origin.y, origin.z);
         setDeltaMovement(direction.normalize().scale(RADIAL_SHARD_SPEED));
+    }
+
+    public static IceProjectile arcaneStrike(ServerPlayer owner, Vec3 origin, Vec3 direction,
+                                             float damage, double maximumTravelDistance) {
+        IceProjectile projectile = new IceProjectile(owner, origin, direction, damage);
+        projectile.arcaneStrike = true;
+        projectile.entityData.set(SINGLE_SPIKE_VISUAL, true);
+        projectile.maximumTravelDistance = Math.max(1.0D, maximumTravelDistance);
+        projectile.launchPosition = origin;
+        projectile.launchDirection = direction.normalize();
+        return projectile;
     }
 
     public static IceProjectile hailpiercer(ServerPlayer owner, Vec3 origin, Vec3 direction,
@@ -104,6 +123,13 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
 
     @Override
     protected void defineSynchedData() {
+        entityData.define(SINGLE_SPIKE_VISUAL, false);
+    }
+
+    public boolean usesSingleSpikeVisual() {
+        return entityData.get(SINGLE_SPIKE_VISUAL)
+                || getOwner() instanceof IceMob owner
+                && (owner.kind() == IceMob.Kind.ICE_WITCH || owner.kind() == IceMob.Kind.ICEOLOGER);
     }
 
     @Override
@@ -114,6 +140,16 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
             return;
         }
         Vec3 start = position();
+        if (!level.isClientSide && arcaneStrike) {
+            double remaining = maximumTravelDistance - launchPosition.distanceTo(start);
+            if (remaining <= 0.0001D) {
+                discard();
+                return;
+            }
+            if (getDeltaMovement().length() > remaining) {
+                setDeltaMovement(launchDirection.scale(remaining));
+            }
+        }
         Vec3 end = start.add(getDeltaMovement());
         HitResult hit = ProjectileUtil.getHitResult(this, this::canHitEntity);
         EntityHitResult standardPlayerHit = CombatHitboxes.firstStandardPlayerHit(this, start, end);
@@ -142,6 +178,7 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
 
     @Override
     protected boolean canHitEntity(Entity entity) {
+        if (arcaneStrike && entity instanceof Player) return false;
         if (cryoPrison && !(entity instanceof LivingEntity)) return false;
         if (radialShard && !(entity instanceof Player)) return false;
         if (excludedEntityUuid != null && excludedEntityUuid.equals(entity.getUUID())) return false;
@@ -154,6 +191,14 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
     @Override
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
+        if (arcaneStrike) {
+            if (level instanceof ServerLevel && result.getEntity() instanceof LivingEntity target
+                    && getOwner() instanceof ServerPlayer caster) {
+                MageCombat.iceArcaneStrikeImpact(caster, target, damage);
+            }
+            impact(result.getEntity());
+            return;
+        }
         if (hailpiercer) {
             hailpiercerImpact(result.getLocation(), 0.55D);
             return;
@@ -187,6 +232,10 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
 
     @Override
     protected void onHit(HitResult result) {
+        if (releasesRadialShards) {
+            Vec3 contact = result.getLocation();
+            setPos(contact.x, contact.y, contact.z);
+        }
         super.onHit(result);
         if (result.getType() != HitResult.Type.ENTITY) {
             if (hailpiercer) hailpiercerImpact(result.getLocation(), -0.45D);
@@ -216,11 +265,14 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
 
     private void impact(Entity excludedEntity) {
         if (level instanceof ServerLevel server) {
-            if (releasesRadialShards && getOwner() instanceof IceMob owner) {
+            if (releasesRadialShards && getOwner() instanceof IceMob owner
+                    && owner.kind() == IceMob.Kind.FROZEN_BLAZE) {
                 releaseRadialShards(server, owner, excludedEntity);
             }
-            if (!(getOwner() instanceof IceMob owner)
-                    || owner.kind() != IceMob.Kind.FROZEN_BLAZE) {
+            if (!arcaneStrike && (!(getOwner() instanceof IceMob owner)
+                    || (owner.kind() != IceMob.Kind.FROZEN_BLAZE
+                    && owner.kind() != IceMob.Kind.ICE_WITCH
+                    && owner.kind() != IceMob.Kind.ICEOLOGER))) {
                 MageVfxEntity.spawn(server, position(), MageVfxEntity.GLACIAL_SPIKE,
                         24, getYRot(), getXRot());
             }
@@ -240,12 +292,11 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
             center = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D);
             clearance = Math.max(clearance, target.getBbWidth() * 0.65D + 0.4D);
         }
-        int shardCount = owner.kind() == IceMob.Kind.FROZEN_BLAZE
-                ? FROZEN_BLAZE_SHARD_COUNT : ICEOLOGER_SHARD_COUNT;
+        int shardCount = FROZEN_BLAZE_SHARD_COUNT;
         float shardDamage = damage * RADIAL_SHARD_DAMAGE_MULTIPLIER;
         for (int index = 0; index < shardCount; index++) {
             double angle = index * Math.PI * 2.0D / shardCount;
-            Vec3 direction = new Vec3(Math.cos(angle), 0.08D, Math.sin(angle)).normalize();
+            Vec3 direction = new Vec3(Math.cos(angle), 0.0D, Math.sin(angle));
             Vec3 origin = center.add(direction.scale(clearance));
             server.addFreshEntity(new IceProjectile(owner, origin, direction, shardDamage, true,
                     excludedEntity));
@@ -261,9 +312,12 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        entityData.set(SINGLE_SPIKE_VISUAL, tag.getBoolean("SingleSpikeVisual"));
         damage = tag.getFloat("Damage");
         hailpiercer = tag.getBoolean("Hailpiercer");
         cryoPrison = tag.getBoolean("CryoPrison");
+        arcaneStrike = tag.getBoolean("ArcaneStrike");
         radialShard = tag.getBoolean("RadialShard") || tag.getBoolean("FrozenBlazeShard");
         releasesRadialShards = tag.getBoolean("ReleasesRadialShards")
                 || tag.getBoolean("ReleasesFrozenBlazeShards");
@@ -277,9 +331,12 @@ public final class IceProjectile extends Projectile implements ItemSupplier {
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("SingleSpikeVisual", usesSingleSpikeVisual());
         tag.putFloat("Damage", damage);
         tag.putBoolean("Hailpiercer", hailpiercer);
         tag.putBoolean("CryoPrison", cryoPrison);
+        tag.putBoolean("ArcaneStrike", arcaneStrike);
         tag.putBoolean("RadialShard", radialShard);
         tag.putBoolean("ReleasesRadialShards", releasesRadialShards);
         if (excludedEntityUuid != null) tag.putUUID("ExcludedEntity", excludedEntityUuid);

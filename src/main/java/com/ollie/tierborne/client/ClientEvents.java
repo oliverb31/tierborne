@@ -17,6 +17,7 @@ import com.ollie.tierborne.combat.AbilityAction;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiComponent;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -31,7 +32,6 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.TieredItem;
-import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -48,6 +48,7 @@ import com.ollie.tierborne.config.ClientVisualConfig;
 import com.ollie.tierborne.item.ModToolMaterial;
 import com.ollie.tierborne.item.ModItems;
 import com.ollie.tierborne.item.TierborneArmorItem;
+import com.ollie.tierborne.item.MageStaffItem;
 import com.ollie.tierborne.world.inventory.MagicItemInventory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.tags.BlockTags;
@@ -72,9 +73,12 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.HashSet;
 
 @Mod.EventBusSubscriber(modid = Tierborne.MOD_ID, value = Dist.CLIENT)
 public final class ClientEvents {
@@ -82,7 +86,10 @@ public final class ClientEvents {
     private static boolean alternateHeld;
     private static boolean alternateSecondHeld;
     private static boolean offhandUseHeld;
-    private static final Set<Integer> EXPLORER_OUTLINED_MOBS = new HashSet<>();
+    private static final String MOB_FINDER_TEAM_NAME = "zz_tb_mobfinder";
+    private static final Map<Integer, MobFinderGlowState> MOB_FINDER_GLOW_STATES = new HashMap<>();
+    private static net.minecraft.world.scores.Scoreboard mobFinderScoreboard;
+    private static net.minecraft.world.scores.PlayerTeam mobFinderTeam;
     private static Component mobFinderHoveredName;
     private static final int COOLDOWN_BAR_WIDTH=92;
     private static final int COOLDOWN_ENTRY_HEIGHT=34;
@@ -175,28 +182,78 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public static void onItemTooltip(ItemTooltipEvent event) {
-        Item item = event.getItemStack().getItem();
+        addEquipmentTooltip(event.getItemStack().getItem(), event.getToolTip(), Screen.hasShiftDown());
+    }
+
+    static void addEquipmentTooltip(Item item, List<Component> tooltip, boolean shiftDown) {
         int tier = progressionTier(item);
         if (tier == 0) return;
         String key = item instanceof ArmorItem ? "tooltip.tierborne.armor_tier"
                 : isUpgradeTemplate(item) ? "tooltip.tierborne.template_tier"
                 : "tooltip.tierborne.tool_tier";
-        event.getToolTip().add(Math.min(1, event.getToolTip().size()),
+        tooltip.add(Math.min(1, tooltip.size()),
                 Component.translatable(key, tier).withStyle(ChatFormatting.GRAY));
+        if (tier < 4 || !(item instanceof TierborneArmorItem || item instanceof TieredItem)) return;
+        if (!shiftDown) {
+            tooltip.add(Component.translatable("tooltip.tierborne.hold_shift").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        if (item instanceof TierborneArmorItem armor) {
+            String bonus = switch (armor.armorPath()) {
+                case SPEED -> "speed";
+                case MAGIC -> "magic";
+                case STRENGTH -> "attack";
+                case DAMAGE_REDUCTION -> "defence";
+                case NONE -> null;
+            };
+            if (bonus == null) return;
+            addMaterialBonus(tooltip, Component.translatable("tooltip.tierborne.material." + bonus));
+            var levelRequirement = tier >= 5 ? RpgBalanceConfig.TIER_5_ARMOR_EFFECT_LEVEL
+                    : RpgBalanceConfig.TIER_4_ARMOR_EFFECT_LEVEL;
+            int requiredLevel = RpgBalanceConfig.SPEC.isLoaded() ? levelRequirement.get() : levelRequirement.getDefault();
+            tooltip.add(Component.translatable(
+                    "tooltip.tierborne.armor_effect_level", requiredLevel)
+                    .withStyle(ClientProgress.level() >= requiredLevel
+                            ? ChatFormatting.GREEN : ChatFormatting.RED));
+        } else if (item instanceof TieredItem tool && tool.getTier() instanceof ModToolMaterial material) {
+            switch (material) {
+                case SILVER, MITHRIL -> {
+                    if (item instanceof SwordItem) {
+                        tooltip.add(Component.translatable("tooltip.tierborne.material.mining_only")
+                                .withStyle(ChatFormatting.GRAY));
+                    } else {
+                        addMaterialBonus(tooltip, Component.translatable("tooltip.tierborne.material.mining_speed"));
+                    }
+                }
+                case URU, RUNIC -> addMaterialBonus(tooltip,
+                        Component.translatable("tooltip.tierborne.innate_looting", material.innateLootingLevel()));
+                case STEEL, ORICHALCUM -> addMaterialBonus(tooltip,
+                        Component.translatable("tooltip.tierborne.material.attack"));
+                case TUNGSTEN, ADAMANTITE -> addMaterialBonus(tooltip,
+                        Component.translatable("tooltip.tierborne.material.durability"));
+                case COPPER -> { }
+            }
+        }
+    }
+
+    private static void addMaterialBonus(List<Component> tooltip, Component bonus) {
+        tooltip.add(Component.translatable("tooltip.tierborne.stat_bonus", bonus).withStyle(ChatFormatting.AQUA));
     }
 
     private static int progressionTier(Item item) {
-        if (item instanceof TieredItem tieredItem) return toolTier(tieredItem);
+        if (item instanceof TieredItem tieredItem) return ModToolMaterial.progressionTier(tieredItem.getTier());
+        if (item instanceof MageStaffItem staff) return staff.progressionTier();
+        if (item instanceof com.ollie.tierborne.item.UpgradeableWeapon weapon) return weapon.progressionTier();
         if (item instanceof TierborneArmorItem armorItem) return armorItem.progressionTier();
         if (item instanceof ArmorItem) {
             if (item == Items.LEATHER_HELMET || item == Items.LEATHER_CHESTPLATE
                     || item == Items.LEATHER_LEGGINGS || item == Items.LEATHER_BOOTS) return 1;
-            if (item == Items.CHAINMAIL_HELMET || item == Items.CHAINMAIL_CHESTPLATE
-                    || item == Items.CHAINMAIL_LEGGINGS || item == Items.CHAINMAIL_BOOTS) return 3;
+            if (item == Items.IRON_HELMET || item == Items.IRON_CHESTPLATE
+                    || item == Items.IRON_LEGGINGS || item == Items.IRON_BOOTS) return 3;
         }
-        if (item == ModItems.COPPER_UPGRADE_TEMPLATE.get()
-                || item == ModItems.CHAINMAIL_UPGRADE_TEMPLATE.get()) return 3;
-        if (item == ModItems.IRON_UPGRADE_TEMPLATE.get() || item == ModItems.SILVER_UPGRADE_TEMPLATE.get() || item == ModItems.URU_UPGRADE_TEMPLATE.get()
+        if (item == ModItems.COPPER_UPGRADE_TEMPLATE.get()) return 2;
+        if (item == ModItems.IRON_UPGRADE_TEMPLATE.get()) return 3;
+        if (item == ModItems.SILVER_UPGRADE_TEMPLATE.get() || item == ModItems.URU_UPGRADE_TEMPLATE.get()
                 || item == ModItems.STEEL_UPGRADE_TEMPLATE.get()
                 || item == ModItems.TUNGSTEN_UPGRADE_TEMPLATE.get()) return 4;
         if (item == ModItems.MITHRIL_UPGRADE_TEMPLATE.get() || item == ModItems.RUNIC_UPGRADE_TEMPLATE.get()
@@ -206,20 +263,12 @@ public final class ClientEvents {
     }
 
     private static boolean isUpgradeTemplate(Item item) {
-        return item == ModItems.COPPER_UPGRADE_TEMPLATE.get() || item == ModItems.CHAINMAIL_UPGRADE_TEMPLATE.get()
+        return item == ModItems.COPPER_UPGRADE_TEMPLATE.get()
                 || item == ModItems.IRON_UPGRADE_TEMPLATE.get() || item == ModItems.SILVER_UPGRADE_TEMPLATE.get() || item == ModItems.URU_UPGRADE_TEMPLATE.get()
                 || item == ModItems.STEEL_UPGRADE_TEMPLATE.get() || item == ModItems.TUNGSTEN_UPGRADE_TEMPLATE.get()
                 || item == ModItems.MITHRIL_UPGRADE_TEMPLATE.get() || item == ModItems.RUNIC_UPGRADE_TEMPLATE.get()
                 || item == ModItems.ORICHALCUM_UPGRADE_TEMPLATE.get()
                 || item == ModItems.ADAMANTITE_UPGRADE_TEMPLATE.get();
-    }
-
-    private static int toolTier(TieredItem item) {
-        if (item.getTier() instanceof ModToolMaterial material) return material.progressionTier();
-        if (item.getTier() == Tiers.WOOD) return 1;
-        if (item.getTier() == Tiers.STONE) return 2;
-        if (item.getTier() == Tiers.IRON) return 4;
-        return 0;
     }
 
     @SubscribeEvent
@@ -643,6 +692,7 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         clearExplorerZoomOutlines(Minecraft.getInstance());
+        ClientProgress.clear();
         ClientCloakState.clear();
         ClientBlockState.clear();
         ClientUppercutState.clear();
@@ -660,6 +710,17 @@ public final class ClientEvents {
             return;
         }
 
+        net.minecraft.world.scores.Scoreboard scoreboard = minecraft.level.getScoreboard();
+        if (mobFinderScoreboard != scoreboard) {
+            MOB_FINDER_GLOW_STATES.clear();
+            mobFinderScoreboard = scoreboard;
+            mobFinderTeam = scoreboard.getPlayerTeam(MOB_FINDER_TEAM_NAME);
+            if (mobFinderTeam == null) {
+                mobFinderTeam = scoreboard.addPlayerTeam(MOB_FINDER_TEAM_NAME);
+            }
+            mobFinderTeam.setColor(ChatFormatting.AQUA);
+        }
+
         double range = RpgBalanceConfig.EXPLORER_ZOOM_OUTLINE_RANGE.get();
         double rangeSquared = range * range;
         Set<Integer> mobsInRange = new HashSet<>();
@@ -671,33 +732,61 @@ public final class ClientEvents {
                 minecraft.player.getBoundingBox().inflate(range),
                 mob -> mob.isAlive() && mob.distanceToSqr(minecraft.player) <= rangeSquared)) {
             mobsInRange.add(mob.getId());
-            if (!mob.isCurrentlyGlowing() && EXPLORER_OUTLINED_MOBS.add(mob.getId())) {
-                mob.setGlowingTag(true);
+            MobFinderGlowState glowState = MOB_FINDER_GLOW_STATES.computeIfAbsent(mob.getId(), ignored ->
+                    new MobFinderGlowState(mob.isCurrentlyGlowing(), scoreboard.getPlayersTeam(mob.getScoreboardName()),
+                            mob.getScoreboardName()));
+
+            // Normal entity-data synchronization can clear a client-only glowing flag. Reapply it each tick
+            // so Mob Finder's outline stays visible through walls for the full active duration.
+            mob.setGlowingTag(true);
+            if (scoreboard.getPlayersTeam(glowState.scoreboardName()) != mobFinderTeam) {
+                scoreboard.addPlayerToTeam(glowState.scoreboardName(), mobFinderTeam);
             }
             Vec3 toward=mob.getBoundingBox().getCenter().subtract(eyePosition);
             if(toward.lengthSqr()>0.0001D){double aim=look.dot(toward.normalize());if(aim>bestAim){bestAim=aim;hoveredName=mob.getDisplayName();}}
         }
         mobFinderHoveredName=hoveredName;
 
-        Iterator<Integer> outlined = EXPLORER_OUTLINED_MOBS.iterator();
+        Iterator<Map.Entry<Integer, MobFinderGlowState>> outlined = MOB_FINDER_GLOW_STATES.entrySet().iterator();
         while (outlined.hasNext()) {
-            int entityId = outlined.next();
+            Map.Entry<Integer, MobFinderGlowState> entry = outlined.next();
+            int entityId = entry.getKey();
             if (mobsInRange.contains(entityId)) continue;
             Entity entity = minecraft.level.getEntity(entityId);
-            if (entity != null) entity.setGlowingTag(false);
+            restoreMobFinderGlow(scoreboard, entity, entry.getValue());
             outlined.remove();
         }
     }
 
     private static void clearExplorerZoomOutlines(Minecraft minecraft) {
-        if (minecraft.level != null) {
-            for (int entityId : EXPLORER_OUTLINED_MOBS) {
-                Entity entity = minecraft.level.getEntity(entityId);
-                if (entity != null) entity.setGlowingTag(false);
+        if (minecraft.level != null && mobFinderScoreboard == minecraft.level.getScoreboard()) {
+            for (Map.Entry<Integer, MobFinderGlowState> entry : MOB_FINDER_GLOW_STATES.entrySet()) {
+                restoreMobFinderGlow(mobFinderScoreboard, minecraft.level.getEntity(entry.getKey()), entry.getValue());
             }
         }
-        EXPLORER_OUTLINED_MOBS.clear();
+        MOB_FINDER_GLOW_STATES.clear();
+        mobFinderScoreboard = null;
+        mobFinderTeam = null;
         mobFinderHoveredName=null;
+    }
+
+    private static void restoreMobFinderGlow(net.minecraft.world.scores.Scoreboard scoreboard, Entity entity,
+                                              MobFinderGlowState glowState) {
+        if (entity != null) {
+            entity.setGlowingTag(glowState.originallyGlowing());
+        }
+        if (mobFinderTeam != null && scoreboard.getPlayersTeam(glowState.scoreboardName()) == mobFinderTeam) {
+            scoreboard.removePlayerFromTeam(glowState.scoreboardName(), mobFinderTeam);
+            net.minecraft.world.scores.PlayerTeam originalTeam = glowState.originalTeam();
+            if (originalTeam != null && scoreboard.getPlayerTeam(originalTeam.getName()) == originalTeam) {
+                scoreboard.addPlayerToTeam(glowState.scoreboardName(), originalTeam);
+            }
+        }
+    }
+
+    private record MobFinderGlowState(boolean originallyGlowing,
+                                      net.minecraft.world.scores.PlayerTeam originalTeam,
+                                      String scoreboardName) {
     }
 
     private static boolean isMobFinderActive() {

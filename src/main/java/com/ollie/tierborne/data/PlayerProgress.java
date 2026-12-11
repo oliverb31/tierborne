@@ -58,18 +58,19 @@ public final class PlayerProgress {
         progressionExperience = progressionExperience > Long.MAX_VALUE - amount
                 ? Long.MAX_VALUE : progressionExperience + amount;
         int levelsGained = 0;
-        while (progressionExperience >= experienceRequired(level)) {
+        while (level < Integer.MAX_VALUE && progressionExperience >= experienceRequired(level)) {
             progressionExperience -= experienceRequired(level);
             level++;
-            skillPoints += level % 5 == 0 ? 2 : 1;
+            grantSkillPoints(level % 5 == 0 ? 2 : 1);
             levelsGained++;
         }
         return levelsGained;
     }
 
     public void grantLevel() {
+        if (level == Integer.MAX_VALUE) return;
         level++;
-        skillPoints += level % 5 == 0 ? 2 : 1;
+        grantSkillPoints(level % 5 == 0 ? 2 : 1);
     }
 
     public boolean discoverBiome(String biomeId) {
@@ -95,7 +96,7 @@ public final class PlayerProgress {
     }
 
     public void grantSkillPoints(int amount) {
-        skillPoints += Math.max(0, amount);
+        skillPoints = (int) Math.min(Integer.MAX_VALUE, (long) skillPoints + Math.max(0, amount));
     }
 
     public long resetCurrentLevelExperience() {
@@ -115,6 +116,7 @@ public final class PlayerProgress {
 
         double growthPercent = RpgBalanceConfig.SPEC.isLoaded()
                 ? RpgBalanceConfig.EXPERIENCE_GROWTH_PERCENT.get() : 15.0D;
+        if (growthPercent == 0.0D) return linearRequirement;
         int growthSteps = safeLevel - linearLevels;
         double approximateRequirement = linearRequirement
                 * Math.pow(1.0D + growthPercent / 100.0D, growthSteps);
@@ -210,7 +212,7 @@ public final class PlayerProgress {
             if (skill == null) skill = GeneralSkillTree.INSTANCE.findSkill(skillId);
             if (skill != null) refunded += skill.cost();
         }
-        skillPoints += refunded;
+        grantSkillPoints(refunded);
         unlockedSkills.clear();
         playerClassId = "";
         selectedAlternateAttack = "";
@@ -218,6 +220,23 @@ public final class PlayerProgress {
         movementSpeedLimitPercent = 100;
         moddedMovementSpeedEnabled = true;
         return refunded;
+    }
+
+    public void fullReset() {
+        playerClassId = "";
+        skillPoints = STARTING_SKILL_POINTS;
+        level = 1;
+        progressionExperience = 0;
+        unlockedSkills.clear();
+        selectedAlternateAttack = "";
+        selectedAlternateAttackSecond = "";
+        movementSpeedLimitPercent = 100;
+        moddedMovementSpeedEnabled = true;
+        receivedStartingArmor = false;
+        discoveredBiomes.clear();
+        firstClearRewards.clear();
+        rulerGranted = false;
+        firstTierCraftRewards.clear();
     }
 
     public CompoundTag save() {
@@ -250,7 +269,7 @@ public final class PlayerProgress {
     public static PlayerProgress load(CompoundTag tag) {
         PlayerProgress progress = new PlayerProgress();
         progress.playerClassId = tag.getString("PlayerClass");
-        progress.skillPoints = tag.contains("SkillPoints") ? tag.getInt("SkillPoints") : STARTING_SKILL_POINTS;
+        progress.skillPoints = tag.contains("SkillPoints") ? Math.max(0, tag.getInt("SkillPoints")) : STARTING_SKILL_POINTS;
         progress.level = tag.contains("Level") ? Math.max(1, tag.getInt("Level")) : 1;
         progress.progressionExperience = tag.contains("ProgressionExperience")
                 ? Math.max(0L, tag.getLong("ProgressionExperience")) : 0L;
@@ -263,7 +282,7 @@ public final class PlayerProgress {
         ListTag skills = tag.getList("UnlockedSkills", Tag.TAG_STRING);
         for (int i = 0; i < skills.size(); i++) progress.unlockedSkills.add(skills.getString(i));
         if (progress.unlockedSkills.remove(SwordsmanPlayerClass.SWORD_DAMAGE_1)) {
-            progress.skillPoints++;
+            progress.grantSkillPoints(1);
         }
         if (progress.playerClassId.equals("tank")) {
             progress.playerClassId = ShieldbearerPlayerClass.ID;

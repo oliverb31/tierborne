@@ -1,11 +1,13 @@
 package com.ollie.tierborne.registry;
 
 import com.ollie.tierborne.Tierborne;
+import com.ollie.tierborne.block.MobPathBarrierBlock;
 import com.ollie.tierborne.block.OrcishAltarCoreBlock;
 import com.ollie.tierborne.block.TownHallBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.Material;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -21,6 +23,13 @@ public final class ModBlocks {
 
     public static final RegistryObject<Block> TOWN_HALL = BLOCKS.register("town_hall",
             () -> new TownHallBlock(BlockBehaviour.Properties.copy(Blocks.CRAFTING_TABLE)));
+
+    public static final RegistryObject<Block> MOB_PATH_BARRIER = BLOCKS.register("mob_path_barrier",
+            () -> new MobPathBarrierBlock(BlockBehaviour.Properties.of(Material.BARRIER)
+                    .strength(-1.0F, 3600000.0F)
+                    .noCollission()
+                    .noLootTable()
+                    .noOcclusion()));
 
     public static final RegistryObject<Block> SILVER_ORE = registerOre("silver_ore", false);
     public static final RegistryObject<Block> DEEPSLATE_SILVER_ORE = registerOre("deepslate_silver_ore", true);

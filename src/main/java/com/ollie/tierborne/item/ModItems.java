@@ -28,7 +28,7 @@ public final class ModItems {
     public static final CreativeModeTab TIERBORNE_TAB = new CreativeModeTab("tierborne") {
         @Override
         public ItemStack makeIcon() {
-            return new ItemStack(Items.CHAINMAIL_CHESTPLATE);
+            return new ItemStack(Items.IRON_CHESTPLATE);
         }
     };
 
@@ -36,6 +36,7 @@ public final class ModItems {
             DeferredRegister.create(ForgeRegistries.ITEMS, Tierborne.MOD_ID);
 
     private static final List<RegistryObject<Item>> ARMOR_ITEMS = new ArrayList<>();
+    private static final List<RegistryObject<Item>> PROGRESSION_WEAPONS = new ArrayList<>();
 
     public static final RegistryObject<Item> SILVER_INGOT = registerBasicItem("silver_ingot");
     public static final RegistryObject<Item> RUNIC_INGOT = registerBasicItem("runic_ingot");
@@ -125,7 +126,9 @@ public final class ModItems {
             "ice_knight_spawn_egg", () -> ModEntities.ICE_KNIGHT.get(), 0x25436A, 0xB9EFFF);
 
     public static final RegistryObject<Item> COPPER_UPGRADE_TEMPLATE = registerBasicItem("copper_upgrade_template");
-    public static final RegistryObject<Item> CHAINMAIL_UPGRADE_TEMPLATE = registerBasicItem("chainmail_upgrade_template");
+    /** Retained only so existing worlds can load old stacks; Chainmail is no longer a progression tier. */
+    public static final RegistryObject<Item> CHAINMAIL_UPGRADE_TEMPLATE = ITEMS.register("chainmail_upgrade_template",
+            () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> IRON_UPGRADE_TEMPLATE = registerBasicItem("iron_upgrade_template");
     public static final RegistryObject<Item> SILVER_UPGRADE_TEMPLATE = registerBasicItem("silver_upgrade_template");
     public static final RegistryObject<Item> RUNIC_UPGRADE_TEMPLATE = registerBasicItem("runic_upgrade_template");
@@ -157,6 +160,9 @@ public final class ModItems {
         for (ModToolMaterial material : ModToolMaterial.values()) {
             registerToolSet(material);
         }
+        for (WeaponUpgradeMaterial material : WeaponUpgradeMaterial.values()) {
+            registerProgressionWeapons(material);
+        }
 
         registerArmorSet("copper", ModArmorMaterial.COPPER);
 
@@ -175,6 +181,18 @@ public final class ModItems {
 
     public static List<RegistryObject<Item>> armorItems() {
         return Collections.unmodifiableList(ARMOR_ITEMS);
+    }
+
+    public static List<RegistryObject<Item>> progressionWeapons() {
+        return Collections.unmodifiableList(PROGRESSION_WEAPONS);
+    }
+
+    private static void registerProgressionWeapons(WeaponUpgradeMaterial material) {
+        String name = material.materialName();
+        PROGRESSION_WEAPONS.add(ITEMS.register(name + "_bow", () -> new TierborneBowItem(material,
+                new Item.Properties().tab(TIERBORNE_TAB).durability(material.durability()))));
+        PROGRESSION_WEAPONS.add(ITEMS.register(name + "_mage_staff", () -> new MageStaffItem(material,
+                new Item.Properties().tab(TIERBORNE_TAB).stacksTo(1).durability(material.durability()))));
     }
 
     private static void registerToolSet(ModToolMaterial material) {

@@ -5,6 +5,7 @@ import com.ollie.tierborne.data.PlayerProgress;
 import com.ollie.tierborne.data.PlayerProgressSavedData;
 import com.ollie.tierborne.playerclass.BarbarianPlayerClass;
 import com.ollie.tierborne.playerclass.BarbarianStats;
+import com.ollie.tierborne.playerclass.MinorAbilityScaling;
 import com.ollie.tierborne.registry.ModEffects;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,12 +24,15 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public final class BarbarianCombat {
+    private static final Set<UUID> LIFESTEAL_HEALING = new HashSet<>();
     private static final Map<UUID, State> STATES = new HashMap<>();
 
     private BarbarianCombat() {}
@@ -58,7 +62,7 @@ public final class BarbarianCombat {
         }
         if (state.berserkActive && now >= state.berserkEndsAt) {
             state.berserkActive = false;
-            state.nextToggleAt = now + RpgBalanceConfig.ticks(RpgBalanceConfig.BERSERK_TOGGLE_COOLDOWN_SECONDS);
+            state.nextToggleAt = now + berserkToggleCooldownTicks(progress);
             player.displayClientMessage(Component.literal("Berserk ended."), true);
         }
         if (state.executeCharging && (!axe(player) || now >= state.executeStartedAt + executeChargeTicks(progress))) {
@@ -99,14 +103,14 @@ public final class BarbarianCombat {
         if (state.inCombatUntil > now) statuses.add(new AbilityStatus("In Combat", (int)(state.inCombatUntil - now),
                 RpgBalanceConfig.ticks(RpgBalanceConfig.BERSERK_COMBAT_LOCK_SECONDS), true, "LOCKED"));
         if (!state.berserkActive && state.nextToggleAt > now) statuses.add(new AbilityStatus("Berserk",
-                (int)(state.nextToggleAt - now), RpgBalanceConfig.ticks(RpgBalanceConfig.BERSERK_TOGGLE_COOLDOWN_SECONDS), false, "COOLDOWN"));
+                (int)(state.nextToggleAt - now), berserkToggleCooldownTicks(progress), false, "COOLDOWN"));
         if (state.executeCharging) {
             int total = executeChargeTicks(progress);
             int elapsed = (int)Math.min(total, Math.max(0, now - state.executeStartedAt));
             statuses.add(new AbilityStatus("Execute", elapsed, total, true, state.executeReady ? "READY" : "CHARGING"));
         } else if (state.executeCooldownUntil > now) {
             statuses.add(new AbilityStatus("Execute", (int)(state.executeCooldownUntil - now),
-                    RpgBalanceConfig.ticks(RpgBalanceConfig.EXECUTE_COOLDOWN_SECONDS), false, "COOLDOWN"));
+                    executeCooldownTicks(progress), false, "COOLDOWN"));
         }
         return statuses;
     }
@@ -119,6 +123,9 @@ public final class BarbarianCombat {
             bonus += progress.hasSkill(BarbarianPlayerClass.LOW_HEALTH_DAMAGE)
                     ? RpgBalanceConfig.EXECUTIONER_UPGRADED_LOW_HEALTH_DAMAGE.get()
                     : RpgBalanceConfig.EXECUTIONER_LOW_HEALTH_DAMAGE.get();
+            if (progress.hasSkill(BarbarianPlayerClass.LOW_HEALTH_DAMAGE_II)) {
+                bonus += RpgBalanceConfig.MINOR_ABILITY_PERCENT_PER_NODE.get();
+            }
         }
         return (float)(amount * (1.0 + bonus / 100.0));
     }
@@ -146,7 +153,12 @@ public final class BarbarianCombat {
                     : progress.hasSkill(BarbarianPlayerClass.BLOOD_FEAST)
                             ? RpgBalanceConfig.BERSERK_UPGRADED_LIFESTEAL_PERCENT.get()
                             : RpgBalanceConfig.BERSERK_LIFESTEAL_PERCENT.get();
-            player.heal((float)(amount * ratio / 100.0));
+            LIFESTEAL_HEALING.add(player.getUUID());
+            try {
+                player.heal((float)(amount * ratio / 100.0));
+            } finally {
+                LIFESTEAL_HEALING.remove(player.getUUID());
+            }
         }
         if (target instanceof Enemy || target instanceof Player other && !player.isAlliedTo(other)) {
             state.bleedDamage = 0;
@@ -156,6 +168,10 @@ public final class BarbarianCombat {
 
     public static boolean isBerserkActive(ServerPlayer player) {
         return state(player).berserkActive;
+    }
+
+    public static boolean isLifestealHealing(ServerPlayer player) {
+        return LIFESTEAL_HEALING.contains(player.getUUID());
     }
 
     public static boolean executeMovementPenaltyActive(ServerPlayer player) {
@@ -180,7 +196,7 @@ public final class BarbarianCombat {
             return;
         }
         state.berserkActive = !state.berserkActive;
-        state.nextToggleAt = now + RpgBalanceConfig.ticks(RpgBalanceConfig.BERSERK_TOGGLE_COOLDOWN_SECONDS);
+        state.nextToggleAt = now + berserkToggleCooldownTicks(progress);
         if (state.berserkActive) {
             state.berserkEndsAt = now + berserkDurationTicks(progress);
             player.displayClientMessage(Component.literal("Berserk activated."), true);
@@ -214,7 +230,9 @@ public final class BarbarianCombat {
             cancelExecute(player, state, "Execute cancelled before it was fully charged.");
             return;
         }
-        Optional<LivingEntity> target = target(player, RpgBalanceConfig.EXECUTE_RANGE.get());
+        double range = RpgBalanceConfig.EXECUTE_RANGE.get() * MinorAbilityScaling.percentMultiplier(progress,
+                BarbarianPlayerClass.EXECUTE_RANGE_I, BarbarianPlayerClass.EXECUTE_RANGE_II);
+        Optional<LivingEntity> target = target(player, range);
         if (target.isEmpty()) {
             cancelExecute(player, state, "Execute failed: no target in reach.");
             return;
@@ -225,18 +243,19 @@ public final class BarbarianCombat {
         if (healthRatio < RpgBalanceConfig.EXECUTE_KILL_THRESHOLD_PERCENT.get() / 100.0F) {
             damage = victim.getHealth() + victim.getAbsorptionAmount() + 1.0F;
         } else {
-            double max = progress.hasSkill(BarbarianPlayerClass.EXECUTE_DAMAGE)
-                    ? RpgBalanceConfig.EXECUTE_UPGRADED_MAX_MULTIPLIER.get()
-                    : RpgBalanceConfig.EXECUTE_MAX_MULTIPLIER.get();
-            double multiplier = 1.0 + (max - 1.0) * Math.pow(1.0 - healthRatio, 2.0);
-            damage = (float)(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) * multiplier);
+            double healthDamagePercent = progress.hasSkill(BarbarianPlayerClass.EXECUTE_DAMAGE)
+                    ? RpgBalanceConfig.EXECUTE_UPGRADED_HEALTH_DAMAGE_PERCENT.get()
+                    : RpgBalanceConfig.EXECUTE_HEALTH_DAMAGE_PERCENT.get();
+            healthDamagePercent *= MinorAbilityScaling.percentMultiplier(progress,
+                    BarbarianPlayerClass.EXECUTE_DAMAGE_II, BarbarianPlayerClass.EXECUTE_DAMAGE_III);
+            damage = (float) (victim.getMaxHealth() * healthDamagePercent / 100.0D);
         }
         player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
         victim.invulnerableTime = 0;
         boolean hit = victim.hurt(DamageSource.playerAttack(player), damage);
         state.executeCharging = false;
         state.executeReady = false;
-        state.executeCooldownUntil = now + RpgBalanceConfig.ticks(RpgBalanceConfig.EXECUTE_COOLDOWN_SECONDS);
+        state.executeCooldownUntil = now + executeCooldownTicks(progress);
         player.displayClientMessage(Component.literal(hit ? "Execute struck the target." : "Execute was blocked."), true);
     }
 
@@ -281,8 +300,23 @@ public final class BarbarianCombat {
     }
 
     private static int executeChargeTicks(PlayerProgress progress) {
-        return RpgBalanceConfig.ticks(progress.hasSkill(BarbarianPlayerClass.EXECUTE_CHARGE)
-                ? RpgBalanceConfig.EXECUTE_UPGRADED_CHARGE_SECONDS : RpgBalanceConfig.EXECUTE_CHARGE_SECONDS);
+        double seconds = progress.hasSkill(BarbarianPlayerClass.EXECUTE_CHARGE)
+                ? RpgBalanceConfig.EXECUTE_UPGRADED_CHARGE_SECONDS.get()
+                : RpgBalanceConfig.EXECUTE_CHARGE_SECONDS.get();
+        return RpgBalanceConfig.ticksValue(MinorAbilityScaling.reducedSeconds(seconds, progress,
+                BarbarianPlayerClass.EXECUTE_CHARGE_II));
+    }
+
+    private static int executeCooldownTicks(PlayerProgress progress) {
+        return RpgBalanceConfig.ticksValue(MinorAbilityScaling.reducedSeconds(
+                RpgBalanceConfig.EXECUTE_COOLDOWN_SECONDS.get(), progress,
+                BarbarianPlayerClass.EXECUTE_RECOVERY_I, BarbarianPlayerClass.EXECUTE_RECOVERY_II));
+    }
+
+    private static int berserkToggleCooldownTicks(PlayerProgress progress) {
+        return RpgBalanceConfig.ticksValue(MinorAbilityScaling.reducedSeconds(
+                RpgBalanceConfig.BERSERK_TOGGLE_COOLDOWN_SECONDS.get(), progress,
+                BarbarianPlayerClass.BERSERK_RECOVERY_I, BarbarianPlayerClass.BERSERK_RECOVERY_II));
     }
 
     private static void cancelExecute(ServerPlayer player, State state, String message) {

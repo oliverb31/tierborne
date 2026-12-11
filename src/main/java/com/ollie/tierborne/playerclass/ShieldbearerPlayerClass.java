@@ -17,24 +17,40 @@ public final class ShieldbearerPlayerClass extends PlayerClass {
     public static final String TANK_SHIELD_BLOCK = "tank_shield_block";
     public static final String SHATTER = "tank_shatter";
     public static final String SHATTER_DAMAGE = "tank_shatter_damage";
+    public static final String SHATTER_DAMAGE_II = "tank_shatter_damage_2";
     public static final String SHATTER_RANGE = "tank_shatter_range";
+    public static final String SHATTER_RANGE_II = "tank_shatter_range_2";
     public static final String STUN_TIME = "tank_stun_time";
+    public static final String STUN_TIME_II = "tank_stun_time_2";
+    public static final String SHATTER_RECOVERY_I = "tank_shatter_recovery_1";
+    public static final String SHATTER_RECOVERY_II = "tank_shatter_recovery_2";
     public static final String TAUNT = "tank_taunt";
     public static final String TAUNT_RANGE = "tank_taunt_range";
+    public static final String TAUNT_RANGE_II = "tank_taunt_range_2";
     public static final String TAUNT_DURATION = "tank_taunt_duration";
+    public static final String TAUNT_DURATION_II = "tank_taunt_duration_2";
+    public static final String TAUNT_RECOVERY_I = "tank_taunt_recovery_1";
+    public static final String TAUNT_RECOVERY_II = "tank_taunt_recovery_2";
     public static final String TANK_MAX_HEALTH = "tank_max_health";
     public static final String TANK_DAMAGE_REDUCTION = "tank_damage_reduction";
 
     public static final String PALADIN = "shieldbearer_subclass_paladin";
     public static final String SHIELDBASH = "paladin_shieldbash";
     public static final String BETTER_HEAL = "paladin_better_heal";
+    public static final String BETTER_HEAL_II = "paladin_better_heal_2";
     public static final String BETTER_HEAL_RADIUS = "paladin_better_heal_radius";
+    public static final String BETTER_HEAL_RADIUS_II = "paladin_better_heal_radius_2";
     public static final String PALADIN_MAX_HEALTH = "paladin_max_health";
     public static final String PALADIN_DAMAGE_REDUCTION = "paladin_damage_reduction";
     public static final String SHIELDBASH_DISTANCE = "paladin_shieldbash_distance";
+    public static final String SHIELDBASH_DISTANCE_II = "paladin_shieldbash_distance_2";
     public static final String SHIELDBASH_DAMAGE = "paladin_shieldbash_damage";
+    public static final String SHIELDBASH_DAMAGE_II = "paladin_shieldbash_damage_2";
     public static final String SHIELDBASH_STUN = "paladin_shieldbash_stun";
+    public static final String SHIELDBASH_STUN_II = "paladin_shieldbash_stun_2";
     public static final String SHIELDBASH_AREA = "paladin_shieldbash_area";
+    public static final String SHIELDBASH_RECOVERY_I = "paladin_shieldbash_recovery_1";
+    public static final String SHIELDBASH_RECOVERY_II = "paladin_shieldbash_recovery_2";
 
     private static final List<String> SUBCLASSES = List.of(TANK, PALADIN);
     private static final List<Skill> SKILLS = List.of(
@@ -46,6 +62,8 @@ public final class ShieldbearerPlayerClass extends PlayerClass {
                     Items.LEATHER_BOOTS, 9, 0, "shieldbearer_minor_damage"),
             upgrade("shieldbearer_minor_recovery", "Ready Guard", SkillBonusType.MELEE_CHARGE_SPEED, 5,
                     Items.SUGAR, 8, 1, ROOT),
+            upgrade("shieldbearer_minor_damage_2", "Measured Force II", SkillBonusType.SWORD_DAMAGE, 5,
+                    Items.IRON_SWORD, 9, 1, "shieldbearer_minor_recovery"),
             node(STEADFAST_SHIELD, "Steadfast Shield", "Reduces knockback while actively shielding.",
                     Items.SHIELD, 0, -2, ROOT),
 
@@ -55,18 +73,36 @@ public final class ShieldbearerPlayerClass extends PlayerClass {
                     Items.SHIELD, -3, -3, TANK),
             alt(SHATTER, "Shatter", "Slam a shield down, damaging and stunning nearby non-party entities.",
                     Items.ANVIL, -5, -4, TANK_SHIELD_BLOCK),
-            node(SHATTER_DAMAGE, "Shatter Damage", "Increases Shatter damage.",
+            node(SHATTER_DAMAGE, "Shatter Damage I", "Increases Shatter damage.",
                     Items.IRON_AXE, -6, -5, SHATTER),
-            node(SHATTER_RANGE, "Shatter Range", "Increases Shatter radius.",
+            node(SHATTER_DAMAGE_II, "Shatter Damage II", "Adds another 5% Shatter damage.",
+                    Items.IRON_AXE, -7, -5, SHATTER_DAMAGE),
+            node(SHATTER_RANGE, "Shatter Range I", "Increases Shatter radius.",
                     Items.COMPASS, -5, -6, SHATTER_DAMAGE),
-            node(STUN_TIME, "Shatter Stun", "Increases Shatter stun duration.",
+            node(SHATTER_RANGE_II, "Shatter Range II", "Adds another 5% Shatter radius.",
+                    Items.COMPASS, -6, -6, SHATTER_RANGE),
+            node(STUN_TIME, "Shatter Stun I", "Increases Shatter stun duration.",
                     Items.CLOCK, -6, -7, SHATTER_RANGE),
+            node(STUN_TIME_II, "Shatter Stun II", "Extends Shatter stun by another 0.5 seconds.",
+                    Items.CLOCK, -7, -7, STUN_TIME),
+            node(SHATTER_RECOVERY_I, "Shatter Recovery I", "Reduces Shatter cooldown by 0.5 seconds.",
+                    Items.CLOCK, -5, -8, SHATTER_RANGE),
+            node(SHATTER_RECOVERY_II, "Shatter Recovery II", "Reduces Shatter cooldown by another 0.5 seconds.",
+                    Items.CLOCK, -6, -9, SHATTER_RECOVERY_I),
             alt(TAUNT, "Taunt", "Force nearby hostile mobs to target you for a limited time.",
                     Items.GOAT_HORN, -1, -4, TANK_SHIELD_BLOCK),
-            node(TAUNT_RANGE, "Taunt Range", "Increases Taunt acquisition range.",
+            node(TAUNT_RANGE, "Taunt Range I", "Increases Taunt acquisition range.",
                     Items.SPYGLASS, 0, -5, TAUNT),
-            node(TAUNT_DURATION, "Taunt Duration", "Increases Taunt duration.",
+            node(TAUNT_RANGE_II, "Taunt Range II", "Adds another 5% Taunt range.",
+                    Items.SPYGLASS, 1, -5, TAUNT_RANGE),
+            node(TAUNT_DURATION, "Taunt Duration I", "Increases Taunt duration.",
                     Items.CLOCK, -1, -6, TAUNT_RANGE),
+            node(TAUNT_DURATION_II, "Taunt Duration II", "Extends Taunt by another 0.5 seconds.",
+                    Items.CLOCK, 0, -6, TAUNT_DURATION),
+            node(TAUNT_RECOVERY_I, "Taunt Recovery I", "Reduces Taunt cooldown by 0.5 seconds.",
+                    Items.CLOCK, 1, -7, TAUNT_DURATION),
+            node(TAUNT_RECOVERY_II, "Taunt Recovery II", "Reduces Taunt cooldown by another 0.5 seconds.",
+                    Items.CLOCK, 2, -7, TAUNT_RECOVERY_I),
             node(TANK_MAX_HEALTH, "Bulwark", "Further increases Tank maximum health.",
                     Items.GOLDEN_APPLE, -4, -8, STUN_TIME),
             node(TANK_DAMAGE_REDUCTION, "Unbreakable", "Further increases Tank damage reduction.",
@@ -76,22 +112,36 @@ public final class ShieldbearerPlayerClass extends PlayerClass {
                     Items.GOLDEN_CHESTPLATE, 3, 2),
             alt(SHIELDBASH, "Shieldbash", "Charge forward behind a shield, damaging and stunning targets you hit.",
                     Items.SHIELD, 3, 3, PALADIN),
-            node(BETTER_HEAL, "Restorative Strikes", "Increases healing caused by successful hits.",
+            node(BETTER_HEAL, "Restorative Strikes I", "Increases healing caused by successful hits.",
                     Items.GLISTERING_MELON_SLICE, 1, 4, PALADIN),
-            node(BETTER_HEAL_RADIUS, "Wider Grace", "Increases Restorative Strikes' party-healing radius.",
+            node(BETTER_HEAL_II, "Restorative Strikes II", "Adds another 5% hit healing.",
+                    Items.GLISTERING_MELON_SLICE, 0, 4, BETTER_HEAL),
+            node(BETTER_HEAL_RADIUS, "Wider Grace I", "Increases Restorative Strikes' party-healing radius.",
                     Items.HEART_OF_THE_SEA, 1, 5, BETTER_HEAL),
+            node(BETTER_HEAL_RADIUS_II, "Wider Grace II", "Adds another 5% healing radius.",
+                    Items.HEART_OF_THE_SEA, 0, 5, BETTER_HEAL_RADIUS),
             node(PALADIN_MAX_HEALTH, "Sacred Vitality", "Further increases Paladin maximum health.",
                     Items.GOLDEN_APPLE, 2, 6, BETTER_HEAL_RADIUS),
             node(PALADIN_DAMAGE_REDUCTION, "Sacred Armour", "Further increases Paladin damage reduction.",
                     Items.DIAMOND_CHESTPLATE, 3, 7, PALADIN_MAX_HEALTH),
-            node(SHIELDBASH_DISTANCE, "Long Charge", "Increases Shieldbash travel distance.",
+            node(SHIELDBASH_DISTANCE, "Long Charge I", "Increases Shieldbash travel distance.",
                     Items.SUGAR, 5, 4, SHIELDBASH),
-            node(SHIELDBASH_DAMAGE, "Crushing Charge", "Increases Shieldbash damage.",
+            node(SHIELDBASH_DISTANCE_II, "Long Charge II", "Adds another 5% Shieldbash distance.",
+                    Items.SUGAR, 6, 4, SHIELDBASH_DISTANCE),
+            node(SHIELDBASH_DAMAGE, "Crushing Charge I", "Increases Shieldbash damage.",
                     Items.IRON_AXE, 5, 5, SHIELDBASH_DISTANCE),
-            node(SHIELDBASH_STUN, "Staggering Charge", "Increases Shieldbash stun duration.",
+            node(SHIELDBASH_DAMAGE_II, "Crushing Charge II", "Adds another 5% Shieldbash damage.",
+                    Items.IRON_AXE, 6, 5, SHIELDBASH_DAMAGE),
+            node(SHIELDBASH_STUN, "Staggering Charge I", "Increases Shieldbash stun duration.",
                     Items.CLOCK, 6, 6, SHIELDBASH_DAMAGE),
+            node(SHIELDBASH_STUN_II, "Staggering Charge II", "Extends Shieldbash stun by another 0.5 seconds.",
+                    Items.CLOCK, 7, 6, SHIELDBASH_STUN),
             node(SHIELDBASH_AREA, "Sweeping Bash", "Slightly increases Shieldbash's impact area.",
-                    Items.HEART_OF_THE_SEA, 7, 5, SHIELDBASH_DAMAGE)
+                    Items.HEART_OF_THE_SEA, 7, 5, SHIELDBASH_DAMAGE),
+            node(SHIELDBASH_RECOVERY_I, "Shieldbash Recovery I", "Reduces Shieldbash cooldown by 0.5 seconds.",
+                    Items.CLOCK, 5, 7, SHIELDBASH_DAMAGE),
+            node(SHIELDBASH_RECOVERY_II, "Shieldbash Recovery II", "Reduces Shieldbash cooldown by another 0.5 seconds.",
+                    Items.CLOCK, 6, 8, SHIELDBASH_RECOVERY_I)
     );
 
     public ShieldbearerPlayerClass() {

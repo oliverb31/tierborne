@@ -166,7 +166,25 @@ public final class FireballProjectile extends Projectile implements ItemSupplier
     private static double lerp(double minimum, double maximum, double amount) { return minimum + (maximum - minimum) * amount; }
 
     @Override protected void defineSynchedData() { entityData.define(VFX_STYLE, 0); }
-    @Override protected void readAdditionalSaveData(CompoundTag tag) { damage=tag.getFloat("Damage");enchantmentScale=tag.getFloat("EnchantmentScale");charge=tag.getFloat("Charge");travelSpeed=tag.getFloat("TravelSpeed");explosionRadius=tag.getDouble("ExplosionRadius");entityData.set(VFX_STYLE,tag.getInt("VfxStyle")); }
-    @Override protected void addAdditionalSaveData(CompoundTag tag) { tag.putFloat("Damage",damage);tag.putFloat("EnchantmentScale",enchantmentScale);tag.putFloat("Charge",charge);tag.putFloat("TravelSpeed",travelSpeed);tag.putDouble("ExplosionRadius",explosionRadius);tag.putInt("VfxStyle",getVfxStyle()); }
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        damage=tag.getFloat("Damage");
+        enchantmentScale=tag.getFloat("EnchantmentScale");
+        charge=tag.getFloat("Charge");
+        travelSpeed=tag.getFloat("TravelSpeed");
+        explosionRadius=tag.getDouble("ExplosionRadius");
+        entityData.set(VFX_STYLE,tag.getInt("VfxStyle"));
+    }
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putFloat("Damage",damage);
+        tag.putFloat("EnchantmentScale",enchantmentScale);
+        tag.putFloat("Charge",charge);
+        tag.putFloat("TravelSpeed",travelSpeed);
+        tag.putDouble("ExplosionRadius",explosionRadius);
+        tag.putInt("VfxStyle",getVfxStyle());
+    }
     @Override public Packet<?> getAddEntityPacket() { return NetworkHooks.getEntitySpawningPacket(this); }
 }

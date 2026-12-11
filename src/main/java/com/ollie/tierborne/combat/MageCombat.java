@@ -9,8 +9,10 @@ import com.ollie.tierborne.entity.ChainLightningProjectile;
 import com.ollie.tierborne.entity.IceProjectile;
 import com.ollie.tierborne.entity.MageVfxEntity;
 import com.ollie.tierborne.item.ModItems;
+import com.ollie.tierborne.item.MageStaffItem;
 import com.ollie.tierborne.network.ModNetwork;
 import com.ollie.tierborne.playerclass.MagePlayerClass;
+import com.ollie.tierborne.playerclass.MinorAbilityScaling;
 import com.ollie.tierborne.registry.ModAttributes;
 import com.ollie.tierborne.registry.ModSounds;
 import net.minecraft.core.particles.ParticleOptions;
@@ -95,11 +97,14 @@ public final class MageCombat {
             return false;
         }
         if (player.getCooldowns().isOnCooldown(staff.getItem())) return false;
-        double cooldownSeconds = Math.max(0.1D, RpgBalanceConfig.MAGE_STAFF_COOLDOWN_SECONDS.get()
+        MageStaffItem mageStaff = staff.getItem() instanceof MageStaffItem item ? item : null;
+        double speedMultiplier = mageStaff == null ? 1.0D : mageStaff.speedMultiplier();
+        double cooldownSeconds = Math.max(0.1D, (RpgBalanceConfig.MAGE_STAFF_COOLDOWN_SECONDS.get()
                 - arcaneBoltNodeCount(progress, MagePlayerClass.QUICK_FOCUS,
                 MagePlayerClass.QUICK_FOCUS_II, MagePlayerClass.QUICK_FOCUS_III,
-                MagePlayerClass.QUICK_FOCUS_IV)
-                * RpgBalanceConfig.MAGE_STAFF_COOLDOWN_REDUCTION_PER_NODE.get());
+                MagePlayerClass.QUICK_FOCUS_IV, MagePlayerClass.POISON_PATH,
+                MagePlayerClass.LIGHTNING_PATH, MagePlayerClass.DOCTOR_PATH)
+                * RpgBalanceConfig.MAGE_STAFF_COOLDOWN_REDUCTION_PER_NODE.get()) / speedMultiplier);
         int cooldown = RpgBalanceConfig.ticksValue(cooldownSeconds);
         player.getCooldowns().addCooldown(staff.getItem(), Math.max(1, cooldown));
         ModNetwork.syncMageCast(player, 9, 0);
@@ -111,20 +116,30 @@ public final class MageCombat {
         double boltDamage = RpgBalanceConfig.MAGE_STAFF_DAMAGE.get()
                 + arcaneBoltNodeCount(progress, MagePlayerClass.ARCANE_POWER,
                 MagePlayerClass.ARCANE_POWER_II, MagePlayerClass.ARCANE_POWER_III,
-                MagePlayerClass.ARCANE_POWER_IV) * RpgBalanceConfig.MAGE_STAFF_DAMAGE_PER_NODE.get();
+                MagePlayerClass.ARCANE_POWER_IV, MagePlayerClass.FIRE_PATH,
+                MagePlayerClass.ICE_PATH) * RpgBalanceConfig.MAGE_STAFF_DAMAGE_PER_NODE.get();
+        if (mageStaff != null) boltDamage *= mageStaff.damageMultiplier();
+        if (progress.hasSkill(MagePlayerClass.ICE_MAGE)) {
+            Vec3 origin = player.getEyePosition().add(0.0D, -0.15D, 0.0D);
+            Vec3 direction = clippedEnd(player, range).subtract(origin).normalize();
+            serverLevel(player).addFreshEntity(IceProjectile.arcaneStrike(player, origin, direction,
+                    (float) boltDamage, range));
+            player.level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
+                    SoundSource.PLAYERS, 0.75F, 1.45F);
+            return true;
+        }
         LivingEntity target = firstTarget(player, range);
         Vec3 end = target == null ? clippedEnd(player, range) : target.getEyePosition();
         ParticleOptions particle = staffParticle(progress);
-        beam(serverLevel(player), player.getEyePosition().add(0.0D, -0.15D, 0.0D), end, particle, 0.35D);
+        double beamSpacing = progress.hasSkill(MagePlayerClass.LIGHTNING_MAGE) ? 0.6D
+                : progress.hasSkill(MagePlayerClass.FIRE_MAGE) ? 0.55D : 0.35D;
+        beam(serverLevel(player), player.getEyePosition().add(0.0D, -0.15D, 0.0D), end,
+                particle, beamSpacing);
         player.level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
                 SoundSource.PLAYERS, 0.75F, 1.45F);
 
         if (progress.hasSkill(MagePlayerClass.FIRE_MAGE)) {
-            vfx(player, end, MageVfxEntity.FIRE_EXPLOSION, 16, player.getYRot(), 0.0F);
-        } else if (progress.hasSkill(MagePlayerClass.ICE_MAGE)) {
-            vfx(player, end, MageVfxEntity.GLACIAL_SPIKE, 24, player.getYRot(), player.getXRot());
-        } else if (progress.hasSkill(MagePlayerClass.LIGHTNING_MAGE)) {
-            vfx(player, end, MageVfxEntity.THUNDER_STRIKE, 12, player.getYRot(), 0.0F);
+            vfx(player, end, MageVfxEntity.FIRE_EXPLOSION, 10, player.getYRot(), 0.0F);
         }
 
         if (progress.hasSkill(MagePlayerClass.DOCTOR)) {
@@ -137,11 +152,10 @@ public final class MageCombat {
         if (target == null || target instanceof Player) return true;
         if (progress.hasSkill(MagePlayerClass.FIRE_MAGE)) {
             damage(player, target, boltDamage, Element.FIRE);
-            ElementalCombat.applyFire(player, target, RpgBalanceConfig.FIRE_MAGE_BURN_SECONDS.get());
-        } else if (progress.hasSkill(MagePlayerClass.ICE_MAGE)) {
-            damageWithoutKnockback(player, target, boltDamage, Element.ICE);
-            ElementalCombat.applyIce(player, target,
-                    RpgBalanceConfig.ticks(RpgBalanceConfig.ICE_MAGE_SLOW_SECONDS), 1, 0);
+            double burnSeconds = RpgBalanceConfig.FIRE_MAGE_BURN_SECONDS.get()
+                    + arcaneBoltNodeCount(progress, MagePlayerClass.ARCANE_BURN_I,
+                    MagePlayerClass.ARCANE_BURN_II) * RpgBalanceConfig.MINOR_ABILITY_SECONDS_PER_NODE.get();
+            ElementalCombat.applyFire(player, target, burnSeconds);
         } else if (progress.hasSkill(MagePlayerClass.POISON_MAGE)) {
             damage(player, target, boltDamage, Element.POISON);
             ElementalCombat.applyPoison(target,
@@ -152,7 +166,7 @@ public final class MageCombat {
             LivingEntity jump = nearestEnemy(player, target.position(), 5.0D, Set.of(target.getUUID()));
             if (jump != null) {
                 beam(serverLevel(player), target.getEyePosition(), jump.getEyePosition(),
-                        ParticleTypes.ELECTRIC_SPARK, 0.3D);
+                        ParticleTypes.ELECTRIC_SPARK, 0.5D);
                 damage(player, jump, ElementalCombat.lightningDamage(
                         jump, boltDamage * 0.6D), Element.LIGHTNING);
             }
@@ -190,7 +204,8 @@ public final class MageCombat {
         double radius = toxicCloudRadius(progress);
         for (LivingEntity target : enemies(player, state.cloudCenter, radius)) {
             damage(player, target, RpgBalanceConfig.TOXIC_CLOUD_DAMAGE.get()
-                    * (progress.hasSkill(MagePlayerClass.PLAGUE_CLOUD) ? 1.4D : 1.0D), Element.POISON);
+                    * MinorAbilityScaling.percentMultiplier(progress,
+                    MagePlayerClass.CLOUD_DAMAGE_I, MagePlayerClass.CLOUD_DAMAGE_II), Element.POISON);
             ElementalCombat.applyPoison(target, 50,
                     progress.hasSkill(MagePlayerClass.VIRULENT_VENOM) ? 1 : 0);
         }
@@ -223,7 +238,8 @@ public final class MageCombat {
         PlayerProgress progress = progress(player);
         int count = progress.hasSkill(MagePlayerClass.VOLLEY_MASTERY) ? 5 : 3;
         double damage = RpgBalanceConfig.FIREBALL_VOLLEY_DAMAGE.get()
-                * (progress.hasSkill(MagePlayerClass.VOLLEY_MASTERY) ? 1.25D : 1.0D);
+                * MinorAbilityScaling.percentMultiplier(progress,
+                MagePlayerClass.VOLLEY_DAMAGE_I, MagePlayerClass.VOLLEY_DAMAGE_II);
         Vec3 direction = player.getLookAngle().normalize();
         Vec3 origin = player.getEyePosition().add(direction.scale(0.55D)).add(0.0D, -0.2D, 0.0D);
         int circleVariant = Math.floorMod((int) (player.level.getGameTime() / 20L), 7);
@@ -249,7 +265,7 @@ public final class MageCombat {
             });
         }
         spellSound(player, ModSounds.MAGE_FIRE_CIRCLE.get(), 0.9F, 1.0F);
-        cast(player, 24, 0, ParticleTypes.FLAME, SoundEvents.BLAZE_SHOOT, 8);
+        cast(player, 24, 0, ParticleTypes.FLAME, SoundEvents.BLAZE_SHOOT, 4);
     }
 
     private static void flameRing(ServerPlayer player) {
@@ -262,9 +278,11 @@ public final class MageCombat {
         vfx(player, impact, MageVfxEntity.METEOR, 60, player.getYRot(), 0.0F);
         spellSound(player, ModSounds.MAGE_METEOR_CREATE.get(), 1.0F, 1.0F);
         schedule(player, 20, caster -> spellSound(caster, ModSounds.MAGE_METEOR_SHOOT.get(), 0.8F, 1.0F));
-        schedule(player, 40, caster -> meteorImpact(caster, impact, radius,
-                RpgBalanceConfig.FLAME_RING_DAMAGE.get(), burnSeconds));
-        cast(player, 40, 1, ParticleTypes.LAVA, SoundEvents.FIRECHARGE_USE, 6);
+        double damage = RpgBalanceConfig.FLAME_RING_DAMAGE.get()
+                * MinorAbilityScaling.percentMultiplier(progress,
+                MagePlayerClass.METEOR_DAMAGE_I, MagePlayerClass.METEOR_DAMAGE_II);
+        schedule(player, 40, caster -> meteorImpact(caster, impact, radius, damage, burnSeconds));
+        cast(player, 40, 1, ParticleTypes.LAVA, SoundEvents.FIRECHARGE_USE, 3);
     }
 
     private static void iceLance(ServerPlayer player) {
@@ -498,12 +516,18 @@ public final class MageCombat {
     }
 
     private static void venomBolt(ServerPlayer player) {
-        LivingEntity target = firstTarget(player, RpgBalanceConfig.VENOM_BOLT_RANGE.get());
-        Vec3 end = target == null ? clippedEnd(player, RpgBalanceConfig.VENOM_BOLT_RANGE.get()) : target.getEyePosition();
+        PlayerProgress progress = progress(player);
+        double range = RpgBalanceConfig.VENOM_BOLT_RANGE.get()
+                * MinorAbilityScaling.percentMultiplier(progress, MagePlayerClass.VENOM_RANGE_I);
+        LivingEntity target = firstTarget(player, range);
+        Vec3 end = target == null ? clippedEnd(player, range) : target.getEyePosition();
         beam(serverLevel(player), player.getEyePosition(), end, ParticleTypes.ENTITY_EFFECT, 0.3D);
         if (target != null && !(target instanceof Player)) {
-            damage(player, target, RpgBalanceConfig.VENOM_BOLT_DAMAGE.get(), Element.POISON);
-            boolean virulent = progress(player).hasSkill(MagePlayerClass.VIRULENT_VENOM);
+            double damage = RpgBalanceConfig.VENOM_BOLT_DAMAGE.get()
+                    * MinorAbilityScaling.percentMultiplier(progress,
+                    MagePlayerClass.VENOM_DAMAGE_I, MagePlayerClass.VENOM_DAMAGE_II);
+            damage(player, target, damage, Element.POISON);
+            boolean virulent = progress.hasSkill(MagePlayerClass.VIRULENT_VENOM);
             ElementalCombat.applyPoison(target,
                     RpgBalanceConfig.ticksValue(virulent ? 9.0D : 6.0D), virulent ? 1 : 0);
         }
@@ -529,7 +553,9 @@ public final class MageCombat {
         ChainLightningProjectile projectile = new ChainLightningProjectile(player,
                 RpgBalanceConfig.CHAIN_LIGHTNING_PROJECTILE_SPEED.get(),
                 RpgBalanceConfig.CHAIN_LIGHTNING_PROJECTILE_RANGE.get(), jumpRange,
-                maximumTargets, RpgBalanceConfig.CHAIN_LIGHTNING_DAMAGE.get().floatValue());
+                maximumTargets, (float) (RpgBalanceConfig.CHAIN_LIGHTNING_DAMAGE.get()
+                * MinorAbilityScaling.percentMultiplier(progress,
+                MagePlayerClass.CHAIN_DAMAGE_I, MagePlayerClass.CHAIN_DAMAGE_II)));
         serverLevel(player).addFreshEntity(projectile);
         spellSound(player, ModSounds.MAGE_THUNDER_STRIKE.get(), 0.85F, 1.2F);
         cast(player, 16, 0, ParticleTypes.ELECTRIC_SPARK, SoundEvents.LIGHTNING_BOLT_IMPACT);
@@ -561,7 +587,9 @@ public final class MageCombat {
         Vec3 start = player.position();
         Vec3 destination = clippedEnd(player, distance).subtract(player.getLookAngle().normalize().scale(0.8D));
         double damage = RpgBalanceConfig.THUNDERSTEP_DAMAGE.get()
-                * (progress.hasSkill(MagePlayerClass.OVERCHARGE) ? 1.4D : 1.0D);
+                * (progress.hasSkill(MagePlayerClass.OVERCHARGE) ? 1.4D : 1.0D)
+                * MinorAbilityScaling.percentMultiplier(progress,
+                MagePlayerClass.THUNDERSTEP_DAMAGE_I, MagePlayerClass.THUNDERSTEP_DAMAGE_II);
         vfx(player, start, MageVfxEntity.THUNDER_TELEPORT, 18, player.getYRot(), 0.0F);
         vfx(player, start, MageVfxEntity.THUNDER_EXPLOSION, 18, player.getYRot(), 0.0F);
         shockArea(player, start, damage);
@@ -586,7 +614,9 @@ public final class MageCombat {
         PlayerProgress progress = progress(player);
         double radius = doctorRadius(progress, RpgBalanceConfig.HEALING_PULSE_RADIUS.get());
         double amount = healing(player, RpgBalanceConfig.HEALING_PULSE_HEALTH.get()
-                * (progress.hasSkill(MagePlayerClass.TRIAGE) ? 1.35D : 1.0D));
+                * (progress.hasSkill(MagePlayerClass.TRIAGE) ? 1.35D : 1.0D)
+                * MinorAbilityScaling.percentMultiplier(progress,
+                MagePlayerClass.PULSE_POWER_I, MagePlayerClass.PULSE_POWER_II));
         for (Player patient : player.level.getEntitiesOfClass(Player.class,
                 new AABB(player.position(), player.position()).inflate(radius), Player::isAlive)) {
             double adjusted = progress.hasSkill(MagePlayerClass.TRIAGE)
@@ -617,7 +647,9 @@ public final class MageCombat {
     private static void adrenaline(ServerPlayer player) {
         PlayerProgress progress = progress(player);
         double radius = doctorRadius(progress, RpgBalanceConfig.HEALING_PULSE_RADIUS.get());
-        int duration = RpgBalanceConfig.ticks(RpgBalanceConfig.ADRENALINE_DURATION_SECONDS);
+        int duration = RpgBalanceConfig.ticksValue(MinorAbilityScaling.increasedSeconds(
+                RpgBalanceConfig.ADRENALINE_DURATION_SECONDS.get(), progress,
+                MagePlayerClass.ADRENALINE_DURATION_I, MagePlayerClass.ADRENALINE_DURATION_II));
         for (Player patient : player.level.getEntitiesOfClass(Player.class,
                 new AABB(player.position(), player.position()).inflate(radius), Player::isAlive)) {
             patient.addEffect(new MobEffectInstance(MobEffects.REGENERATION, duration, 0));
@@ -662,6 +694,13 @@ public final class MageCombat {
         target.hurt(net.minecraft.world.damagesource.DamageSource.indirectMagic(player, player), amount);
     }
 
+    public static void iceArcaneStrikeImpact(ServerPlayer player, LivingEntity target, float damage) {
+        if (target instanceof Player) return;
+        damageWithoutKnockback(player, target, damage, Element.ICE);
+        ElementalCombat.applyIce(player, target,
+                RpgBalanceConfig.ticks(RpgBalanceConfig.ICE_MAGE_SLOW_SECONDS), 1, 0);
+    }
+
     private static void damageWithoutKnockback(ServerPlayer player, LivingEntity target,
                                                double base, Element element) {
         Vec3 existingMovement = target.getDeltaMovement();
@@ -686,6 +725,17 @@ public final class MageCombat {
         Vec3 start = player.getEyePosition();
         Vec3 end = clippedEnd(player, range);
         Vec3 ray = end.subtract(start);
+        if (progress(player).hasSkill(MagePlayerClass.DOCTOR)) {
+            double expansion = RpgBalanceConfig.DOCTOR_HEAL_TARGET_HITBOX_EXPANSION.get();
+            LivingEntity patient = player.level.getEntitiesOfClass(Player.class,
+                            new AABB(start, end).inflate(expansion + 1.0D),
+                            target -> target != player && target.isAlive())
+                    .stream()
+                    .filter(target -> target.getBoundingBox().inflate(expansion).clip(start, end).isPresent())
+                    .min(Comparator.comparingDouble(player::distanceToSqr))
+                    .orElse(null);
+            if (patient != null) return patient;
+        }
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(player, start, end,
                 player.getBoundingBox().expandTowards(ray).inflate(1.0D),
                 entity -> entity instanceof LivingEntity living && living.isAlive()
@@ -821,7 +871,7 @@ public final class MageCombat {
     }
 
     private static void outlineRing(ServerLevel level, Vec3 center, double radius, ParticleOptions particle) {
-        int points = Math.max(24, (int) Math.round(radius * 6.0D));
+        int points = Math.max(12, (int) Math.round(radius * 3.0D));
         for (int index = 0; index < points; index++) {
             double angle = index * Math.PI * 2.0D / points;
             level.sendParticles(particle, center.x + Math.cos(angle) * radius, center.y,
@@ -860,6 +910,7 @@ public final class MageCombat {
     }
 
     private static int cooldownTicks(ServerPlayer player, String attackId) {
+        PlayerProgress progress = progress(player);
         double seconds = switch (attackId) {
             case "fireball_volley" -> RpgBalanceConfig.FIREBALL_VOLLEY_COOLDOWN_SECONDS.get();
             case "flame_ring" -> RpgBalanceConfig.FLAME_RING_COOLDOWN_SECONDS.get();
@@ -874,10 +925,23 @@ public final class MageCombat {
             case "adrenaline" -> RpgBalanceConfig.ADRENALINE_COOLDOWN_SECONDS.get();
             default -> 1.0D;
         };
-        if (progress(player).hasSkill(MagePlayerClass.FIELD_MEDIC)
+        if (progress.hasSkill(MagePlayerClass.FIELD_MEDIC)
                 && (attackId.equals("healing_pulse") || attackId.equals("purge") || attackId.equals("adrenaline"))) {
             seconds *= 1.0D - RpgBalanceConfig.FIELD_MEDIC_COOLDOWN_REDUCTION_PERCENT.get() / 100.0D;
         }
+        String[] recoveryNodes = switch (attackId) {
+            case "fireball_volley" -> new String[]{MagePlayerClass.VOLLEY_RECOVERY_I, MagePlayerClass.VOLLEY_RECOVERY_II};
+            case "flame_ring" -> new String[]{MagePlayerClass.METEOR_RECOVERY_I, MagePlayerClass.METEOR_RECOVERY_II};
+            case "venom_bolt" -> new String[]{MagePlayerClass.VENOM_RECOVERY_I, MagePlayerClass.VENOM_RECOVERY_II};
+            case "toxic_cloud" -> new String[]{MagePlayerClass.CLOUD_RECOVERY_I, MagePlayerClass.CLOUD_RECOVERY_II};
+            case "chain_lightning" -> new String[]{MagePlayerClass.CHAIN_RECOVERY_I, MagePlayerClass.CHAIN_RECOVERY_II};
+            case "thunderstep" -> new String[]{MagePlayerClass.THUNDERSTEP_RECOVERY_I, MagePlayerClass.THUNDERSTEP_RECOVERY_II};
+            case "healing_pulse" -> new String[]{MagePlayerClass.PULSE_RECOVERY_I, MagePlayerClass.PULSE_RECOVERY_II};
+            case "purge" -> new String[]{MagePlayerClass.PURGE_RECOVERY_I, MagePlayerClass.PURGE_RECOVERY_II};
+            case "adrenaline" -> new String[]{MagePlayerClass.ADRENALINE_RECOVERY_I, MagePlayerClass.ADRENALINE_RECOVERY_II};
+            default -> new String[0];
+        };
+        seconds = MinorAbilityScaling.reducedSeconds(seconds, progress, recoveryNodes);
         return Math.max(1, RpgBalanceConfig.ticksValue(seconds));
     }
 
@@ -906,7 +970,7 @@ public final class MageCombat {
     }
 
     private static boolean holdingStaff(ServerPlayer player) {
-        return player.getMainHandItem().is(ModItems.MAGE_STAFF.get());
+        return player.getMainHandItem().getItem() instanceof MageStaffItem;
     }
 
     private static PlayerProgress progress(ServerPlayer player) {

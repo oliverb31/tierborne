@@ -63,6 +63,7 @@ public final class OrcMob extends Raider implements AnimatedBlockbenchMob {
     private int attackCooldown;
     private int activeAttack;
     private LivingEntity attackTarget;
+    private boolean initialStepStarted;
     private final ServerBossEvent dungeonBossBar = new ServerBossEvent(
             Component.translatable("entity.tierborne.orc_boss"),
             BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
@@ -112,6 +113,7 @@ public final class OrcMob extends Raider implements AnimatedBlockbenchMob {
             return;
         }
 
+        startMandatoryFirstStep();
         updateRaidTargeting();
         updateDungeonTargeting();
         updateDungeonBossBar();
@@ -141,6 +143,27 @@ public final class OrcMob extends Raider implements AnimatedBlockbenchMob {
         } else {
             getNavigation().stop();
         }
+    }
+
+    private void startMandatoryFirstStep() {
+        if (initialStepStarted) return;
+        if (getCurrentRaid() != null) {
+            initialStepStarted = true;
+            return;
+        }
+        if (tickCount < 2) return;
+        initialStepStarted = true;
+        LivingEntity target = getTarget();
+        if (target != null && target.isAlive()) {
+            getNavigation().moveTo(target, kind() == Kind.BOSS ? 1.05D : 0.9D);
+            return;
+        }
+        double angle = Math.toRadians(getYRot()) + (random.nextDouble() - 0.5D) * 0.7D;
+        double distance = 3.0D;
+        push(-Math.sin(angle) * 0.08D, 0.02D, Math.cos(angle) * 0.08D);
+        hasImpulse = true;
+        getNavigation().moveTo(getX() - Math.sin(angle) * distance, getY(),
+                getZ() + Math.cos(angle) * distance, 0.85D);
     }
 
     private void updateRaidTargeting() {

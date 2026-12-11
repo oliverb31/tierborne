@@ -25,7 +25,7 @@ is maintained alongside the code rather than reconstructed after development.
 | Ice | Burning | Thermal Shock bonus damage; existing fire is extinguished; chill, Slowness, and freezing are then applied |
 | Fire | Toxic | Combustion bonus damage; Mage toxin and its Poison effect are consumed; fire is then applied |
 | Lightning | Chilled or Toxic | Conductive bonus damage; the enabling status remains available for subsequent lightning hits |
-| Doctor cleanse | Burning, Chilled, Toxic, frozen, or harmful potion effect | Fire, Mage elemental markers, freezing, and harmful effects are removed without hostile damage |
+| Healer cleanse | Burning, Chilled, Toxic, frozen, or harmful potion effect | Fire, Mage elemental markers, freezing, and harmful effects are removed without hostile damage |
 
 ## Enemy affinities
 
@@ -67,7 +67,7 @@ Combustion also respect the existing Elemental Vulnerability mechanic.
 - Poison: Poison Mage Arcane Bolt, Venom Bolt, and every Toxic Cloud damage tick
 - Lightning: Lightning Mage Arcane Bolt jumps, Chain Lightning, and both
   Thunderstep impact areas
-- Doctor: Purge on every affected player
+- Healer: Purge on every affected player
 
 Fireball and Flame Slash use the shared projectile classes already used by the
 Magic Swordsman. Their fire impacts therefore participate in the same reactions,

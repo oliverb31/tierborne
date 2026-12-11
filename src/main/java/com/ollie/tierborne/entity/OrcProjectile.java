@@ -158,12 +158,14 @@ public final class OrcProjectile extends Projectile implements ItemSupplier {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
         this.damage = tag.getFloat("Damage");
         this.entityData.set(STYLE, tag.getInt("Style"));
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
         tag.putFloat("Damage", this.damage);
         tag.putInt("Style", this.entityData.get(STYLE));
     }

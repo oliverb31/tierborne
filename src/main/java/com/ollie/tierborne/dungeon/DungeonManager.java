@@ -110,7 +110,7 @@ public final class DungeonManager {
         return false;
     }
 
-    private static boolean validateStart(ServerPlayer initiator, String dungeonName) {
+    static boolean validateStart(ServerPlayer initiator, String dungeonName) {
         MinecraftServer server = initiator.getServer();
         if (server == null) return false;
         if (manifests.isEmpty()) reload(server);
@@ -657,6 +657,8 @@ public final class DungeonManager {
 
     public static void discardReturnPoint(MinecraftServer server, UUID playerId) {
         DungeonSavedData data = DungeonSavedData.get(server);
+        // Party invitation changes must not erase an assigned dungeon's exit location.
+        if (findByPlayer(data, playerId).isPresent()) return;
         if (data.returnPoints().remove(playerId) != null) data.changed();
     }
 

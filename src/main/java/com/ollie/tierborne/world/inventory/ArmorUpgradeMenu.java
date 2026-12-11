@@ -181,7 +181,9 @@ public final class ArmorUpgradeMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(access, player, Blocks.SMITHING_TABLE);
+        return player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+                && com.ollie.tierborne.dungeon.DungeonManager.isInsideActiveDungeon(serverPlayer)
+                || stillValid(access, player, Blocks.SMITHING_TABLE);
     }
 
     @Override

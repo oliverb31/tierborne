@@ -2,7 +2,7 @@
   "parent": "minecraft:recipes/root",
   "rewards": {
     "recipes": [
-      "tierborne:armor/copper_boots"
+      "tierborne:armor_upgrade/leather_to_copper_boots"
     ]
   },
   "criteria": {
@@ -21,7 +21,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "tierborne:armor/copper_boots"
+        "recipe": "tierborne:armor_upgrade/leather_to_copper_boots"
       }
     }
   },

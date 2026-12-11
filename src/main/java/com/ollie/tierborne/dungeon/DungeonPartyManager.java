@@ -2,6 +2,12 @@ package com.ollie.tierborne.dungeon;
 
 import com.ollie.tierborne.network.ModNetwork;
 import com.ollie.tierborne.network.SyncPartyPacket;
+import com.ollie.tierborne.data.PlayerProgress;
+import com.ollie.tierborne.data.PlayerProgressSavedData;
+import com.ollie.tierborne.playerclass.GeneralSkillTree;
+import com.ollie.tierborne.playerclass.PlayerClass;
+import com.ollie.tierborne.playerclass.PlayerClassRegistry;
+import com.ollie.tierborne.playerclass.SkillEffect;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -60,8 +66,29 @@ public final class DungeonPartyManager {
         accept(player, inviter);
     }
 
+    public static void declineLatest(ServerPlayer player) {
+        PartySavedData data = PartySavedData.get(player.getServer());
+        UUID inviterId = data.invites.remove(player.getUUID());
+        if (inviterId == null) {
+            message(player, "You do not have a party invitation.");
+            return;
+        }
+        data.setDirty();
+        message(player, "Party invitation declined.");
+        ServerPlayer inviter = player.getServer().getPlayerList().getPlayer(inviterId);
+        if (inviter != null) {
+            message(inviter, player.getGameProfile().getName() + " declined your party invitation.");
+            sync(inviter);
+        }
+        sync(player);
+    }
+
     private static void accept(ServerPlayer player, UUID inviter) {
         PartySavedData data = PartySavedData.get(player.getServer());
+        if (data.partyOf(player.getUUID()) != null) {
+            message(player, "Leave your current party before accepting another invitation.");
+            return;
+        }
         if (!inviter.equals(data.invites.get(player.getUUID()))) {
             message(player, "You do not have an invitation from that player."); return;
         }
@@ -94,6 +121,8 @@ public final class DungeonPartyManager {
             data.pendingDungeons.remove(partyRoot);
             party.forEach(id -> DungeonManager.discardReturnPoint(player.getServer(), id));
             notifyParty(player.getServer(), party, "The pending dungeon invitation was cancelled because its initiator left the party.");
+        } else if (pending != null) {
+            pending.accepted.remove(player.getUUID());
         }
         party.remove(player.getUUID());
         data.memberParties.remove(player.getUUID());
@@ -120,6 +149,11 @@ public final class DungeonPartyManager {
     }
 
     public static boolean offerDungeon(ServerPlayer initiator, String dungeon) {
+        if (!DungeonManager.validateStart(initiator, dungeon)) return false;
+        if (DungeonManager.isParticipant(initiator)) {
+            message(initiator, "Leave your current dungeon before opening another dungeon invitation.");
+            return false;
+        }
         PartySavedData data = PartySavedData.get(initiator.getServer());
         UUID partyRoot = data.partyOf(initiator.getUUID());
         if (partyRoot == null) partyRoot = initiator.getUUID();
@@ -142,6 +176,10 @@ public final class DungeonPartyManager {
     }
 
     public static void joinDungeon(ServerPlayer player) {
+        if (DungeonManager.isParticipant(player)) {
+            message(player, "Leave your current dungeon before accepting another dungeon invitation.");
+            return;
+        }
         PartySavedData data = PartySavedData.get(player.getServer());
         PartySavedData.PendingDungeon pending = data.pendingFor(player.getUUID());
         if (pending == null || pending.initiator.equals(player.getUUID())) {
@@ -162,7 +200,9 @@ public final class DungeonPartyManager {
             message(initiator, "You have not initialised a party dungeon."); return;
         }
         List<ServerPlayer> accepted = new ArrayList<>();
+        Set<UUID> members = data.membersOf(initiator.getUUID());
         for (UUID id : pending.accepted) {
+            if (!members.contains(id)) continue;
             ServerPlayer player = initiator.getServer().getPlayerList().getPlayer(id);
             if (player != null) accepted.add(player);
         }
@@ -195,13 +235,15 @@ public final class DungeonPartyManager {
     public static SyncPartyPacket snapshot(ServerPlayer player) {
         PartySavedData data = PartySavedData.get(player.getServer());
         List<String> names = data.membersOf(player.getUUID()).stream().map(id -> name(data, player.getServer(), id)).toList();
+        List<String> details = data.membersOf(player.getUUID()).stream()
+                .map(id -> memberDetail(data, player.getServer(), id)).toList();
         UUID invitedBy = data.invites.get(player.getUUID());
         PartySavedData.PendingDungeon pending = data.pendingFor(player.getUUID());
         boolean isInitiator = pending != null && pending.initiator.equals(player.getUUID());
         List<String> joined = isInitiator
                 ? pending.accepted.stream().map(id -> name(data, player.getServer(), id)).toList()
                 : List.of();
-        return new SyncPartyPacket(names, invitedBy == null ? "" : name(data, player.getServer(), invitedBy),
+        return new SyncPartyPacket(names, details, invitedBy == null ? "" : name(data, player.getServer(), invitedBy),
                 pending == null ? "" : pending.dungeon,
                 pending == null ? "" : name(data, player.getServer(), pending.initiator), joined,
                 pending != null && !isInitiator && !pending.accepted.contains(player.getUUID()), isInitiator);
@@ -212,6 +254,22 @@ public final class DungeonPartyManager {
     private static String name(PartySavedData data, MinecraftServer server, UUID id) {
         ServerPlayer online = server.getPlayerList().getPlayer(id);
         return online == null ? data.names.getOrDefault(id, id.toString()) : online.getGameProfile().getName();
+    }
+
+    private static String memberDetail(PartySavedData partyData, MinecraftServer server, UUID id) {
+        PlayerProgress progress = PlayerProgressSavedData.get(server).get(id);
+        List<String> subclasses = new ArrayList<>();
+        PlayerClass playerClass = PlayerClassRegistry.get(progress.playerClassId());
+        if (playerClass != null) {
+            playerClass.skills().stream()
+                    .filter(skill -> skill.effect() == SkillEffect.CLASS_SUBCLASS && progress.hasSkill(skill.id()))
+                    .map(skill -> skill.displayName()).findFirst().ifPresent(subclasses::add);
+        }
+        GeneralSkillTree.INSTANCE.skills().stream()
+                .filter(skill -> skill.effect() == SkillEffect.GENERAL_SUBCLASS && progress.hasSkill(skill.id()))
+                .map(skill -> skill.displayName()).findFirst().ifPresent(subclasses::add);
+        return name(partyData, server, id) + ": Level " + progress.level()
+                + (subclasses.isEmpty() ? "" : " " + String.join(" ", subclasses));
     }
 
     private static void syncParty(MinecraftServer server, Set<UUID> party) {

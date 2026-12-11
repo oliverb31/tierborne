@@ -71,15 +71,14 @@ public final class OrcDungeonLoot {
                 RpgBalanceConfig.ORC_CHEST_ARROW_CHANCE.get(), random);
         addChance(loot, new ItemStack(Items.BREAD, between(random, 1, 4)),
                 RpgBalanceConfig.ORC_CHEST_BREAD_CHANCE.get(), random);
-        addChance(loot, new ItemStack(ModItems.COPPER_UPGRADE_TEMPLATE.get()),
-                RpgBalanceConfig.ORC_CHEST_TIER_2_CHANCE.get(), random);
+        loot.add(new ItemStack(ModItems.IRON_UPGRADE_TEMPLATE.get()));
         if (chance(RpgBalanceConfig.ORC_CHEST_MOB_DROP_CHANCE.get(), random)) {
             loot.add(randomMobDrop(random));
         }
         addChance(loot, new ItemStack(Items.DIAMOND),
                 RpgBalanceConfig.ORC_CHEST_DIAMOND_CHANCE.get(), random);
         addChance(loot, new ItemStack(randomTierFourTemplate(random)),
-                RpgBalanceConfig.ORC_CHEST_TIER_3_CHANCE.get(), random);
+                RpgBalanceConfig.ORC_CHEST_EXTRA_TIER_4_CHANCE.get(), random);
         addChance(loot, new ItemStack(Items.GOLDEN_APPLE, between(random, 1, 2)),
                 RpgBalanceConfig.ORC_CHEST_GOLDEN_APPLE_CHANCE.get(), random);
 
@@ -122,15 +121,14 @@ public final class OrcDungeonLoot {
 
     private static net.minecraft.world.item.Item randomTierThreeTemplate(RandomSource random) {
         return random.nextBoolean() ? ModItems.COPPER_UPGRADE_TEMPLATE.get()
-                : ModItems.CHAINMAIL_UPGRADE_TEMPLATE.get();
+                : ModItems.IRON_UPGRADE_TEMPLATE.get();
     }
 
     private static net.minecraft.world.item.Item randomTierFourTemplate(RandomSource random) {
-        return switch (random.nextInt(5)) {
-            case 0 -> ModItems.IRON_UPGRADE_TEMPLATE.get();
-            case 1 -> ModItems.SILVER_UPGRADE_TEMPLATE.get();
-            case 2 -> ModItems.URU_UPGRADE_TEMPLATE.get();
-            case 3 -> ModItems.STEEL_UPGRADE_TEMPLATE.get();
+        return switch (random.nextInt(4)) {
+            case 0 -> ModItems.SILVER_UPGRADE_TEMPLATE.get();
+            case 1 -> ModItems.URU_UPGRADE_TEMPLATE.get();
+            case 2 -> ModItems.STEEL_UPGRADE_TEMPLATE.get();
             default -> ModItems.TUNGSTEN_UPGRADE_TEMPLATE.get();
         };
     }

@@ -5,6 +5,7 @@ import com.ollie.tierborne.data.PlayerProgress;
 import com.ollie.tierborne.data.PlayerProgressSavedData;
 import com.ollie.tierborne.dungeon.DungeonPartyManager;
 import com.ollie.tierborne.playerclass.ShieldbearerPlayerClass;
+import com.ollie.tierborne.playerclass.MinorAbilityScaling;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -108,11 +109,16 @@ public final class TankCombat {
         PlayerProgress progress = progress(player);
         double range = progress.hasSkill(ShieldbearerPlayerClass.SHATTER_RANGE)
                 ? RpgBalanceConfig.TANK_UPGRADED_SHATTER_RANGE.get() : RpgBalanceConfig.TANK_SHATTER_RANGE.get();
+        range *= MinorAbilityScaling.percentMultiplier(progress, ShieldbearerPlayerClass.SHATTER_RANGE_II);
         float damage = (progress.hasSkill(ShieldbearerPlayerClass.SHATTER_DAMAGE)
                 ? RpgBalanceConfig.TANK_UPGRADED_SHATTER_DAMAGE.get()
                 : RpgBalanceConfig.TANK_SHATTER_DAMAGE.get()).floatValue();
-        int stunTicks = RpgBalanceConfig.ticks(progress.hasSkill(ShieldbearerPlayerClass.STUN_TIME)
-                ? RpgBalanceConfig.TANK_UPGRADED_SHATTER_STUN_SECONDS : RpgBalanceConfig.TANK_SHATTER_STUN_SECONDS);
+        damage *= (float) MinorAbilityScaling.percentMultiplier(progress, ShieldbearerPlayerClass.SHATTER_DAMAGE_II);
+        double stunSeconds = progress.hasSkill(ShieldbearerPlayerClass.STUN_TIME)
+                ? RpgBalanceConfig.TANK_UPGRADED_SHATTER_STUN_SECONDS.get()
+                : RpgBalanceConfig.TANK_SHATTER_STUN_SECONDS.get();
+        int stunTicks = RpgBalanceConfig.ticksValue(MinorAbilityScaling.increasedSeconds(stunSeconds, progress,
+                ShieldbearerPlayerClass.STUN_TIME_II));
         Set<UUID> party = DungeonPartyManager.members(player);
         List<LivingEntity> targets = player.level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(range), target -> target != player && target.isAlive()
@@ -125,7 +131,9 @@ public final class TankCombat {
         level.sendParticles(ParticleTypes.EXPLOSION, player.getX(), player.getY() + 0.2D, player.getZ(),
                 12, range * 0.35D, 0.15D, range * 0.35D, 0.02D);
         level.playSound(null, player.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.2F, 0.65F);
-        state.shatterCooldownDuration = RpgBalanceConfig.ticks(RpgBalanceConfig.TANK_SHATTER_COOLDOWN_SECONDS);
+        state.shatterCooldownDuration = RpgBalanceConfig.ticksValue(MinorAbilityScaling.reducedSeconds(
+                RpgBalanceConfig.TANK_SHATTER_COOLDOWN_SECONDS.get(), progress,
+                ShieldbearerPlayerClass.SHATTER_RECOVERY_I, ShieldbearerPlayerClass.SHATTER_RECOVERY_II));
         state.shatterCooldownUntil = now + state.shatterCooldownDuration;
         player.displayClientMessage(Component.literal("Shatter struck and stunned " + targets.size() + " target(s)."), true);
     }
@@ -140,8 +148,12 @@ public final class TankCombat {
         PlayerProgress progress = progress(player);
         double range = progress.hasSkill(ShieldbearerPlayerClass.TAUNT_RANGE)
                 ? RpgBalanceConfig.TANK_UPGRADED_TAUNT_RANGE.get() : RpgBalanceConfig.TANK_TAUNT_RANGE.get();
-        int duration = RpgBalanceConfig.ticks(progress.hasSkill(ShieldbearerPlayerClass.TAUNT_DURATION)
-                ? RpgBalanceConfig.TANK_UPGRADED_TAUNT_DURATION_SECONDS : RpgBalanceConfig.TANK_TAUNT_DURATION_SECONDS);
+        range *= MinorAbilityScaling.percentMultiplier(progress, ShieldbearerPlayerClass.TAUNT_RANGE_II);
+        double durationSeconds = progress.hasSkill(ShieldbearerPlayerClass.TAUNT_DURATION)
+                ? RpgBalanceConfig.TANK_UPGRADED_TAUNT_DURATION_SECONDS.get()
+                : RpgBalanceConfig.TANK_TAUNT_DURATION_SECONDS.get();
+        int duration = RpgBalanceConfig.ticksValue(MinorAbilityScaling.increasedSeconds(durationSeconds, progress,
+                ShieldbearerPlayerClass.TAUNT_DURATION_II));
         List<Mob> targets = hostileMobs(player, range);
         for (Mob mob : targets) {
             mob.setTarget(player);
@@ -150,7 +162,9 @@ public final class TankCombat {
         state.tauntRange = range;
         state.tauntUntil = now + duration;
         state.tauntDuration = duration;
-        state.tauntCooldownDuration = RpgBalanceConfig.ticks(RpgBalanceConfig.TANK_TAUNT_COOLDOWN_SECONDS);
+        state.tauntCooldownDuration = RpgBalanceConfig.ticksValue(MinorAbilityScaling.reducedSeconds(
+                RpgBalanceConfig.TANK_TAUNT_COOLDOWN_SECONDS.get(), progress,
+                ShieldbearerPlayerClass.TAUNT_RECOVERY_I, ShieldbearerPlayerClass.TAUNT_RECOVERY_II));
         state.tauntCooldownUntil = now + state.tauntCooldownDuration;
         player.getLevel().playSound(null, player.blockPosition(), SoundEvents.RAVAGER_ROAR,
                 SoundSource.PLAYERS, 1.0F, 0.8F);

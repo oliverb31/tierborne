@@ -3,7 +3,6 @@ package com.ollie.tierborne.entity;
 import com.ollie.tierborne.combat.Element;
 import com.ollie.tierborne.combat.ElementalCombat;
 import com.ollie.tierborne.config.RpgBalanceConfig;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -21,7 +20,6 @@ import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -51,38 +49,17 @@ public final class FlameSlashProjectile extends Projectile implements ItemSuppli
     @Override
     public void tick() {
         super.tick();
-        if (position().distanceTo(start) >= RpgBalanceConfig.FLAME_SLASH_MAX_RANGE.get()) {
+        if (!level.isClientSide
+                && position().distanceTo(start) >= RpgBalanceConfig.FLAME_SLASH_MAX_RANGE.get()) {
             impact();
             return;
         }
         Vec3 movement = getDeltaMovement();
-        if (destroyWeakBlocks(movement)) {
-            impact();
-            return;
-        }
         HitResult hit = ProjectileUtil.getHitResult(this, this::canHitEntity);
         if (hit.getType() != HitResult.Type.MISS) onHit(hit);
         if (isRemoved()) return;
         setPos(getX() + movement.x, getY() + movement.y, getZ() + movement.z);
         spawnCrescentParticles();
-    }
-
-    private boolean destroyWeakBlocks(Vec3 movement) {
-        if (!(level instanceof ServerLevel server) || !(getOwner() instanceof ServerPlayer owner)) return false;
-        boolean blocked = false;
-        net.minecraft.world.phys.AABB path = new net.minecraft.world.phys.AABB(position(),position().add(movement)).inflate(RpgBalanceConfig.FLAME_SLASH_WIDTH.get()/2.0,RpgBalanceConfig.FLAME_SLASH_HEIGHT.get()/2.0,RpgBalanceConfig.FLAME_SLASH_WIDTH.get()/2.0);
-        for (BlockPos pos : BlockPos.betweenClosed(net.minecraft.util.Mth.floor(path.minX),net.minecraft.util.Mth.floor(path.minY),net.minecraft.util.Mth.floor(path.minZ),net.minecraft.util.Mth.floor(path.maxX),net.minecraft.util.Mth.floor(path.maxY),net.minecraft.util.Mth.floor(path.maxZ))) {
-            BlockState state = server.getBlockState(pos);
-            if (state.isAir()) continue;
-            float resistance = state.getBlock().getExplosionResistance();
-            boolean destroyable = state.getDestroySpeed(server, pos) >= 0.0F && server.mayInteract(owner, pos);
-            if (destroyable && resistance >= 0.0F && resistance <= RpgBalanceConfig.FLAME_SLASH_MAX_BLOCK_RESISTANCE.get()) {
-                server.destroyBlock(pos, false, owner);
-            } else {
-                blocked = true;
-            }
-        }
-        return blocked;
     }
 
     private void spawnCrescentParticles() {
@@ -137,7 +114,21 @@ public final class FlameSlashProjectile extends Projectile implements ItemSuppli
 
     @Override public ItemStack getItem() { return new ItemStack(Items.FIRE_CHARGE); }
     @Override protected void defineSynchedData() {}
-    @Override protected void readAdditionalSaveData(CompoundTag tag) { damage=tag.getFloat("Damage");enchantmentScale=tag.getFloat("EnchantmentScale");start=new Vec3(tag.getDouble("StartX"),tag.getDouble("StartY"),tag.getDouble("StartZ")); }
-    @Override protected void addAdditionalSaveData(CompoundTag tag) { tag.putFloat("Damage",damage);tag.putFloat("EnchantmentScale",enchantmentScale);tag.putDouble("StartX",start.x);tag.putDouble("StartY",start.y);tag.putDouble("StartZ",start.z); }
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        damage=tag.getFloat("Damage");
+        enchantmentScale=tag.getFloat("EnchantmentScale");
+        start=new Vec3(tag.getDouble("StartX"),tag.getDouble("StartY"),tag.getDouble("StartZ"));
+    }
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putFloat("Damage",damage);
+        tag.putFloat("EnchantmentScale",enchantmentScale);
+        tag.putDouble("StartX",start.x);
+        tag.putDouble("StartY",start.y);
+        tag.putDouble("StartZ",start.z);
+    }
     @Override public Packet<?> getAddEntityPacket() { return NetworkHooks.getEntitySpawningPacket(this); }
 }

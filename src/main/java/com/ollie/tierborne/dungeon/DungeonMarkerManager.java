@@ -143,35 +143,41 @@ public final class DungeonMarkerManager {
         if (instance.authoring) return;
         java.util.List<DungeonMarkerSavedData.MobMarker> markers =
                 data(level.getServer(), instance.dungeon).markers(instance.dungeon);
-        for (int markerIndex = 0; markerIndex < markers.size(); markerIndex++) {
+        java.util.List<Integer> markerOrder = java.util.stream.IntStream.range(0, markers.size())
+                .boxed()
+                .sorted(java.util.Comparator.comparingInt(index ->
+                        ORC_BOSS.equals(markers.get(index).mob()) ? 0 : 1))
+                .toList();
+        for (int markerIndex : markerOrder) {
             if (instance.spawnedMarkers.contains(markerIndex)) continue;
             DungeonMarkerSavedData.MobMarker marker = markers.get(markerIndex);
             BlockPos position = new BlockPos(instance.originX + marker.x(),
                     instance.originY + marker.y(), instance.originZ + marker.z());
-            if (!level.hasChunkAt(position) || !shouldActivate(level, instance, position)) continue;
-            spawnMarker(level, instance, marker, position);
-            instance.spawnedMarkers.add(markerIndex);
-            DungeonSavedData.get(level.getServer()).changed();
+            if (!level.hasChunkAt(position) || !shouldActivate(level, instance, marker, position)) continue;
+            if (spawnMarker(level, instance, marker, position)) {
+                instance.spawnedMarkers.add(markerIndex);
+                DungeonSavedData.get(level.getServer()).changed();
+            }
         }
     }
 
-    private static void spawnMarker(ServerLevel level, DungeonSavedData.Instance instance,
-                                    DungeonMarkerSavedData.MobMarker marker,
-                                    BlockPos position) {
+    private static boolean spawnMarker(ServerLevel level, DungeonSavedData.Instance instance,
+                                       DungeonMarkerSavedData.MobMarker marker,
+                                       BlockPos position) {
         ResourceLocation id = ResourceLocation.tryParse(marker.mob());
         EntityType<?> type = id == null ? null : ForgeRegistries.ENTITY_TYPES.getValue(id);
         Entity entity = type == null ? null : type.create(level);
         if (!(entity instanceof Mob mob)) {
             if (entity != null) entity.discard();
             Tierborne.LOGGER.warn("Skipped unavailable dungeon marker mob {}", marker.mob());
-            return;
+            return false;
         }
         Vec3 safePosition = findSafeSpawnPosition(level, mob, position, marker.yaw());
         if (safePosition == null) {
             Tierborne.LOGGER.warn("Skipped dungeon marker mob {} at blocked position {}, {}, {}",
                     marker.mob(), marker.x(), marker.y(), marker.z());
             mob.discard();
-            return;
+            return false;
         }
         mob.finalizeSpawn(level, level.getCurrentDifficultyAt(position), MobSpawnType.EVENT, null, null);
         mob.moveTo(safePosition.x, safePosition.y, safePosition.z, marker.yaw(), 0.0F);
@@ -179,14 +185,14 @@ public final class DungeonMarkerManager {
             Tierborne.LOGGER.warn("Skipped dungeon marker mob {} because its final dimensions do not fit at {}, {}, {}",
                     marker.mob(), marker.x(), marker.y(), marker.z());
             mob.discard();
-            return;
+            return false;
         }
         mob.setDeltaMovement(Vec3.ZERO);
         mob.setPersistenceRequired();
         mob.getPersistentData().putBoolean("tierborne:dungeon_marker_spawn", true);
         mob.getPersistentData().putInt("tierborne:dungeon_instance_id", instance.id);
         mob.getPersistentData().putString("tierborne:dungeon_id", instance.dungeon);
-        level.addFreshEntity(mob);
+        return level.addFreshEntity(mob);
     }
 
     private static Vec3 findSafeSpawnPosition(ServerLevel level, Mob mob, BlockPos markerPosition,
@@ -218,8 +224,10 @@ public final class DungeonMarkerManager {
     }
 
     private static boolean shouldActivate(ServerLevel level, DungeonSavedData.Instance instance,
+                                          DungeonMarkerSavedData.MobMarker marker,
                                           BlockPos spawnPosition) {
         double activationRange = RpgBalanceConfig.DUNGEON_MARKER_ACTIVATION_RANGE.get();
+        if (ORC_BOSS.equals(marker.mob())) activationRange = Math.max(48.0D, activationRange * 3.0D);
         double activationRangeSquared = activationRange * activationRange;
         Vec3 target = Vec3.atBottomCenterOf(spawnPosition).add(0.0D, 1.0D, 0.0D);
         for (java.util.UUID playerId : instance.party) {

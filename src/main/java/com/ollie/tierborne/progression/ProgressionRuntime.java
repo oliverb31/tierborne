@@ -5,6 +5,7 @@ import com.ollie.tierborne.data.PlayerProgressSavedData;
 import com.ollie.tierborne.config.RpgBalanceConfig;
 import com.ollie.tierborne.network.ModNetwork;
 import com.ollie.tierborne.entity.OrcMob;
+import com.ollie.tierborne.entity.IceMob;
 import com.ollie.tierborne.TierborneEvents;
 import com.ollie.tierborne.item.ModToolMaterial;
 import com.ollie.tierborne.item.TierborneArmorItem;
@@ -19,7 +20,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterials;
 import net.minecraft.world.item.TieredItem;
-import net.minecraft.world.item.Tiers;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
@@ -59,6 +59,15 @@ public final class ProgressionRuntime {
                 case SPEARTHROWER -> RpgBalanceConfig.ORC_SPEARTHROWER_EXPERIENCE.get();
                 case SHAMAN -> RpgBalanceConfig.ORC_SHAMAN_EXPERIENCE.get();
                 default -> 0;
+            };
+            awardShared(player, experience, defeated.getDisplayName());
+            return;
+        }
+        if (defeated instanceof IceMob iceMob) {
+            int experience = switch (iceMob.kind()) {
+                case ICE_KNIGHT -> RpgBalanceConfig.ICE_BOSS_EXPERIENCE.get();
+                case KNIGHT_SHIELD, KNIGHT_SPEAR, KNIGHT_SWORD -> RpgBalanceConfig.ICE_MINION_EXPERIENCE.get();
+                default -> RpgBalanceConfig.ICE_MOB_EXPERIENCE.get();
             };
             awardShared(player, experience, defeated.getDisplayName());
             return;
@@ -194,26 +203,14 @@ public final class ProgressionRuntime {
             tier = 1;
             experience = RpgBalanceConfig.FIRST_ARMOR_TIER_CRAFT_EXPERIENCE.get();
         } else if (crafted.getItem() instanceof ArmorItem armor
-                && armor.getMaterial() == ArmorMaterials.CHAIN) {
+                && armor.getMaterial() == ArmorMaterials.IRON) {
             category = "armor";
             tier = 3;
             experience = RpgBalanceConfig.FIRST_ARMOR_TIER_CRAFT_EXPERIENCE.get();
-        } else if (crafted.getItem() instanceof TieredItem tiered
-                && tiered.getTier() instanceof ModToolMaterial material) {
+        } else if (crafted.getItem() instanceof TieredItem tiered) {
+            tier = ModToolMaterial.progressionTier(tiered.getTier());
+            if (tier == 0) return;
             category = "tool";
-            tier = material.progressionTier();
-            experience = RpgBalanceConfig.FIRST_TOOL_TIER_CRAFT_EXPERIENCE.get();
-        } else if (crafted.getItem() instanceof TieredItem tiered && tiered.getTier() == Tiers.WOOD) {
-            category = "tool";
-            tier = 1;
-            experience = RpgBalanceConfig.FIRST_TOOL_TIER_CRAFT_EXPERIENCE.get();
-        } else if (crafted.getItem() instanceof TieredItem tiered && tiered.getTier() == Tiers.STONE) {
-            category = "tool";
-            tier = 2;
-            experience = RpgBalanceConfig.FIRST_TOOL_TIER_CRAFT_EXPERIENCE.get();
-        } else if (crafted.getItem() instanceof TieredItem tiered && tiered.getTier() == Tiers.IRON) {
-            category = "tool";
-            tier = 4;
             experience = RpgBalanceConfig.FIRST_TOOL_TIER_CRAFT_EXPERIENCE.get();
         } else {
             return;

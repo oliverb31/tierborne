@@ -25,11 +25,23 @@ public final class BarbarianPlayerClass extends PlayerClass {
     public static final String IRON_BLOOD = "berserker_iron_blood";
     public static final String IRON_BLOOD_II = "berserker_iron_blood_2";
     public static final String RAPID_RAGE = "berserker_rapid_rage";
+    public static final String BERSERK_RECOVERY_I = "berserker_recovery_1";
+    public static final String BERSERK_RECOVERY_II = "berserker_recovery_2";
+    public static final String BLOODIED_FRENZY = "berserker_bloodied_frenzy";
     public static final String EXECUTIONER = "barbarian_subclass_executioner";
     public static final String EXECUTE_DAMAGE = "executioner_execute_damage";
     public static final String EXECUTE_CHARGE = "executioner_execute_charge";
     public static final String EXECUTE_MOBILITY = "executioner_execute_mobility";
     public static final String LOW_HEALTH_DAMAGE = "executioner_low_health_damage";
+    public static final String LOW_HEALTH_DAMAGE_II = "executioner_low_health_damage_2";
+    public static final String EXECUTE_DAMAGE_II = "executioner_execute_damage_2";
+    public static final String EXECUTE_DAMAGE_III = "executioner_execute_damage_3";
+    public static final String EXECUTE_CHARGE_II = "executioner_execute_charge_2";
+    public static final String EXECUTE_MOBILITY_II = "executioner_execute_mobility_2";
+    public static final String EXECUTE_RANGE_I = "executioner_execute_range_1";
+    public static final String EXECUTE_RANGE_II = "executioner_execute_range_2";
+    public static final String EXECUTE_RECOVERY_I = "executioner_execute_recovery_1";
+    public static final String EXECUTE_RECOVERY_II = "executioner_execute_recovery_2";
 
     private static final List<String> SUBCLASSES = List.of(BERSERKER, EXECUTIONER);
     private static final List<Skill> SKILLS = List.of(
@@ -41,6 +53,8 @@ public final class BarbarianPlayerClass extends PlayerClass {
                     Items.IRON_AXE, 9, 0, "barbarian_minor_damage_1"),
             upgrade("barbarian_minor_movement", "Hunter's Pace", SkillBonusType.MOVEMENT_SPEED, 5,
                     Items.LEATHER_BOOTS, 8, 1, ROOT),
+            upgrade("barbarian_minor_recovery", "Measured Swings", SkillBonusType.AXE_CHARGE_SPEED, 5,
+                    Items.CLOCK, 9, 1, "barbarian_minor_movement"),
             subclass(BERSERKER, "Berserker",
                     "Toggle Berserk mode, gaining speed, axe damage and lifesteal while accumulating Bleed.",
                     Items.REDSTONE, -3, -3),
@@ -70,17 +84,43 @@ public final class BarbarianPlayerClass extends PlayerClass {
                     Items.NETHERITE_CHESTPLATE, 0, -1, IRON_BLOOD),
             node(RAPID_RAGE, "Rapid Rage", "Further reduces axe recovery while Berserk is active.",
                     Items.CLOCK, -4, 1, BERSERK_RUSH_II),
+            node(BERSERK_RECOVERY_I, "Berserk Recovery I", "Reduces Berserk's toggle cooldown by 0.5 seconds.",
+                    Items.CLOCK, -5, 1, RAPID_RAGE),
+            node(BERSERK_RECOVERY_II, "Berserk Recovery II", "Reduces Berserk's toggle cooldown by another 0.5 seconds.",
+                    Items.CLOCK, -6, 1, BERSERK_RECOVERY_I),
+            skill(BLOODIED_FRENZY, "Bloodied Frenzy",
+                    "While Berserk is active below 50% health, gain 20% to all damage and movement speed.",
+                    3, Items.FERMENTED_SPIDER_EYE, -1, 0, List.of(IRON_BLOOD_II), List.of(), false,
+                    SkillEffect.NONE),
             subclass(EXECUTIONER, "Executioner",
                     "Charge Execute with an axe and punish targets more severely as their health falls.",
                     Items.IRON_AXE, 3, 3),
-            node(EXECUTE_DAMAGE, "Final Sentence", "Raises Execute's maximum damage multiplier.",
+            node(EXECUTE_DAMAGE, "Final Sentence I", "Raises Execute's maximum damage multiplier.",
                     Items.NETHERITE_AXE, 4, 4, EXECUTIONER),
-            node(EXECUTE_CHARGE, "Swift Execution", "Reduces Execute's charge time.",
+            node(EXECUTE_DAMAGE_II, "Final Sentence II", "Adds 5% Execute damage.",
+                    Items.IRON_AXE, 5, 5, EXECUTE_DAMAGE),
+            node(EXECUTE_DAMAGE_III, "Final Sentence III", "Adds another 5% Execute damage.",
+                    Items.NETHERITE_AXE, 6, 6, EXECUTE_DAMAGE_II),
+            node(EXECUTE_CHARGE, "Swift Execution I", "Reduces Execute's charge time.",
                     Items.CLOCK, 5, 3, EXECUTIONER),
-            node(EXECUTE_MOBILITY, "Relentless Pursuit", "Reduces Execute's movement penalty.",
+            node(EXECUTE_CHARGE_II, "Swift Execution II", "Reduces Execute charge time by another 0.5 seconds.",
+                    Items.CLOCK, 6, 3, EXECUTE_CHARGE),
+            node(EXECUTE_MOBILITY, "Relentless Pursuit I", "Reduces Execute's movement penalty.",
                     Items.LEATHER_BOOTS, 4, 2, EXECUTIONER),
-            node(LOW_HEALTH_DAMAGE, "Merciless", "Raises the passive damage bonus against weaker targets.",
-                    Items.REDSTONE, 5, 1, EXECUTE_MOBILITY)
+            node(EXECUTE_MOBILITY_II, "Relentless Pursuit II", "Improves Execute movement by another 5%.",
+                    Items.LEATHER_BOOTS, 5, 2, EXECUTE_MOBILITY),
+            node(EXECUTE_RANGE_I, "Execution Reach I", "Adds 5% Execute range.",
+                    Items.STICK, 6, 2, EXECUTE_MOBILITY_II),
+            node(EXECUTE_RANGE_II, "Execution Reach II", "Adds another 5% Execute range.",
+                    Items.STICK, 7, 2, EXECUTE_RANGE_I),
+            node(EXECUTE_RECOVERY_I, "Execute Recovery I", "Reduces Execute cooldown by 0.5 seconds.",
+                    Items.CLOCK, 6, 4, EXECUTE_DAMAGE),
+            node(EXECUTE_RECOVERY_II, "Execute Recovery II", "Reduces Execute cooldown by another 0.5 seconds.",
+                    Items.CLOCK, 7, 4, EXECUTE_RECOVERY_I),
+            node(LOW_HEALTH_DAMAGE, "Merciless I", "Raises the passive damage bonus against weaker targets.",
+                    Items.REDSTONE, 5, 1, EXECUTE_MOBILITY),
+            node(LOW_HEALTH_DAMAGE_II, "Merciless II", "Adds another 5% damage against weaker targets.",
+                    Items.REDSTONE, 6, 1, LOW_HEALTH_DAMAGE)
     );
 
     public BarbarianPlayerClass() {

@@ -32,8 +32,12 @@ public final class BarbarianStats {
     }
 
     public static double executeMovement(PlayerProgress progress) {
-        return progress.hasSkill(BarbarianPlayerClass.EXECUTE_MOBILITY)
+        double movement = progress.hasSkill(BarbarianPlayerClass.EXECUTE_MOBILITY)
                 ? RpgBalanceConfig.EXECUTE_UPGRADED_MOVEMENT_PENALTY.get()
                 : RpgBalanceConfig.EXECUTE_MOVEMENT_PENALTY.get();
+        if (progress.hasSkill(BarbarianPlayerClass.EXECUTE_MOBILITY_II)) {
+            movement += RpgBalanceConfig.MINOR_ABILITY_PERCENT_PER_NODE.get();
+        }
+        return movement;
     }
 }

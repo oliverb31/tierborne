@@ -5,6 +5,7 @@ import com.ollie.tierborne.data.PlayerProgress;
 import com.ollie.tierborne.data.PlayerProgressSavedData;
 import com.ollie.tierborne.dungeon.DungeonPartyManager;
 import com.ollie.tierborne.playerclass.ShieldbearerPlayerClass;
+import com.ollie.tierborne.playerclass.MinorAbilityScaling;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -89,9 +90,11 @@ public final class PaladinCombat {
         if (party.contains(target.getUUID())) return;
         double radius = progress.hasSkill(ShieldbearerPlayerClass.BETTER_HEAL_RADIUS)
                 ? RpgBalanceConfig.PALADIN_UPGRADED_HEAL_RADIUS.get() : RpgBalanceConfig.PALADIN_HEAL_RADIUS.get();
+        radius *= MinorAbilityScaling.percentMultiplier(progress, ShieldbearerPlayerClass.BETTER_HEAL_RADIUS_II);
         float healing = (progress.hasSkill(ShieldbearerPlayerClass.BETTER_HEAL)
                 ? RpgBalanceConfig.PALADIN_UPGRADED_HEAL_AMOUNT.get()
                 : RpgBalanceConfig.PALADIN_HEAL_AMOUNT.get()).floatValue();
+        healing *= (float) MinorAbilityScaling.percentMultiplier(progress, ShieldbearerPlayerClass.BETTER_HEAL_II);
         if (healing <= 0.0F) return;
         for (UUID memberId : party) {
             ServerPlayer member = player.getServer().getPlayerList().getPlayer(memberId);
@@ -134,6 +137,7 @@ public final class PaladinCombat {
         int duration = Math.max(1, RpgBalanceConfig.ticks(RpgBalanceConfig.SHIELDBASH_DURATION_SECONDS));
         double distance = progress.hasSkill(ShieldbearerPlayerClass.SHIELDBASH_DISTANCE)
                 ? RpgBalanceConfig.SHIELDBASH_UPGRADED_DISTANCE.get() : RpgBalanceConfig.SHIELDBASH_DISTANCE.get();
+        distance *= MinorAbilityScaling.percentMultiplier(progress, ShieldbearerPlayerClass.SHIELDBASH_DISTANCE_II);
         state.direction = direction;
         state.speed = distance / duration;
         state.shieldbashUntil = now + duration;
@@ -151,12 +155,17 @@ public final class PaladinCombat {
     private static void hitShieldbashTargets(ServerPlayer player, State state) {
         PlayerProgress progress = progress(player);
         Set<UUID> party = DungeonPartyManager.members(player);
-        float damage = (float) (player.getAttributeValue(Attributes.ATTACK_DAMAGE)
-                * (progress.hasSkill(ShieldbearerPlayerClass.SHIELDBASH_DAMAGE)
+        double damagePercent = progress.hasSkill(ShieldbearerPlayerClass.SHIELDBASH_DAMAGE)
                 ? RpgBalanceConfig.SHIELDBASH_UPGRADED_DAMAGE_PERCENT.get()
-                : RpgBalanceConfig.SHIELDBASH_DAMAGE_PERCENT.get()) / 100.0D);
-        int stunTicks = RpgBalanceConfig.ticks(progress.hasSkill(ShieldbearerPlayerClass.SHIELDBASH_STUN)
-                ? RpgBalanceConfig.SHIELDBASH_UPGRADED_STUN_SECONDS : RpgBalanceConfig.SHIELDBASH_STUN_SECONDS);
+                : RpgBalanceConfig.SHIELDBASH_DAMAGE_PERCENT.get();
+        damagePercent += MinorAbilityScaling.count(progress, ShieldbearerPlayerClass.SHIELDBASH_DAMAGE_II)
+                * RpgBalanceConfig.MINOR_ABILITY_PERCENT_PER_NODE.get();
+        float damage = (float) (player.getAttributeValue(Attributes.ATTACK_DAMAGE) * damagePercent / 100.0D);
+        double stunSeconds = progress.hasSkill(ShieldbearerPlayerClass.SHIELDBASH_STUN)
+                ? RpgBalanceConfig.SHIELDBASH_UPGRADED_STUN_SECONDS.get()
+                : RpgBalanceConfig.SHIELDBASH_STUN_SECONDS.get();
+        int stunTicks = RpgBalanceConfig.ticksValue(MinorAbilityScaling.increasedSeconds(stunSeconds, progress,
+                ShieldbearerPlayerClass.SHIELDBASH_STUN_II));
         double impactArea = progress.hasSkill(ShieldbearerPlayerClass.SHIELDBASH_AREA) ? 1.0D : 0.65D;
         for (LivingEntity target : player.level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(impactArea), target -> target != player && target.isAlive()
@@ -177,7 +186,11 @@ public final class PaladinCombat {
         if (!state.shieldbashActive) return;
         state.shieldbashActive = false;
         if (player.isUsingItem() && player.getUsedItemHand() == state.shieldHand) player.stopUsingItem();
-        state.cooldownDuration = RpgBalanceConfig.ticks(RpgBalanceConfig.SHIELDBASH_COOLDOWN_SECONDS);
+        PlayerProgress progress = progress(player);
+        state.cooldownDuration = RpgBalanceConfig.ticksValue(MinorAbilityScaling.reducedSeconds(
+                RpgBalanceConfig.SHIELDBASH_COOLDOWN_SECONDS.get(), progress,
+                ShieldbearerPlayerClass.SHIELDBASH_RECOVERY_I,
+                ShieldbearerPlayerClass.SHIELDBASH_RECOVERY_II));
         state.cooldownUntil = player.level.getGameTime() + state.cooldownDuration;
         if (state.hitTargets.isEmpty()) {
             player.displayClientMessage(Component.literal("Shieldbash missed."), true);

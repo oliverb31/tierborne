@@ -126,7 +126,7 @@ projectile's own physical size participates in the swept collision.
 The standard-player hostile hitbox rules above govern attacks made by the new
 ice mobs and existing orcs against players. Mage damage spells continue to
 exclude players intentionally, matching Tierborne's existing no-friendly-fire
-ability behaviour. Doctor rays and area support spells can target players
+ability behaviour. Healer rays and area support spells can target players
 because those effects heal, cleanse, or buff rather than deal hostile damage.
 
 ## Blockbench animation loading

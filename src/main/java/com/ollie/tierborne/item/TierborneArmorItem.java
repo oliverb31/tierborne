@@ -61,12 +61,15 @@ public final class TierborneArmorItem extends ArmorItem {
                     "Tierborne armour knockback resistance", tierborneMaterial.getKnockbackResistance(),
                     AttributeModifier.Operation.ADDITION));
         }
-        if (tierborneMaterial.path() != ModArmorMaterial.ArmorPath.NONE) {
-            modifiers.put(pathAttribute(), new AttributeModifier(BONUS_UUIDS.get(slot),
-                    "Tierborne armour path bonus", tierborneMaterial.bonusPerPiece(),
-                    ARMOR_BONUS_OPERATION));
-        }
         return modifiers.build();
+    }
+
+    public ModArmorMaterial.ArmorPath armorPath() {
+        return tierborneMaterial.path();
+    }
+
+    public double pathBonusPerPiece() {
+        return tierborneMaterial.bonusPerPiece();
     }
 
     private Attribute pathAttribute() {
